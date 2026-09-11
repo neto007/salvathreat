@@ -350,7 +350,11 @@ idênticos byte a byte ao Python nesse campo específico.
 
 ## Fase 4 (diagrams, diagram-versions, diagram-threats, diagram-mitigations, component-templates)
 
-### 12. Testes que apagam produto/diagrama direto não bastam: `diagrams -> products`, `models`/`diagram_threats`/`diagram_mitigations` -> `diagrams` são `NoAction`, não cascade
+### 19. Testes que apagam produto/diagrama direto não bastam: `diagrams -> products`, `models`/`diagram_threats`/`diagram_mitigations` -> `diagrams` são `NoAction`, não cascade
+
+*(Renumerado de #12 para #19 — colidia com o #12 já usado pela seção "Fase 4 (attack,
+search, analytics)", escrita em paralelo por outro agente sem eu conferir a cauda do
+arquivo antes de anexar. Conteúdo inalterado.)*
 
 Achado ao vivo rodando a suíte duas vezes: `tests/unit/diagrams.test.ts::afterAll` fazia só
 `prisma.products.delete({where:{id}}).catch(() => {})` — o delete falhava por violação de
@@ -370,7 +374,9 @@ listar explicitamente toda tabela afetada no `afterAll`, na ordem de dependênci
 conferir `prisma/schema.prisma` por `onDelete: NoAction` antes de assumir que apagar o
 pai basta.
 
-### 13. `products.py`/`diagrams.py`: mesma inconsistência `role`/`effective_role` do achado #2 também em `diagrams.py::list_diagrams`
+### 20. `products.py`/`diagrams.py`: mesma inconsistência `role`/`effective_role` do achado #2 também em `diagrams.py::list_diagrams`
+
+*(Renumerado de #13 para #20 pelo mesmo motivo do achado #19 acima.)*
 
 `list_diagrams` (backend/app/routers/diagrams.py) tem exatamente o mesmo padrão do
 achado #2: `current_user.role != UserRole.ADMIN.value` em vez de `effective_role`,
@@ -380,3 +386,281 @@ Portado como está em `backend-bun/src/routers/diagrams.ts` (mesmo comentário
 `NOTE: role, not effectiveRole`). `diagram_threats.py` e `diagram_mitigations.py` têm o
 mesmo padrão no filtro de acesso de `list_diagram_threats`/`list_diagram_mitigations` —
 também portado como está nos respectivos routers Bun.
+
+## Fase 7 (SCIM)
+
+### 21. `users.is_superuser` (e provavelmente outros booleanos com `default=` do SQLAlchemy, não `server_default=`) não tem default visível ao Prisma — mesma classe do achado #3, agora em CREATE
+
+`backend/app/models/user.py::is_superuser = Column(Boolean, default=False, nullable=False)`.
+`default=False` é aplicado pelo SQLAlchemy no lado do Python ao montar o INSERT — não é um
+`DEFAULT` de coluna no Postgres. `prisma db pull` só vê o que está no banco, então
+`is_superuser` chegou ao `schema.prisma` como `Boolean` obrigatório, sem `@default`.
+
+Achado ao vivo: `POST /scim/v2/Users` (backend-bun/src/routers/scim.ts, porte de
+`scim.py::create_user`) chamava `prisma.users.create()` sem passar `is_superuser`,
+igual o Python faz (`UserModel(username=..., email=..., role="standard", is_active=True,
+hashed_password=None)` também omite `is_superuser`, confiando no default do SQLAlchemy).
+Resultado no Bun: `PrismaClientValidationError: Argument is_superuser is missing`, 500 em
+vez de 201, capturado pela suíte de teste (`tests/unit/scim.test.ts`) na primeira
+tentativa de criar um usuário via SCIM.
+
+Corrigido passando `is_superuser: false` explicitamente em `scim.ts::create_user`. Vale
+notar que `routers/users.ts` (porte de `users.py`, agente separado) **já** tinha o mesmo
+cuidado com um comentário quase idêntico — ou seja, o padrão já era conhecido de um outro
+ponto de criação de usuário antes deste achado ser documentado aqui. Deixando registrado
+como lição geral: **todo `Column(..., default=<valor Python>, server_default=None)`** do
+SQLAlchemy (busca por `default=` sem `server_default=` em `backend/app/models/*.py`)
+precisa do mesmo tratamento manual em qualquer `prisma.<model>.create()` novo — não é só
+`onupdate=func.now()` (achado #3) que a introspecção não vê; é qualquer default do lado
+do ORM, em qualquer direção (create ou update).
+
+## Fase 9 (integrations — Jira)
+
+### 22. `integrations.py` usa o esquema de Fernet com PBKDF2 (`app/ai/encryption.py`), NÃO o esquema SHA-256 (`app/auth/secrets.py`) — apesar do que se esperaria por analogia com OIDC/LDAP
+
+O plano original desta tarefa presumia que o token do Jira (`UserIntegration.jira_token_encrypted`)
+usaria o mesmo esquema de derivação de chave Fernet já portado para `backend-bun/src/auth/secrets.ts`
+(SHA-256 de `SECRET_KEY`, usado por `app/auth/secrets.py` para `client_secret` de OIDC e
+`bind_password` de LDAP). Não é o caso: `backend/app/routers/integrations.py` importa
+explicitamente `from app.ai.encryption import encrypt_api_key, decrypt_api_key` — o mesmo
+módulo usado para as chaves de API dos provedores de IA, que deriva a chave via
+`PBKDF2HMAC(SHA256, 100_000 iterações, salt=sha256(SECRET_KEY)[:16])`, não via SHA-256 puro.
+
+Confirmado ao vivo, não por leitura de código só: peguei o `jira_token_encrypted` real de uma
+config salva pelo backend Python no banco compartilhado
+(`gAAAAABqo1v6EqhI7FWpDdYV_0UrC4Gr-4IibKV4tAtrxiu0D1KIJh1_Vn4fHLjdPWTsKPtmkVfwo6XFQ-S278c75uqGv-GXgudJxzucB1Lfj-n8GLOMC9w=`,
+texto plano `supersecrettoken123`) e tentei descriptografá-lo dentro do próprio container
+`threatatlas-backend` (mesmo `SECRET_KEY` de runtime) dos dois jeitos: com
+`app.auth.secrets._fernet()` (SHA-256) deu `cryptography.exceptions.InvalidSignature`; com
+`app.ai.encryption.decrypt_api_key` (PBKDF2) decodificou certinho. Ou seja, mesmo dentro do
+próprio processo Python, os dois esquemas não são intercambiáveis — a suposição de "OIDC e
+Jira devem usar o mesmo esquema" era falsa.
+
+Portado criando um módulo novo, `backend-bun/src/ai/encryption.ts` (espelha o caminho
+`app/ai/encryption.py`), em vez de reaproveitar `auth/secrets.ts` — que continua correto para
+OIDC/LDAP, mas errado para Jira (e, presumivelmente, para quando `ai_config.py` for portado,
+já que é o mesmo módulo Python para as duas coisas). `routers/integrations.ts` importa de
+`../ai/encryption`, não de `../auth/secrets`. Round-trip verificado nos dois sentidos contra o
+backend Python ao vivo (descriptografar o valor real acima, e também criptografar um valor
+novo com `ai/encryption.ts` e descriptografá-lo dentro do container Python) — coberto em
+`tests/unit/integrations.test.ts` ("encryption is compatible with a real value encrypted by
+the live Python backend").
+
+### 23. `auth/secrets.ts` (esquema SHA-256, já portado por outro agente) tinha um bug de padding de base64url que quebrava a interoperabilidade num sentido só — CORRIGIDO
+
+Ao verificar o esquema de criptografia para este achado, testei também o módulo já existente
+`backend-bun/src/auth/secrets.ts` (usado para `client_secret` de OIDC / `bind_password` de
+LDAP) quanto à compatibilidade byte-a-byte com `cryptography.fernet.Fernet`, já que a tarefa
+original presumia que eu reaproveitaria esse módulo para o Jira. `encryptSecret()` codifica o
+token final com `Buffer#toString("base64url")`, que no Node **remove o padding** (`=`) — mas
+`base64.urlsafe_b64encode` do Python **mantém** o padding, e um token Fernet real sempre tem
+comprimento múltiplo de 4 em base64 (todo o payload antes do HMAC tem tamanho fixo + múltiplo
+de 16 do AES-CBC). Confirmado ao vivo: `encryptSecret("padding-check-oidc")` gera um token de
+comprimento `% 4 == 3` (faltando exatamente 1 `=`); tentar descriptografar esse token dentro do
+container `threatatlas-backend` com `app.auth.secrets.decrypt_secret` falha com
+`binascii.Error: Incorrect padding` antes mesmo de chegar na verificação de HMAC. O caminho
+inverso (Bun descriptografando um token gerado pelo Python) funciona normalmente — `Buffer.from(str,
+"base64url")` do Node tolera padding ausente ou presente na decodificação; só a *codificação*
+do Bun está sem padding.
+
+Impacto prático: durante o período de migração, com os dois backends ativos contra o mesmo
+banco, se o backend Bun (quando `oidc-providers.ts`/`ldap-providers.ts` estiverem no ar) salvar
+um `client_secret`/`bind_password` novo, o backend Python antigo não vai conseguir descriptografá-lo
+de volta (ficaria com login OIDC/LDAP quebrado até o corte final para o Bun) — quebra numa
+direção só, o que é fácil de não perceber testando só "Bun decripta o que o Python cifrou".
+
+**Atualização — corrigido**: ao portar o login LDAP (`ldap_auth.py` → `services/ldap.ts`), que
+depende deste módulo para decifrar `bind_password_encrypted`, apliquei o mesmo fix que
+`ai/encryption.ts` já usava: `b64urlEncode` agora repadda com `=` até múltiplo de 4 antes de
+devolver o token. Reverificado ao vivo nos dois sentidos contra o container `threatatlas-backend`
+(`/app/.venv/bin/python3 -c "from app.auth.secrets import encrypt_secret/decrypt_secret"`):
+um valor cifrado no Bun decifra certo no Python, e vice-versa. Coberto por
+`backend-bun/tests/unit/secrets.test.ts`.
+
+### 24. `integrations.py`: nenhum endpoint checa papel — nem `require_standard_or_admin`, nem `require_admin` — mesma classe dos achados #10/#17
+
+Todos os seis endpoints (`GET`/`PUT`/`DELETE /jira`, `POST /jira/test`, `GET /jira/projects`,
+`POST /jira/issues`) dependem só de `get_current_user` (estar logado). Não há chamada a
+`require_standard_or_admin` nem a `require_admin` em `backend/app/routers/integrations.py`
+inteiro — confirmado por leitura completa do arquivo (231 linhas). Consequência: um usuário
+`read_only` pode salvar credenciais reais de Jira na própria conta e criar issues reais no Jira
+de destino a partir delas — a única coisa que qualquer usuário autenticado não pode fazer é ver
+ou mexer na config de *outro* usuário (`_get_or_none` sempre filtra por
+`UserIntegration.user_id == current_user.id`, então não há também nenhum ângulo de
+visibilidade de admin — nem admin vê a config de Jira de outro usuário).
+
+Portado como está em `backend-bun/src/routers/integrations.ts` (comentário no topo do arquivo,
+mesmo padrão dos achados #10/#17) — decisão de produto para PR separado tocando os dois
+backends se for para exigir `require_standard_or_admin` nas mutações.
+
+### 25. `integrations.py::JiraIssueIn.threat_id` é aceito e validado, mas nunca lido — mesma classe do achado #13 (`search.py`'s `limit`)
+
+`JiraIssueIn` declara `threat_id: Optional[int] = None` e o corpo de `create_jira_issue` nunca
+referencia `payload.threat_id` — nenhum vínculo é gravado entre a issue criada no Jira e a
+threat de origem no diagrama, apesar do campo sugerir essa intenção (provavelmente planejado
+para uma feature futura de rastreabilidade threat -> issue, e nunca terminado). Ported como está
+em `backend-bun/src/schemas/integration.ts::JiraIssueInSchema` (comentário no campo apontando o
+dead code).
+
+## Fase 4 (invitations, email_service)
+
+### 26. `invitations.py::accept_invitation` seta `invitation.user_id = new_user.id` antes do flush do SQLAlchemy — `new_user.id` ainda é `None`, então a coluna fica sempre NULL
+
+Em `accept_invitation`, a sequência é `db.add(new_user)` seguida de
+`invitation.user_id = new_user.id` e só depois `db.commit()`. Como `new_user` foi apenas
+adicionado à sessão (não houve `flush`/`commit` ainda), `new_user.id` continua `None` no
+momento da atribuição — então `invitations.user_id` é gravado como `NULL`, nunca o id real do
+usuário criado. Confirmado ao vivo contra `:8001`: aceitando um convite via
+`POST /api/invitations/{token}/accept` e checando a linha depois
+(`select user_id from invitations where id = ...`), `user_id` fica `NULL` mesmo com
+`is_accepted = true` e `accepted_at` preenchido corretamente.
+
+Não tem efeito observável via API: nem `InvitationResponse` nem `InvitationDetail`
+(`backend/app/schemas/invitation.py`) expõem `user_id`, então nenhum cliente HTTP percebe a
+diferença — é um bug silencioso só visível inspecionando a tabela diretamente (útil só para
+quem quisesse, por exemplo, fazer `JOIN` de convite -> usuário criado via essa coluna, o que
+hoje não é possível). Por isso, e pela regra 6 do plano, portado bug-por-bug em
+`backend-bun/src/routers/invitations.ts::POST /:token/accept`: o `tx.invitations.update(...)`
+que marca `is_accepted`/`accepted_at` deliberadamente NÃO inclui `user_id`, mesmo o Prisma já
+tendo o id do usuário recém-criado disponível ali (ao contrário do SQLAlchemy, o
+`tx.users.create()` do Prisma já retorna o id real — "corrigir" seria trivial, mas divergiria
+do comportamento real do Python). Coberto por
+`backend-bun/tests/unit/invitations.test.ts` ("creates the user, marks the invitation
+accepted, sends the welcome email, and returns the User shape", que afirma
+`updated.user_id` ser `null` após aceitar).
+
+### 27. `invitations.py`: os `try/except` ao redor de `EmailService.send_*` — incluindo o que produziria 500 em `resend_invitation` — são código morto, porque `EmailService` nunca deixa uma exceção escapar
+
+Os três métodos estáticos de `email_service.py` (`send_invitation_email`,
+`send_invitation_reminder_email`, `send_welcome_email`) envolvem tudo — carregar o template
+Jinja, renderizar, e a própria chamada SMTP dentro de `_send_email` — em um único
+`try/except Exception` que sempre resolve para `bool` (`True`/`False`), nunca relança. Ou
+seja, os `try/except` que os três endpoints de `invitations.py` colocam ao redor dessas
+chamadas (`create_invitation`, `accept_invitation`, e principalmente `resend_invitation`, que
+tem `except Exception: raise HTTPException(500, ...)`) nunca observam uma exceção de verdade
+partindo do envio de e-mail — são defensivos, mas inalcançáveis na prática.
+
+Confirmado ao vivo: com `SMTP_HOST`/credenciais de dev não configuradas para um servidor real
+(`smtp_username`/`smtp_password` vazios no banco), `POST /api/invitations/{id}/resend` contra
+`:8001` devolveu `200`, não `500` — exatamente o comportamento esperado se o `except` for
+mesmo inalcançável. Portado como está: `backend-bun/src/services/email.ts` replica o mesmo
+"nunca lança" (cada `send*` retorna `Promise<boolean>`, nunca rejeita por falha de SMTP/template)
+e `backend-bun/src/routers/invitations.ts` mantém os três `try/catch` (incluindo o `throw new
+HttpError(500, ...)` em `resend`) só por fidelidade de linha-a-linha — não são exercitáveis via
+API pública, o que `backend-bun/tests/unit/invitations.test.ts` documenta explicitamente
+("still returns 200 even when the email transport rejects (never fails the request in
+practice)", tanto em `create` quanto em `resend`).
+
+## Fase 5 (product_downloads, utils/diagram_svg)
+
+### 28. `product_downloads.py::_docx_report` chama `doc.add_paragraph(text).italic = True`, mas isso é um no-op — `Paragraph` do `python-docx` não tem esse atributo
+
+Duas chamadas no arquivo (`doc.add_paragraph(product.description).italic = True` e
+`doc.add_paragraph(f"Version: {d.current_version}").italic = True`) atribuem `.italic` direto no
+objeto `Paragraph` retornado por `add_paragraph`. `Paragraph` não define esse atributo em
+`python-docx` (itálico é propriedade de `Run.font.italic`, não do parágrafo) — Python permite a
+atribuição mesmo assim porque `Paragraph` não usa `__slots__`, então isso só cria um atributo
+dinâmico solto no objeto, sem nenhum efeito no XML gerado. Confirmado inspecionando o
+`report.docx` real baixado do backend Python (`unzip -p report.docx word/document.xml`): não há
+`<w:i/>` em volta de nenhum dos dois trechos de texto. Portado como está em
+`backend-bun/src/services/product-export-docx.ts` — nenhum dos dois parágrafos recebe itálico
+(mesmo resultado renderizado que o Python real produz, não o que o autor provavelmente pretendia).
+
+### 29. `product_downloads.py`: tratamento de `category`/`description` nulos difere por formato de exportação — CSV vira célula vazia, HTML vira "—", Markdown/DOCX viram o literal `"None"`
+
+`threats`/`mitigations` têm `category`/`description` anuláveis no banco. `_threats_mitigations_rows`
+mantém o valor como veio (`dt.threat.category`, possivelmente `None`) sem normalizar. A partir
+daí cada formato trata esse `None` de um jeito diferente, sem nenhuma unificação:
+- CSV (`_threats_csv`): o `csv.DictWriter` do stdlib escreve `None` como célula vazia.
+- HTML (`_html_report`): a função local `esc()` trata `None` (e `""`) como em-dash `"—"`.
+- Markdown (`_markdown_report`): interpolação direta em f-string — `f"| ... | {t['category']} | ..."`
+  imprime o texto literal `None` quando o valor é `None` (só `severity`/`risk_score` têm fallback
+  explícito para `"—"` nesse arquivo; `category` não tem).
+- DOCX (`_docx_report`): `cells[3].text = str(t.get("category", ""))` — `str(None)` também produz
+  o literal `"None"`.
+
+Isso é inconsistente entre si (mesma coluna "Category", quatro comportamentos diferentes conforme
+o formato) mas é o comportamento real do Python, não um artefato de porte. Replicado peça por
+peça em `backend-bun/src/services/product-export.ts` (`ThreatExportRow.category`/`description`
+ficam `string | null`, sem normalizar cedo demais) e `product-export-docx.ts` (`pyStr()` para os
+dois pontos onde o Python faz `str()` explícito). Não exercitado pelos testes automatizados
+(threats/mitigations seedados sempre têm `category`/`description` preenchidos), mas a lógica
+está implementada corretamente para o caso de uma ameaça/mitigação customizada com esses campos
+nulos.
+
+### 30. `diagram_svg.py`: coordenadas resultantes de divisão (`/`) em Python imprimem sufixo `.0` quando o valor é inteiro; em JS/TS o mesmo número imprime sem sufixo
+
+Toda coordenada calculada com uma divisão explícita (`w / 2`, `h / 2`, o cálculo de comprimento de
+aresta via `sqrt`/normalização, etc.) vira um `float` em Python, e o f-string a formata via
+`repr()`, que sempre inclui `.0` para um float de valor inteiro (`cx="88.0"`, `x2="340.0"`).
+Coordenadas que só passam por soma/subtração de inteiros (ex.: `x`/`y`/`width`/`height` crus de
+um retângulo não rotacionado) permanecem `int` e imprimem sem `.0` (`x="640"`). JavaScript/TypeScript
+não distingue `int`/`float` — todo número é um `double` — então `String(88)` e `String(88.0)`
+produzem o mesmo `"88"`, sem como recuperar essa distinção de tipo de origem sem rastrear
+manualmente, em cada operação aritmética do arquivo, se ela "deveria" ser float em Python.
+Verificado ao vivo comparando `GET /api/products/{id}/download/report` dos dois backends para o
+mesmo `diagram_data`: os valores numéricos são idênticos em todas as casas decimais (a matemática
+está correta), a única diferença byte-a-byte é esse sufixo `.0` cosmético em coordenadas que
+calham de dar um número inteiro. Não corrigido — o SVG resultante renderiza de forma idêntica em
+qualquer navegador (`88` e `88.0` são o mesmo valor de atributo), então não há impacto funcional;
+documentado aqui em vez de perseguir paridade de string byte-a-byte num caso que não muda o
+resultado visual. `backend-bun/src/utils/diagram-svg.ts` fica com essa lacuna conhecida.
+
+### 31. `product_downloads.py`: todos os 7 endpoints usam só `can_access_product` — nenhum exige `can_edit_product`
+
+Verificado lendo `_load_product` (o único ponto de controle de acesso do arquivo, usado por
+`download_diagrams`, `download_threats_mitigations`, `download_report`, `download_bundle`,
+`download_report_markdown`, `download_report_docx` e `security_status`): todos são somente
+leitura, sem checagem de edição em nenhum lugar do arquivo. Confirma a suposição do plano de
+porte em vez de assumida — `backend-bun/src/routers/product-downloads.ts` importa só
+`canAccessProduct`/`PermissionDenied` de `auth/permissions.ts`, nunca `canEditProduct`.
+
+### 32. Confirmação cruzada do achado #23 pelo lado OIDC/LDAP: o bug de padding de `auth/secrets.ts` afetaria exatamente `oidc_providers`/`ldap_providers`, e já estava corrigido quando cheguei
+
+Ao portar `routers/oidc_providers.py`/`routers/ldap_providers.py`/`routers/scim_tokens.py`
+(admin CRUD apenas — o fluxo real de login OIDC/LDAP fica fora de escopo, ver notas de escopo
+em `backend-bun/src/routers/oidc-providers.ts`/`ldap-providers.ts`), `backend-bun/src/auth/secrets.ts`
+não existia ainda no início desta tarefa (`find backend-bun/src -iname "*secret*"` não retornou
+nada), então criei o módulo eu mesmo — Fernet compatível com `cryptography.fernet.Fernet`,
+chave = SHA-256(`SECRET_KEY`), exatamente o esquema de `app/auth/secrets.py`. Verifiquei o
+round-trip ao vivo criando um `OIDCProviderConfig`/`LDAPProviderConfig` real via o backend
+Python (`POST /api/sso/providers`, `POST /api/ldap/providers`) e descriptografando o
+`client_secret_encrypted`/`bind_password_encrypted` gravado no Postgres compartilhado com a
+minha porta em TypeScript — bateu nos dois casos (`s3cr3t-value-xyz` e `bindpass-xyz`).
+
+Enquanto eu trabalhava, o agente do achado #22/#23 (integrações Jira) encontrou e corrigiu, no
+mesmo arquivo `auth/secrets.ts`, o bug de padding de base64url ausente na codificação
+(`Buffer#toString("base64url")` do Node não adiciona o `=` de padding que
+`base64.urlsafe_b64encode` do Python sempre adiciona) — sem esse fix, todo `client_secret`/
+`bind_password` gravado pela porta Bun destes routers ficaria ilegível pelo backend Python
+antigo durante o período de migração com os dois backends ativos (exatamente o cenário citado
+no achado #23). Re-testei depois do fix: `encryptSecret(...)` agora sempre produz string de
+comprimento múltiplo de 4, e a suíte de contrato
+(`backend-bun/tests/unit/oidc-ldap-scim-config.test.ts`) cobre o round-trip
+Bun-cifra/Bun-decifra para os dois campos. Não recobri o round-trip Bun-cifra/Python-decifra
+especificamente para OIDC/LDAP (já coberto para o esquema SHA-256 em geral pelo achado #23), mas
+o mecanismo é o mesmo módulo, então a correção se aplica igualmente aqui. Sem conflito entre os
+dois agentes — mesmo arquivo, dois usos (OIDC/LDAP vs. verificação cruzada), sem sobrescrita.
+
+### 33. `ldap_providers.py::test_provider` (`POST /ldap/providers/{id}/test`) — dependência `services/ldap.ts` chegou no meio do porte deste router; comecei com um placeholder 501, terminei com a chamada real
+
+O endpoint depende de `test_ldap_connection` em `backend/app/services/ldap_auth.py`, que abre
+uma conexão LDAP de verdade (bind de serviço + busca `BASE` no `user_base_dn`). Esta tarefa
+excluiu explicitamente o fluxo de bind-and-authenticate de `ldap_auth.py` (login real, dono da
+mesma conexão), então comecei portando só a rota/checagem de admin/404 deste endpoint com um
+`501` deliberado no lugar da sonda de conexão. No meio do trabalho, a sessão coordenadora (ou
+outro agente) publicou `backend-bun/src/services/ldap.ts` — porte de `ldap_auth.py` para
+`ldapts`, incluindo `testLdapConnection(provider)`/`LDAPUnavailableError` com a mesma forma da
+função Python — então troquei o `501` pela chamada real antes de terminar esta tarefa:
+`backend-bun/src/routers/ldap-providers.ts::POST /:providerId/test` agora chama
+`testLdapConnection`, devolve `200 {"success":true,"message":"LDAP bind and user base query
+succeeded"}` no sucesso e `400 {"detail":"..."}` quando `testLdapConnection` lança
+`LDAPUnavailableError` — igual ao Python. Testado ao vivo contra um provider fictício
+(`host: "ldap.example.com"`, que não resolve/aceita conexão neste ambiente): devolve `400` com
+`"Could not bind to the configured LDAP directory"`, coberto em
+`tests/unit/oidc-ldap-scim-config.test.ts` ("test connection on existing (unreachable)
+provider -> 400 LDAPUnavailableError"). Não testado contra um diretório LDAP real íntegro (nem
+o Python nem o Bun têm um LDAP de teste rodando neste ambiente) — só o caminho de erro foi
+verificado ao vivo; o caminho de sucesso depende inteiramente da correção de
+`services/ldap.ts`, que é de outro agente/sessão e está fora do escopo desta tarefa para
+auditar linha a linha.

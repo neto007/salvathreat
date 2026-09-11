@@ -5,6 +5,7 @@ import type { AuthUser } from "./auth/types";
 export interface AppVariables {
 	logger: Logger;
 	authUser: AuthUser;
+	scimToken: { id: number };
 }
 
 export type AppEnv = { Variables: AppVariables };

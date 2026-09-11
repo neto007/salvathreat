@@ -31,6 +31,36 @@ export class HttpError extends Error {
 	}
 }
 
+const SCIM_ERROR_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:Error";
+
+/**
+ * Port of `backend/app/routers/scim.py::ScimError`. SCIM 2.0 (RFC 7644) has
+ * its own error envelope and media type (`application/scim+json`), wired up
+ * in `backend/app/main.py` as a dedicated exception handler — replicated in
+ * `errorHandler` below rather than forcing SCIM errors through the generic
+ * `{"detail": ...}` shape every other endpoint uses.
+ */
+export class ScimError extends Error {
+	constructor(
+		public detail: string,
+		public status: number,
+		public scimType?: string,
+		public headers?: Record<string, string>,
+	) {
+		super(detail);
+	}
+
+	body() {
+		const payload: Record<string, unknown> = {
+			schemas: [SCIM_ERROR_SCHEMA],
+			detail: this.detail,
+			status: String(this.status),
+		};
+		if (this.scimType) payload.scimType = this.scimType;
+		return payload;
+	}
+}
+
 function valueAtPath(obj: unknown, path: readonly PropertyKey[]): unknown {
 	let cur = obj;
 	for (const key of path) {
@@ -101,6 +131,11 @@ export function zodToFastApiDetail(
 
 /** Hono onError handler — mirrors FastAPI's default exception → JSON mapping. */
 export function errorHandler(err: Error, c: Context<AppEnv>): Response {
+	if (err instanceof ScimError) {
+		const headers = new Headers({ "content-type": "application/scim+json" });
+		for (const [k, v] of Object.entries(err.headers ?? {})) headers.set(k, v);
+		return new Response(JSON.stringify(err.body()), { status: err.status, headers });
+	}
 	if (err instanceof HttpError) {
 		const body = { detail: err.detail };
 		const headers = new Headers({ "content-type": "application/json" });
