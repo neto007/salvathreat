@@ -1,0 +1,376 @@
+{
+  "frameworks": {
+    "__mobile__": {
+      "name": "OWASP Mobile Top 10",
+      "description": "The OWASP Mobile Top 10 (2024 edition) identifies the most critical security risks for mobile applications, from improper credential usage and insecure data storage to insufficient binary protections and weak cryptography. See https://owasp.org/www-project-mobile-top-10/ for the full specification."
+    },
+    "OWASP Top 10": null
+  },
+  "threats": [
+    {
+      "name": "M1: Improper Credential Usage",
+      "name_pt": "M1: Uso Inadequado de Credenciais",
+      "category": "Improper Credential Usage",
+      "description": "Hardcoded API keys, tokens, or credentials embedded in the mobile app binary or stored insecurely, extractable via reverse engineering or device access.",
+      "description_pt": "Chaves de API, tokens ou credenciais fixadas no binário do app móvel ou armazenadas de forma insegura, extraíveis via engenharia reversa ou acesso ao dispositivo.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M2: Inadequate Supply Chain Security",
+      "name_pt": "M2: Segurança Inadequada da Cadeia de Suprimentos",
+      "category": "Inadequate Supply Chain Security",
+      "description": "Compromised third-party SDKs, malicious advertising libraries, or a tampered build pipeline introduce vulnerabilities into the shipped mobile app.",
+      "description_pt": "SDKs de terceiros comprometidos, bibliotecas de publicidade maliciosas ou um pipeline de build adulterado introduzem vulnerabilidades no app móvel distribuído.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M3: Insecure Authentication/Authorization",
+      "name_pt": "M3: Autenticação/Autorização Insegura",
+      "category": "Insecure Authentication/Authorization",
+      "description": "Authentication or authorization logic enforced only client-side allows bypass via API manipulation or local tampering, since the mobile client is inherently untrusted.",
+      "description_pt": "Lógica de autenticação ou autorização aplicada apenas no cliente permite bypass via manipulação de API ou adulteração local, já que o cliente móvel é inerentemente não confiável.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M4: Insufficient Input/Output Validation",
+      "name_pt": "M4: Validação Insuficiente de Entrada/Saída",
+      "category": "Insufficient Input/Output Validation",
+      "description": "Unvalidated input from deep links, intents, QR codes, or the clipboard leads to injection or logic manipulation within the app.",
+      "description_pt": "Entrada não validada vinda de deep links, intents, QR codes ou da área de transferência leva a injeção ou manipulação de lógica dentro do app.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M5: Insecure Communication",
+      "name_pt": "M5: Comunicação Insegura",
+      "category": "Insecure Communication",
+      "description": "Sensitive data transmitted without TLS or without proper certificate validation, exposing traffic to interception on untrusted networks.",
+      "description_pt": "Dados sensíveis transmitidos sem TLS ou sem validação adequada de certificado, expondo o tráfego à interceptação em redes não confiáveis.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M6: Inadequate Privacy Controls",
+      "name_pt": "M6: Controles de Privacidade Inadequados",
+      "category": "Inadequate Privacy Controls",
+      "description": "The app collects, stores, or transmits personally identifiable information beyond what is disclosed to the user or necessary for its function.",
+      "description_pt": "O app coleta, armazena ou transmite informações pessoalmente identificáveis além do que é divulgado ao usuário ou necessário para sua função.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M7: Insufficient Binary Protections",
+      "name_pt": "M7: Proteções Binárias Insuficientes",
+      "category": "Insufficient Binary Protections",
+      "description": "Lack of code obfuscation, anti-tampering, or anti-debugging controls allows attackers to reverse-engineer app logic and extract embedded secrets.",
+      "description_pt": "A falta de ofuscação de código, controles anti-adulteração ou anti-debugging permite que atacantes façam engenharia reversa da lógica do app e extraiam segredos embutidos.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M8: Security Misconfiguration",
+      "name_pt": "M8: Configuração Incorreta de Segurança",
+      "category": "Security Misconfiguration",
+      "description": "Debug flags, verbose logging, overly permissive backup rules, or exported components left enabled in production builds expose unnecessary attack surface.",
+      "description_pt": "Flags de debug, logging verboso, regras de backup permissivas demais ou componentes exportados deixados ativos em builds de produção expõem superfície de ataque desnecessária.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M9: Insecure Data Storage",
+      "name_pt": "M9: Armazenamento Inseguro de Dados",
+      "category": "Insecure Data Storage",
+      "description": "Sensitive data cached in plaintext in local storage, shared preferences, or app backups is recoverable from a lost, stolen, or rooted device.",
+      "description_pt": "Dados sensíveis armazenados em texto puro em armazenamento local, shared preferences ou backups do app são recuperáveis de um dispositivo perdido, roubado ou com root.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "M10: Insufficient Cryptography",
+      "name_pt": "M10: Criptografia Insuficiente",
+      "category": "Insufficient Cryptography",
+      "description": "Use of weak, outdated, or custom-built cryptographic algorithms leaves data intended to be protected vulnerable to decryption.",
+      "description_pt": "O uso de algoritmos criptográficos fracos, desatualizados ou construídos sob medida deixa dados que deveriam estar protegidos vulneráveis à decriptação.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Clickjacking (UI Redress Attack)",
+      "name_pt": "Clickjacking (Ataque de Redressing de UI)",
+      "category": "Broken Access Control",
+      "description": "Attacker overlays a transparent malicious frame over a legitimate page, tricking users into clicking or entering data without realizing it.",
+      "description_pt": "O atacante sobrepõe um frame malicioso transparente a uma página legítima, enganando usuários para clicar ou inserir dados sem perceber.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Subdomain Takeover",
+      "name_pt": "Sequestro de Subdomínio (Subdomain Takeover)",
+      "category": "Security Misconfiguration",
+      "description": "A DNS record points to a decommissioned third-party service (an unclaimed storage bucket, an expired CNAME target), letting an attacker claim the resource and serve malicious content under the trusted domain.",
+      "description_pt": "Um registro DNS aponta para um serviço de terceiros desativado (um bucket de armazenamento não reivindicado, um alvo de CNAME expirado), permitindo que um atacante reivindique o recurso e sirva conteúdo malicioso sob o domínio confiável.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "DNS Rebinding Attack",
+      "name_pt": "Ataque de DNS Rebinding",
+      "category": "SSRF",
+      "description": "Attacker manipulates DNS resolution after an application's initial hostname validation, redirecting a trusted hostname to an internal IP and bypassing SSRF protections that only validate once, at request time.",
+      "description_pt": "O atacante manipula a resolução DNS após a validação inicial do hostname pela aplicação, redirecionando um hostname confiável para um IP interno e contornando proteções de SSRF que validam apenas uma vez, no momento da requisição.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Prototype Pollution",
+      "name_pt": "Poluição de Protótipo (Prototype Pollution)",
+      "category": "Injection",
+      "description": "Attacker injects properties into a JavaScript object's prototype via an unsanitized merge, clone, or deserialization operation, altering application behavior across unrelated code paths.",
+      "description_pt": "O atacante injeta propriedades no protótipo de um objeto JavaScript via uma operação de merge, clone ou desserialização não sanitizada, alterando o comportamento da aplicação em trechos de código não relacionados.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Insecure gRPC Reflection Enabled in Production",
+      "name_pt": "Reflexão gRPC Insegura Habilitada em Produção",
+      "category": "Security Misconfiguration",
+      "description": "The gRPC server reflection API is left enabled in production, exposing the full service definition, method signatures, and message schemas to any client.",
+      "description_pt": "A API de reflexão do servidor gRPC é deixada ativa em produção, expondo a definição completa do serviço, assinaturas de métodos e esquemas de mensagens a qualquer cliente.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Certificate Pinning Bypass",
+      "name_pt": "Bypass de Certificate Pinning",
+      "category": "Cryptographic Failures",
+      "description": "Attacker roots or jailbreaks a device, or uses tooling such as Frida or SSL Kill Switch, to bypass client-side certificate pinning and intercept TLS traffic through a proxy.",
+      "description_pt": "O atacante faz root ou jailbreak de um dispositivo, ou usa ferramentas como Frida ou SSL Kill Switch, para contornar o certificate pinning no cliente e interceptar tráfego TLS através de um proxy.",
+      "framework": "OWASP Top 10"
+    }
+  ],
+  "mitigations": [
+    {
+      "name": "Externalize Credentials to Backend",
+      "name_pt": "Externalizar Credenciais para o Backend",
+      "category": "Improper Credential Usage",
+      "description": "Never hardcode secrets in the app binary; issue short-lived tokens from a backend service and store them in the platform keystore.",
+      "description_pt": "Nunca fixe segredos no binário do app; emita tokens de curta duração a partir de um serviço backend e armazene-os no keystore da plataforma.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Vet and Pin Mobile Dependencies",
+      "name_pt": "Avaliar e Fixar Dependências Móveis",
+      "category": "Inadequate Supply Chain Security",
+      "description": "Vet third-party SDKs before integration, pin dependency versions, and verify build pipeline integrity before app store submission.",
+      "description_pt": "Avalie SDKs de terceiros antes da integração, fixe versões de dependências e verifique a integridade do pipeline de build antes de submeter à loja de apps.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Server-Side Authorization Enforcement",
+      "name_pt": "Aplicação de Autorização no Lado do Servidor",
+      "category": "Insecure Authentication/Authorization",
+      "description": "Enforce authentication and authorization server-side for every request; treat the mobile client purely as a UI layer with no trust granted to its local checks.",
+      "description_pt": "Aplique autenticação e autorização no lado do servidor para cada requisição; trate o cliente móvel apenas como camada de UI, sem confiar em suas checagens locais.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Mobile App Attestation",
+      "name_pt": "Atestação de App Móvel",
+      "category": "Insecure Authentication/Authorization",
+      "description": "Use platform attestation (Play Integrity API, DeviceCheck/App Attest) to verify app and device integrity before granting access to sensitive operations.",
+      "description_pt": "Use atestação de plataforma (Play Integrity API, DeviceCheck/App Attest) para verificar a integridade do app e do dispositivo antes de conceder acesso a operações sensíveis.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Validate External Input Sources",
+      "name_pt": "Validar Fontes de Entrada Externas",
+      "category": "Insufficient Input/Output Validation",
+      "description": "Validate and sanitize all external input sources — deep links, intents, QR codes, and clipboard data — before the app acts on them.",
+      "description_pt": "Valide e sanitize todas as fontes de entrada externa — deep links, intents, QR codes e dados da área de transferência — antes que o app aja sobre elas.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Enforce TLS with Certificate Pinning",
+      "name_pt": "Exigir TLS com Certificate Pinning",
+      "category": "Insecure Communication",
+      "description": "Require TLS for all network communication from the app and pin server certificates or public keys to detect and reject MITM interception.",
+      "description_pt": "Exija TLS para toda comunicação de rede do app e fixe (pin) certificados ou chaves públicas do servidor para detectar e rejeitar interceptação MITM.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Data Minimization and Consent Flows",
+      "name_pt": "Minimização de Dados e Fluxos de Consentimento",
+      "category": "Inadequate Privacy Controls",
+      "description": "Apply data minimization to PII collection and require explicit, granular user consent before collecting, storing, or transmitting it.",
+      "description_pt": "Aplique minimização de dados à coleta de PII e exija consentimento explícito e granular do usuário antes de coletar, armazenar ou transmiti-los.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Code Obfuscation and Anti-Tampering",
+      "name_pt": "Ofuscação de Código e Anti-Adulteração",
+      "category": "Insufficient Binary Protections",
+      "description": "Apply code obfuscation, anti-tampering checks, and anti-debugging controls to the release binary to raise the cost of reverse engineering.",
+      "description_pt": "Aplique ofuscação de código, checagens anti-adulteração e controles anti-debugging ao binário de release para elevar o custo da engenharia reversa.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Root/Jailbreak Detection",
+      "name_pt": "Detecção de Root/Jailbreak",
+      "category": "Insufficient Binary Protections",
+      "description": "Detect rooted or jailbroken devices at runtime and restrict or step up verification for sensitive operations accordingly.",
+      "description_pt": "Detecte dispositivos com root ou jailbreak em tempo de execução e restrinja ou reforce a verificação para operações sensíveis nesses casos.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Harden Release Build Configuration",
+      "name_pt": "Endurecer Configuração do Build de Release",
+      "category": "Security Misconfiguration",
+      "description": "Disable debug flags, verbose logging, and unnecessarily exported components before shipping a release build.",
+      "description_pt": "Desative flags de debug, logging verboso e componentes exportados desnecessariamente antes de distribuir um build de release.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Encrypt Local Data and Exclude from Backups",
+      "name_pt": "Criptografar Dados Locais e Excluir de Backups",
+      "category": "Insecure Data Storage",
+      "description": "Encrypt sensitive data at rest using platform keystore-backed APIs and explicitly exclude it from device backups.",
+      "description_pt": "Criptografe dados sensíveis em repouso usando APIs apoiadas pelo keystore da plataforma e exclua-os explicitamente dos backups do dispositivo.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Use Vetted Platform Cryptography",
+      "name_pt": "Usar Criptografia Validada da Plataforma",
+      "category": "Insufficient Cryptography",
+      "description": "Use platform-standard, vetted cryptographic libraries with current algorithm and key-length recommendations instead of custom implementations.",
+      "description_pt": "Use bibliotecas criptográficas padrão da plataforma, já avaliadas, com recomendações atuais de algoritmo e tamanho de chave, em vez de implementações customizadas.",
+      "framework": "__mobile__"
+    },
+    {
+      "name": "Clickjacking Protection Headers",
+      "name_pt": "Cabeçalhos de Proteção contra Clickjacking",
+      "category": "Access Control",
+      "description": "Set the X-Frame-Options header and the frame-ancestors CSP directive to prevent the page from being embedded in a foreign iframe.",
+      "description_pt": "Defina o cabeçalho X-Frame-Options e a diretiva CSP frame-ancestors para impedir que a página seja incorporada em um iframe estranho.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "DNS Record Hygiene and Monitoring",
+      "name_pt": "Higiene e Monitoramento de Registros DNS",
+      "category": "Configuration",
+      "description": "Remove dangling DNS records when decommissioning a service, and continuously monitor for orphaned CNAME/A records pointing at unclaimed third-party resources.",
+      "description_pt": "Remova registros DNS pendentes ao desativar um serviço e monitore continuamente registros CNAME/A órfãos apontando para recursos de terceiros não reivindicados.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "DNS Rebinding Protection",
+      "name_pt": "Proteção contra DNS Rebinding",
+      "category": "Network Exposure",
+      "description": "Pin the resolved IP address for the lifetime of a request and re-validate it against an allowlist after DNS resolution, not only before.",
+      "description_pt": "Fixe o endereço IP resolvido durante toda a requisição e revalide-o contra uma lista de permissões após a resolução DNS, não apenas antes.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Prototype Pollution Guards",
+      "name_pt": "Proteções contra Prototype Pollution",
+      "category": "Input Validation",
+      "description": "Freeze object prototypes, reject dangerous keys (__proto__, constructor, prototype) in merge/clone operations, and prefer Map over plain objects for user-controlled keys.",
+      "description_pt": "Congele os protótipos de objetos, rejeite chaves perigosas (__proto__, constructor, prototype) em operações de merge/clone e prefira Map a objetos comuns para chaves controladas pelo usuário.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Disable gRPC Reflection in Production",
+      "name_pt": "Desabilitar Reflexão gRPC em Produção",
+      "category": "Configuration",
+      "description": "Turn off the gRPC reflection service in production builds and restrict schema discovery to internal or development environments only.",
+      "description_pt": "Desative o serviço de reflexão gRPC em builds de produção e restrinja a descoberta de esquema apenas a ambientes internos ou de desenvolvimento.",
+      "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Multi-Layered Pinning with Tamper Detection",
+      "name_pt": "Pinning em Múltiplas Camadas com Detecção de Adulteração",
+      "category": "Cryptography",
+      "description": "Combine certificate pinning with runtime integrity checks and pin backup keys, so protection survives certificate rotation, tampering attempts, and bypass tooling.",
+      "description_pt": "Combine certificate pinning com checagens de integridade em tempo de execução e fixe chaves de backup, para que a proteção resista à rotação de certificados, tentativas de adulteração e ferramentas de bypass.",
+      "framework": "OWASP Top 10"
+    }
+  ],
+  "component_links": [
+    {
+      "slug": "mobile-app",
+      "threats": [
+        "M1: Improper Credential Usage",
+        "M2: Inadequate Supply Chain Security",
+        "M3: Insecure Authentication/Authorization",
+        "M4: Insufficient Input/Output Validation",
+        "M5: Insecure Communication",
+        "M6: Inadequate Privacy Controls",
+        "M7: Insufficient Binary Protections",
+        "M8: Security Misconfiguration",
+        "M9: Insecure Data Storage",
+        "M10: Insufficient Cryptography",
+        "Certificate Pinning Bypass"
+      ],
+      "mitigations": [
+        "Externalize Credentials to Backend",
+        "Vet and Pin Mobile Dependencies",
+        "Server-Side Authorization Enforcement",
+        "Mobile App Attestation",
+        "Validate External Input Sources",
+        "Enforce TLS with Certificate Pinning",
+        "Data Minimization and Consent Flows",
+        "Code Obfuscation and Anti-Tampering",
+        "Root/Jailbreak Detection",
+        "Harden Release Build Configuration",
+        "Encrypt Local Data and Exclude from Backups",
+        "Use Vetted Platform Cryptography",
+        "Multi-Layered Pinning with Tamper Detection"
+      ]
+    },
+    {
+      "slug": "web-browser",
+      "threats": [
+        "Clickjacking (UI Redress Attack)",
+        "Prototype Pollution"
+      ],
+      "mitigations": [
+        "Clickjacking Protection Headers",
+        "Prototype Pollution Guards"
+      ]
+    },
+    {
+      "slug": "admin-panel",
+      "threats": [
+        "Clickjacking (UI Redress Attack)"
+      ],
+      "mitigations": [
+        "Clickjacking Protection Headers"
+      ]
+    },
+    {
+      "slug": "dns-service",
+      "threats": [
+        "Subdomain Takeover",
+        "DNS Rebinding Attack"
+      ],
+      "mitigations": [
+        "DNS Record Hygiene and Monitoring",
+        "DNS Rebinding Protection"
+      ]
+    },
+    {
+      "slug": "cdn",
+      "threats": [
+        "Subdomain Takeover"
+      ],
+      "mitigations": [
+        "DNS Record Hygiene and Monitoring"
+      ]
+    },
+    {
+      "slug": "api-gateway",
+      "threats": [
+        "Insecure gRPC Reflection Enabled in Production"
+      ],
+      "mitigations": [
+        "Disable gRPC Reflection in Production"
+      ]
+    },
+    {
+      "slug": "service-mesh",
+      "threats": [
+        "Insecure gRPC Reflection Enabled in Production"
+      ],
+      "mitigations": [
+        "Disable gRPC Reflection in Production"
+      ]
+    }
+  ]
+}
