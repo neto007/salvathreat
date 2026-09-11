@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Slot } from "radix-ui"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
@@ -93,6 +94,7 @@ function BreadcrumbEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const { t } = useTranslation('common')
   return (
     <span
       data-slot="breadcrumb-ellipsis"
@@ -106,7 +108,7 @@ function BreadcrumbEllipsis({
     >
       <MoreHorizontalIcon
       />
-      <span className="sr-only">More</span>
+      <span className="sr-only">{t('shared.more')}</span>
     </span>
   )
 }

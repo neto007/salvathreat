@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "radix-ui"
+import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -52,6 +53,7 @@ function SheetContent({
   showCloseButton?: boolean
   portalContainer?: HTMLElement | null
 }) {
+  const { t } = useTranslation('common')
   return (
     <SheetPortal container={portalContainer}>
       <SheetOverlay />
@@ -67,7 +69,7 @@ function SheetContent({
             <Button variant="ghost" className="absolute top-3 right-3" size="icon-sm">
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{t('actions.close')}</span>
             </Button>
           </SheetPrimitive.Close>
         )}

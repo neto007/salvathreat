@@ -45,5 +45,12 @@
     "admin": "Administrador",
     "standard": "Padrão",
     "read_only": "Somente leitura"
+  },
+  "shared": {
+    "more": "Mais",
+    "morePages": "Mais páginas",
+    "sidebar": "Barra lateral",
+    "mobileSidebarDescription": "Exibe a barra lateral no celular.",
+    "toggleSidebar": "Alternar barra lateral"
   }
 }

@@ -45,5 +45,12 @@
     "admin": "Admin",
     "standard": "Standard",
     "read_only": "Read only"
+  },
+  "shared": {
+    "more": "More",
+    "morePages": "More pages",
+    "sidebar": "Sidebar",
+    "mobileSidebarDescription": "Displays the mobile sidebar.",
+    "toggleSidebar": "Toggle Sidebar"
   }
 }
