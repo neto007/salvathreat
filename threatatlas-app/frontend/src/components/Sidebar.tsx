@@ -18,6 +18,7 @@ import {
     Package,
     ShieldCheck,
     Info,
+    ChevronLeft,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
@@ -73,7 +74,7 @@ const navigation = [
 
 export default function AppSidebar() {
     const location = useLocation();
-    const { state, isMobile } = useSidebar();
+    const { state, isMobile, toggleSidebar } = useSidebar();
     const { user, logout, isAdmin, setLocale } = useAuth();
     const { theme, setTheme } = useTheme();
     const { t, i18n } = useTranslation('shell');
@@ -125,37 +126,45 @@ export default function AppSidebar() {
     return (
         <Sidebar collapsible="icon">
 
-            {/* ── Logo ────────────────────────────────────────────────── */}
+            {/* ── Logo — also hosts the collapse toggle, like the reference platform's
+                 sidebar-header (brand + chevron in one row), instead of a separate
+                 trigger button in the top navbar. ─────────────────────────────── */}
             <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:pl-2 px-3 py-3 min-h-[64px] justify-center">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton
-                            size="lg"
-                            asChild
-                            className="hover:bg-sidebar-accent rounded-lg transition-all"
-                            tooltip={isCollapsed ? "ThreatAtlas" : undefined}
+                <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between gap-2'}`}>
+                    <Link
+                        to="/"
+                        className={`flex items-center min-w-0 rounded-lg transition-all hover:bg-sidebar-accent -m-1 p-1 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}
+                        title={isCollapsed ? 'ThreatAtlas' : undefined}
+                    >
+                        <div
+                            className={`flex items-center justify-center shrink-0 rounded-lg bg-primary text-primary-foreground transition-all duration-200 ${isCollapsed ? 'h-8 w-8' : 'h-7 w-7'
+                                }`}
                         >
-                            <Link to="/" className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
-                                    <div
-                                    className={`flex items-center justify-center shrink-0 rounded-lg bg-primary text-primary-foreground transition-all duration-200 ${isCollapsed ? 'h-8 w-8' : 'h-7 w-7'
-                                        }`}
-                                >
-                                    <Network className={`transition-all duration-200 ${isCollapsed ? 'h-4 w-4' : 'h-4 w-4'}`} />
-                                </div>
-                                {!isCollapsed && (
-                                    <div className="flex flex-col items-start gap-0 min-w-0 truncate">
-                                        <span className="font-serif font-bold text-base text-sidebar-foreground leading-tight truncate w-full">
-                                            ThreatAtlas
-                                        </span>
-                                        <span className="text-[11px] text-sidebar-foreground/50 font-medium leading-tight truncate w-full">
-                                            {t('sidebar.brand.tagline')}
-                                        </span>
-                                    </div>
-                                )}
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
+                            <Network className="h-4 w-4" />
+                        </div>
+                        {!isCollapsed && (
+                            <div className="flex flex-col items-start gap-0 min-w-0 truncate">
+                                <span className="font-serif font-bold text-base text-sidebar-foreground leading-tight truncate w-full">
+                                    ThreatAtlas
+                                </span>
+                                <span className="text-[11px] text-sidebar-foreground/50 font-medium leading-tight truncate w-full">
+                                    {t('sidebar.brand.tagline')}
+                                </span>
+                            </div>
+                        )}
+                    </Link>
+                    {!isCollapsed && !isMobile && (
+                        <button
+                            type="button"
+                            onClick={toggleSidebar}
+                            title={t('sidebar.collapse')}
+                            aria-label={t('sidebar.collapse')}
+                            className="flex items-center justify-center shrink-0 h-8 w-8 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all"
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                        </button>
+                    )}
+                </div>
             </SidebarHeader>
 
             {/* ── Main Navigation ──────────────────────────────────────── */}

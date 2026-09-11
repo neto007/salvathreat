@@ -19,7 +19,6 @@ import Approvals from '@/pages/Approvals';
 import AcceptInvitation from '@/pages/AcceptInvitation';
 import UserManagement from '@/pages/UserManagement';
 import Settings from '@/pages/Settings';
-import { Separator } from '@/components/ui/separator';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -143,8 +142,10 @@ function AppContent() {
       <SidebarInset className="overflow-hidden min-h-0">
         <header className="sticky top-0 z-50 flex h-[55px] shrink-0 items-center gap-4 border-b border-border bg-card px-5 transition-all duration-300">
           <div className="flex items-center gap-4 flex-1">
-            <SidebarTrigger className="hover:bg-muted/70 transition-all duration-200 rounded-lg p-2 -ml-2 hover:scale-105" />
-            <Separator orientation="vertical" className="h-7 bg-border/60" />
+            {/* Desktop collapse/expand now lives on the sidebar's own logo row
+                (matching the reference platform); the drawer on small screens
+                has no other way to open, so its trigger stays here, mobile-only. */}
+            <SidebarTrigger className="md:hidden hover:bg-muted/70 transition-all duration-200 rounded-lg p-2 -ml-2" />
             <HeaderBreadcrumb />
           </div>
           <div className="flex items-center gap-1">
