@@ -664,3 +664,41 @@ o Python nem o Bun têm um LDAP de teste rodando neste ambiente) — só o camin
 verificado ao vivo; o caminho de sucesso depende inteiramente da correção de
 `services/ldap.ts`, que é de outro agente/sessão e está fora do escopo desta tarefa para
 auditar linha a linha.
+
+## Fase 10 (WebSocket de colaboração)
+
+### 34. `hono/bun`'s `createWSContext` cria um `WSContext` novo a cada evento — comparar por identidade (`===`) entre `onOpen`/`onMessage`/`onClose` nunca casa — CORRIGIDO
+
+`node_modules/hono/dist/adapter/bun/websocket.js` chama `createWSContext(ws)` de novo em
+cada evento (`open`, `message`, `close`), então o `WSContext` recebido em `onClose` é um
+objeto **diferente** do `WSContext` guardado em `onOpen`, mesmo representando a mesma
+conexão. `backend-bun/src/routers/collaboration.ts` guardava `entry.ws === ws` para achar
+e remover a entrada da sala no desconecte, e para excluir o remetente do broadcast — as
+duas comparações nunca batiam.
+
+Achado ao vivo pelo próprio teste: `tests/unit/collaboration.test.ts::"disconnect
+broadcasts user_left"` travava esperando uma mensagem que o servidor nunca mandava,
+porque `manager.disconnect()` não encontrava a entrada (comparação por identidade falhando
+em silêncio) e portanto nunca chamava `broadcast()`. As outras 6 baterias do mesmo arquivo
+passavam porque não dependiam de `excludeWs`/`disconnect` funcionarem corretamente no
+sentido que o teste checava (o `excludeWs` quebrado também significava que cada cliente
+estava recebendo eco da própria mensagem — mascarado nos outros testes porque eles só
+verificavam se o *outro* cliente recebia a mensagem esperada, não se o remetente ficava
+calado).
+
+Corrigido guardando `WSContext.raw` (o socket bruto do Bun, que **é** o mesmo objeto em
+todo evento) como chave de identidade em vez do `WSContext` em si. Comentário no código
+aponta a causa para não se repetir se outro adapter (Deno, Cloudflare Workers) for usado
+no futuro — vale conferir se o mesmo padrão de "wrapper novo a cada evento" se aplica lá
+também antes de assumir que `===` funciona.
+
+### 35. WebSocket precisa de servidor real escutando — o padrão `app.fetch()` in-process dos outros testes não serve para upgrade de conexão
+
+Todos os testes HTTP anteriores chamam `app.request(...)`/`app.fetch(...)` direto, sem
+subir um servidor de verdade. WebSocket exige um socket TCP real para o handshake de
+upgrade — `tests/unit/collaboration.test.ts` precisou fazer `Bun.serve({ fetch: app.fetch,
+websocket })` numa porta de teste (`18811`) e conectar `WebSocket` de verdade contra ela,
+única suíte do porte que faz isso. Documentado aqui para quem for portar outro endpoint de
+WebSocket/streaming no futuro (nenhum outro existe no ThreatAtlas hoje, mas o SSE do chat
+de IA — Fase 8 do plano — também não passa por `Response` simples, então é candidato ao
+mesmo padrão).

@@ -7,6 +7,7 @@
  */
 import { serve } from "bun";
 import { Hono } from "hono";
+import { websocket as bunWebsocket } from "hono/bun";
 import { cors } from "hono/cors";
 import pino from "pino";
 import { settings } from "./config";
@@ -19,6 +20,7 @@ import { approvalsRouter } from "./routers/approvals";
 import { attackRouter } from "./routers/attack";
 import { auditRouter } from "./routers/audit";
 import { authRouter } from "./routers/auth";
+import { collaborationRouter } from "./routers/collaboration";
 import { collaboratorsRouter } from "./routers/collaborators";
 import { componentTemplatesRouter } from "./routers/component-templates";
 import { diagramMitigationsRouter } from "./routers/diagram-mitigations";
@@ -101,10 +103,12 @@ app.route("/api/integrations", integrationsRouter);
 app.route("/api/sso/providers", oidcProvidersRouter);
 app.route("/api/ldap/providers", ldapProvidersRouter);
 app.route("/api/scim-tokens", scimTokensRouter);
+// Same as `backend/app/routers/collaboration.py` — mounted at root, not under /api.
+app.route("/", collaborationRouter);
 
 if (import.meta.main) {
 	const port = Number(Bun.env.PORT ?? 8000);
-	serve({ port, fetch: app.fetch });
+	serve({ port, fetch: app.fetch, websocket: bunWebsocket });
 	logger.info(
 		{ port, title: settings.apiTitle, version: settings.apiVersion },
 		"backend-bun listening",
