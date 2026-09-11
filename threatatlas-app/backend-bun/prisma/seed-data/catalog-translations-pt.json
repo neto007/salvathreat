@@ -3658,6 +3658,56 @@
       "id": 179,
       "name_pt": "Azure Files",
       "description_pt": "Serviço gerenciado de compartilhamento de arquivos em rede da Microsoft, acessível via SMB/NFS."
+    },
+    {
+      "id": 183,
+      "name_pt": "Kong API Gateway",
+      "description_pt": "Gateway de API open-source, extensível por plugins, para roteamento, autenticação e rate limiting."
+    },
+    {
+      "id": 184,
+      "name_pt": "Google Apigee",
+      "description_pt": "Plataforma de gerenciamento de APIs e gateway, gerenciada pelo Google, com ciclo de vida completo."
+    },
+    {
+      "id": 185,
+      "name_pt": "Datadog",
+      "description_pt": "Plataforma SaaS de terceiros para monitoramento de infraestrutura, logs e performance de aplicações."
+    },
+    {
+      "id": 186,
+      "name_pt": "New Relic",
+      "description_pt": "Plataforma SaaS de terceiros para monitoramento de performance de aplicações e observabilidade."
+    },
+    {
+      "id": 187,
+      "name_pt": "LaunchDarkly",
+      "description_pt": "Plataforma gerenciada de terceiros para feature flags e entrega progressiva."
+    },
+    {
+      "id": 188,
+      "name_pt": "Algolia",
+      "description_pt": "Plataforma de busca como serviço, gerenciada por terceiros, indexando dados da aplicação."
+    },
+    {
+      "id": 189,
+      "name_pt": "Istio (Service Mesh)",
+      "description_pt": "Service mesh open-source que fornece gerenciamento de tráfego, mTLS e observabilidade entre serviços."
+    },
+    {
+      "id": 190,
+      "name_pt": "Linkerd (Service Mesh)",
+      "description_pt": "Service mesh open-source leve, focado em simplicidade e mTLS de baixa latência."
+    },
+    {
+      "id": 191,
+      "name_pt": "AWS SageMaker",
+      "description_pt": "Plataforma gerenciada pela AWS para construir, treinar e implantar modelos de machine learning."
+    },
+    {
+      "id": 192,
+      "name_pt": "Hugging Face",
+      "description_pt": "Hub e API de terceiros para hospedar, compartilhar e executar modelos de machine learning abertos."
     }
   ]
 }
