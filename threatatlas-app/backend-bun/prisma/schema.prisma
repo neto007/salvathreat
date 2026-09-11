@@ -1,0 +1,716 @@
+// Introspected from the live database with `prisma db pull` (see
+// docs/bun-migration-plan.md §6/§10), then hand-revised as follows — do not
+// re-run `prisma db pull` without reapplying these:
+//
+//  - Every `updated_at` column got `@updatedAt` added. SQLAlchemy's
+//    `onupdate=func.now()` (present on all 14 of these models — see
+//    `backend/app/models/*.py`) is an ORM-side behavior, not a DB trigger, so
+//    plain introspection has no way to see it. Found live: a Bun-side
+//    `products` PUT left `updated_at` unchanged while the Python backend on
+//    the same row correctly bumped it — confirmed by comparing both against
+//    the same database.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model ai_configs {
+  id                Int       @id @default(autoincrement())
+  provider          String    @db.VarChar(50)
+  model_name        String    @db.VarChar(100)
+  api_key_encrypted Bytes
+  base_url          String?   @db.VarChar(500)
+  temperature       Float?
+  max_tokens        Int?
+  is_active         Boolean?
+  created_by        Int?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6) @updatedAt
+  users             users?    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_ai_configs_id")
+}
+
+model ai_conversations {
+  id          Int           @id @default(autoincrement())
+  diagram_id  Int
+  user_id     Int
+  title       String?       @db.VarChar(255)
+  created_at  DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime?     @default(now()) @db.Timestamptz(6) @updatedAt
+  diagrams    diagrams      @relation(fields: [diagram_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ai_messages ai_messages[]
+
+  @@index([diagram_id], map: "ix_ai_conversations_diagram_id")
+  @@index([id], map: "ix_ai_conversations_id")
+  @@index([user_id], map: "ix_ai_conversations_user_id")
+}
+
+model ai_messages {
+  id               Int              @id @default(autoincrement())
+  conversation_id  Int
+  role             String           @db.VarChar(20)
+  content          String
+  proposals        Json?            @db.Json
+  token_count      Int?
+  created_at       DateTime?        @default(now()) @db.Timestamptz(6)
+  input_tokens     Int?
+  output_tokens    Int?
+  ai_model_name    String?          @db.VarChar(100)
+  ai_provider      String?          @db.VarChar(50)
+  ai_conversations ai_conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([conversation_id], map: "ix_ai_messages_conversation_id")
+  @@index([id], map: "ix_ai_messages_id")
+}
+
+model alembic_version {
+  version_num String @id(map: "alembic_version_pkc") @db.VarChar(32)
+}
+
+model api_tokens {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(128)
+  token_hash   String    @unique(map: "ix_api_tokens_token_hash") @db.VarChar(128)
+  prefix       String    @db.VarChar(12)
+  user_id      Int
+  last_used_at DateTime? @db.Timestamptz(6)
+  expires_at   DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([id], map: "ix_api_tokens_id")
+}
+
+model audit_events {
+  id          Int       @id @default(autoincrement())
+  product_id  Int?
+  diagram_id  Int?
+  user_id     Int?
+  action      String    @db.VarChar(80)
+  entity_type String?   @db.VarChar(50)
+  entity_name String?   @db.VarChar(500)
+  details     Json?     @db.Json
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  diagrams    diagrams? @relation(fields: [diagram_id], references: [id], onUpdate: NoAction)
+  products    products? @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users       users?    @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([created_at], map: "ix_audit_events_created_at")
+  @@index([id], map: "ix_audit_events_id")
+  @@index([product_id], map: "ix_audit_events_product_id")
+  @@index([product_id, created_at(sort: Desc)], map: "ix_audit_events_product_id_created_at")
+}
+
+model component_template_mitigations {
+  id                  Int                 @id @default(autoincrement())
+  component_id        Int
+  mitigation_id       Int
+  component_templates component_templates @relation(fields: [component_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mitigations         mitigations         @relation(fields: [mitigation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([component_id, mitigation_id])
+  @@index([component_id], map: "ix_ctm_component_id")
+}
+
+model component_template_threats {
+  id                  Int                 @id @default(autoincrement())
+  component_id        Int
+  threat_id           Int
+  component_templates component_templates @relation(fields: [component_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  threats             threats             @relation(fields: [threat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([component_id, threat_id])
+  @@index([component_id], map: "ix_ctt_component_id")
+}
+
+model component_templates {
+  id                             Int                              @id @default(autoincrement())
+  name                           String                           @db.VarChar(200)
+  slug                           String                           @unique(map: "uq_component_templates_slug") @db.VarChar(100)
+  category                       String                           @db.VarChar(100)
+  node_type                      String                           @db.VarChar(50)
+  icon                           String?                          @db.VarChar(100)
+  description                    String?
+  threats                        Json                             @db.Json
+  mitigations                    Json                             @db.Json
+  is_custom                      Boolean                          @default(false)
+  created_by                     Int?
+  created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
+  is_modified                    Boolean                          @default(false)
+  original_name                  String?                          @db.VarChar(200)
+  original_description           String?
+  original_category              String?                          @db.VarChar(100)
+  original_node_type             String?                          @db.VarChar(50)
+  original_icon                  String?                          @db.VarChar(100)
+  original_threat_ids            Json?                            @db.Json
+  original_mitigation_ids        Json?                            @db.Json
+  component_template_mitigations component_template_mitigations[]
+  component_template_threats     component_template_threats[]
+  users                          users?                           @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+
+  @@index([id], map: "ix_component_templates_id")
+  @@index([slug], map: "ix_component_templates_slug")
+}
+
+model diagram_mitigation_versions {
+  id                    Int                 @id @default(autoincrement())
+  version_id            Int
+  diagram_mitigation_id Int
+  element_id            String              @db.VarChar(100)
+  element_type          String              @db.VarChar(50)
+  mitigation_id         Int
+  threat_id             Int?
+  status                String              @db.VarChar(50)
+  comments              String?
+  created_at            DateTime            @default(now()) @db.Timestamptz(6)
+  diagram_mitigations   diagram_mitigations @relation(fields: [diagram_mitigation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  mitigations           mitigations         @relation(fields: [mitigation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  diagram_versions      diagram_versions    @relation(fields: [version_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([diagram_mitigation_id], map: "ix_diagram_mitigation_versions_diagram_mitigation_id")
+  @@index([id], map: "ix_diagram_mitigation_versions_id")
+  @@index([mitigation_id], map: "ix_diagram_mitigation_versions_mitigation_id")
+  @@index([version_id], map: "ix_diagram_mitigation_versions_version_id")
+}
+
+model diagram_mitigations {
+  id                          Int                           @id @default(autoincrement())
+  diagram_id                  Int
+  mitigation_id               Int
+  element_id                  String                        @db.VarChar(100)
+  element_type                String                        @db.VarChar(50)
+  status                      String                        @db.VarChar(50)
+  comments                    String?
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6) @updatedAt
+  threat_id                   Int?
+  model_id                    Int
+  diagram_mitigation_versions diagram_mitigation_versions[]
+  diagrams                    diagrams                      @relation(fields: [diagram_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mitigations                 mitigations                   @relation(fields: [mitigation_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  models                      models                        @relation(fields: [model_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_diagram_mitigations_model_id")
+  diagram_threats             diagram_threats?              @relation(fields: [threat_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_diagram_mitigations_threat_id")
+
+  @@index([diagram_id], map: "ix_diagram_mitigations_diagram_id")
+  @@index([id], map: "ix_diagram_mitigations_id")
+  @@index([mitigation_id], map: "ix_diagram_mitigations_mitigation_id")
+  @@index([model_id], map: "ix_diagram_mitigations_model_id")
+  @@index([threat_id], map: "ix_diagram_mitigations_threat_id")
+}
+
+model diagram_threat_attack_techniques {
+  id                Int             @id @default(autoincrement())
+  diagram_threat_id Int
+  technique_id      String          @db.VarChar(20)
+  created_by        Int?
+  created_at        DateTime        @default(now()) @db.Timestamptz(6)
+  users             users?          @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  diagram_threats   diagram_threats @relation(fields: [diagram_threat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([diagram_threat_id, technique_id], map: "uq_threat_technique")
+  @@index([diagram_threat_id], map: "ix_diagram_threat_attack_techniques_diagram_threat_id")
+}
+
+model diagram_threat_versions {
+  id                Int              @id @default(autoincrement())
+  version_id        Int
+  diagram_threat_id Int
+  element_id        String           @db.VarChar(100)
+  element_type      String           @db.VarChar(50)
+  threat_id         Int
+  status            String           @db.VarChar(50)
+  comments          String?
+  likelihood        Int?
+  impact            Int?
+  risk_score        Int?
+  severity          String?          @db.VarChar(20)
+  created_at        DateTime         @default(now()) @db.Timestamptz(6)
+  diagram_threats   diagram_threats  @relation(fields: [diagram_threat_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  threats           threats          @relation(fields: [threat_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  diagram_versions  diagram_versions @relation(fields: [version_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([diagram_threat_id], map: "ix_diagram_threat_versions_diagram_threat_id")
+  @@index([id], map: "ix_diagram_threat_versions_id")
+  @@index([threat_id], map: "ix_diagram_threat_versions_threat_id")
+  @@index([version_id], map: "ix_diagram_threat_versions_version_id")
+}
+
+model diagram_threats {
+  id                               Int                                @id @default(autoincrement())
+  diagram_id                       Int
+  threat_id                        Int
+  element_id                       String                             @db.VarChar(100)
+  element_type                     String                             @db.VarChar(50)
+  status                           String                             @db.VarChar(50)
+  comments                         String?
+  created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6) @updatedAt
+  likelihood                       Int?
+  impact                           Int?
+  risk_score                       Int?
+  severity                         String?                            @db.VarChar(20)
+  model_id                         Int
+  acceptance_justification         String?
+  acceptance_approver_id           Int?
+  acceptance_review_date           DateTime?                          @db.Timestamptz(6)
+  accepted_at                      DateTime?                          @db.Timestamptz(6)
+  acceptance_review_status         String?                            @db.VarChar(20)
+  acceptance_review_note           String?
+  acceptance_reviewed_at           DateTime?                          @db.Timestamptz(6)
+  diagram_mitigations              diagram_mitigations[]
+  diagram_threat_attack_techniques diagram_threat_attack_techniques[]
+  diagram_threat_versions          diagram_threat_versions[]
+  users                            users?                             @relation(fields: [acceptance_approver_id], references: [id], onUpdate: NoAction)
+  diagrams                         diagrams                           @relation(fields: [diagram_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  threats                          threats                            @relation(fields: [threat_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  models                           models                             @relation(fields: [model_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_diagram_threats_model_id")
+
+  @@index([diagram_id], map: "ix_diagram_threats_diagram_id")
+  @@index([id], map: "ix_diagram_threats_id")
+  @@index([model_id], map: "ix_diagram_threats_model_id")
+  @@index([threat_id], map: "ix_diagram_threats_threat_id")
+}
+
+model diagram_versions {
+  id                          Int                           @id @default(autoincrement())
+  diagram_id                  Int
+  version_number              Int
+  diagram_data                Json?                         @db.Json
+  name                        String                        @db.VarChar(200)
+  description                 String?
+  comment                     String?
+  created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
+  created_by                  Int?
+  diagram_mitigation_versions diagram_mitigation_versions[]
+  diagram_threat_versions     diagram_threat_versions[]
+  diagrams                    diagrams                      @relation(fields: [diagram_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([diagram_id, version_number], map: "uq_diagram_version")
+  @@index([diagram_id], map: "ix_diagram_versions_diagram_id")
+  @@index([id], map: "ix_diagram_versions_id")
+  @@index([version_number], map: "ix_diagram_versions_version_number")
+}
+
+model diagrams {
+  id                  Int                   @id @default(autoincrement())
+  product_id          Int
+  name                String                @db.VarChar(200)
+  description         String?
+  diagram_data        Json?                 @db.Json
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime              @default(now()) @db.Timestamptz(6) @updatedAt
+  current_version     Int                   @default(0)
+  auto_version        Boolean               @default(true)
+  created_by          Int?
+  snapshot            String?
+  ai_conversations    ai_conversations[]
+  audit_events        audit_events[]
+  diagram_mitigations diagram_mitigations[]
+  diagram_threats     diagram_threats[]
+  diagram_versions    diagram_versions[]
+  users               users?                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products            products              @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  models              models[]
+
+  @@index([created_by], map: "ix_diagrams_created_by")
+  @@index([id], map: "ix_diagrams_id")
+  @@index([product_id], map: "ix_diagrams_product_id")
+}
+
+model frameworks {
+  id          Int           @id @default(autoincrement())
+  name        String        @unique(map: "ix_frameworks_name") @db.VarChar(100)
+  description String?
+  created_at  DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime      @default(now()) @db.Timestamptz(6) @updatedAt
+  is_custom   Boolean
+  user_id     Int?
+  users       users?        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mitigations mitigations[]
+  models      models[]
+  threats     threats[]
+
+  @@index([id], map: "ix_frameworks_id")
+  @@index([user_id], map: "ix_frameworks_user_id")
+}
+
+model groups {
+  id               Int           @id @default(autoincrement())
+  name             String        @unique(map: "ix_groups_name") @db.VarChar(128)
+  description      String?       @db.VarChar(500)
+  role             userrole
+  scim_external_id String?       @unique(map: "ix_groups_scim_external_id") @db.VarChar(256)
+  created_at       DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime      @default(now()) @db.Timestamptz(6) @updatedAt
+  user_groups      user_groups[]
+
+  @@index([id], map: "ix_groups_id")
+}
+
+model invitations {
+  id                                  Int       @id @default(autoincrement())
+  email                               String    @db.VarChar(255)
+  token                               String    @unique(map: "ix_invitations_token") @db.VarChar(64)
+  role                                userrole
+  invited_by                          Int
+  is_accepted                         Boolean
+  accepted_at                         DateTime? @db.Timestamptz(6)
+  expires_at                          DateTime  @db.Timestamptz(6)
+  created_at                          DateTime  @default(now()) @db.Timestamptz(6)
+  user_id                             Int?
+  users_invitations_invited_byTousers users     @relation("invitations_invited_byTousers", fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_invitations_user_idTousers    users?    @relation("invitations_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([email], map: "ix_invitations_email")
+  @@index([id], map: "ix_invitations_id")
+}
+
+model ldap_providers {
+  id                      Int      @id @default(autoincrement())
+  name                    String   @unique(map: "ix_ldap_providers_name") @db.VarChar(64)
+  display_name            String   @db.VarChar(128)
+  host                    String   @db.VarChar(255)
+  port                    Int
+  encryption              String   @db.VarChar(16)
+  verify_cert             Boolean
+  bind_dn                 String   @db.VarChar(1024)
+  bind_password_encrypted String   @db.VarChar(2048)
+  user_base_dn            String   @db.VarChar(1024)
+  user_filter             String   @db.VarChar(1024)
+  username_attribute      String   @db.VarChar(128)
+  email_attribute         String   @db.VarChar(128)
+  display_name_attribute  String   @db.VarChar(128)
+  active_directory        Boolean
+  auto_create_users       Boolean
+  is_enabled              Boolean
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+
+  @@index([id], map: "ix_ldap_providers_id")
+}
+
+model mcp_access_tokens {
+  token_hash        String            @id @db.VarChar(128)
+  client_id         String            @db.VarChar(64)
+  subject           String            @db.VarChar(64)
+  scopes            Json              @db.Json
+  expires_at        DateTime?         @db.Timestamptz(6)
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  mcp_oauth_clients mcp_oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model mcp_authorization_codes {
+  code                             String            @id @db.VarChar(128)
+  client_id                        String            @db.VarChar(64)
+  subject                          String            @db.VarChar(64)
+  redirect_uri                     String            @db.VarChar(2048)
+  redirect_uri_provided_explicitly Boolean           @default(true)
+  scopes                           Json              @db.Json
+  code_challenge                   String            @db.VarChar(256)
+  resource                         String?           @db.VarChar(2048)
+  expires_at                       DateTime          @db.Timestamptz(6)
+  used                             Boolean           @default(false)
+  created_at                       DateTime          @default(now()) @db.Timestamptz(6)
+  mcp_oauth_clients                mcp_oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model mcp_oauth_clients {
+  client_id                  String                       @id @db.VarChar(64)
+  client_secret_encrypted    String?                      @db.VarChar(1024)
+  client_secret_expires_at   Int?
+  redirect_uris              Json                         @db.Json
+  token_endpoint_auth_method String                       @default("client_secret_post") @db.VarChar(32)
+  grant_types                Json                         @db.Json
+  response_types             Json                         @db.Json
+  scope                      String?                      @db.VarChar(256)
+  client_name                String?                      @db.VarChar(256)
+  client_id_issued_at        Int?
+  created_at                 DateTime                     @default(now()) @db.Timestamptz(6)
+  mcp_access_tokens          mcp_access_tokens[]
+  mcp_authorization_codes    mcp_authorization_codes[]
+  mcp_pending_authorizations mcp_pending_authorizations[]
+  mcp_refresh_tokens         mcp_refresh_tokens[]
+}
+
+model mcp_pending_authorizations {
+  id                               String            @id @db.VarChar(64)
+  client_id                        String            @db.VarChar(64)
+  redirect_uri                     String            @db.VarChar(2048)
+  redirect_uri_provided_explicitly Boolean           @default(true)
+  scopes                           Json              @db.Json
+  code_challenge                   String            @db.VarChar(256)
+  resource                         String?           @db.VarChar(2048)
+  state                            String?
+  expires_at                       DateTime          @db.Timestamptz(6)
+  created_at                       DateTime          @default(now()) @db.Timestamptz(6)
+  mcp_oauth_clients                mcp_oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model mcp_refresh_tokens {
+  token_hash        String            @id @db.VarChar(128)
+  client_id         String            @db.VarChar(64)
+  subject           String            @db.VarChar(64)
+  scopes            Json              @db.Json
+  expires_at        DateTime?         @db.Timestamptz(6)
+  revoked           Boolean           @default(false)
+  created_at        DateTime          @default(now()) @db.Timestamptz(6)
+  mcp_oauth_clients mcp_oauth_clients @relation(fields: [client_id], references: [client_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model mitigations {
+  id                             Int                              @id @default(autoincrement())
+  framework_id                   Int
+  name                           String                           @db.VarChar(200)
+  description                    String?
+  category                       String?                          @db.VarChar(100)
+  is_custom                      Boolean
+  created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
+  updated_at                     DateTime                         @default(now()) @db.Timestamptz(6) @updatedAt
+  user_id                        Int?
+  is_modified                    Boolean                          @default(false)
+  original_name                  String?                          @db.VarChar(200)
+  original_description           String?
+  original_category              String?                          @db.VarChar(100)
+  component_template_mitigations component_template_mitigations[]
+  diagram_mitigation_versions    diagram_mitigation_versions[]
+  diagram_mitigations            diagram_mitigations[]
+  frameworks                     frameworks                       @relation(fields: [framework_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                          users?                           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([framework_id], map: "ix_mitigations_framework_id")
+  @@index([id], map: "ix_mitigations_id")
+  @@index([name], map: "ix_mitigations_name")
+  @@index([user_id], map: "ix_mitigations_user_id")
+}
+
+model models {
+  id                  Int                   @id @default(autoincrement())
+  diagram_id          Int
+  framework_id        Int
+  name                String                @db.VarChar(255)
+  description         String?
+  status              modelstatus           @default(in_progress)
+  created_by          Int?
+  created_at          DateTime              @default(now()) @db.Timestamptz(6)
+  completed_at        DateTime?             @db.Timestamptz(6)
+  diagram_mitigations diagram_mitigations[]
+  diagram_threats     diagram_threats[]
+  users               users?                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  diagrams            diagrams              @relation(fields: [diagram_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  frameworks          frameworks            @relation(fields: [framework_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_models_id")
+}
+
+model notifications {
+  id         Int      @id @default(autoincrement())
+  user_id    Int
+  type       String   @db.VarChar(80)
+  title      String   @db.VarChar(200)
+  message    String
+  link       String?  @db.VarChar(500)
+  is_read    Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([created_at], map: "ix_notifications_created_at")
+  @@index([id], map: "ix_notifications_id")
+  @@index([user_id], map: "ix_notifications_user_id")
+}
+
+model oidc_providers {
+  id                      Int      @id @default(autoincrement())
+  name                    String   @unique(map: "ix_oidc_providers_name") @db.VarChar(64)
+  display_name            String   @db.VarChar(128)
+  issuer                  String   @db.VarChar(512)
+  client_id               String   @db.VarChar(256)
+  client_secret_encrypted String   @db.VarChar(1024)
+  scopes                  String   @default("openid email profile") @db.VarChar(256)
+  is_enabled              Boolean  @default(true)
+  created_at              DateTime @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+  metadata_url            String?  @db.VarChar(1024)
+
+  @@index([id], map: "ix_oidc_providers_id")
+}
+
+model product_collaborators {
+  id                                          Int              @id @default(autoincrement())
+  product_id                                  Int
+  user_id                                     Int
+  role                                        collaboratorrole
+  added_by                                    Int
+  added_at                                    DateTime         @default(now()) @db.Timestamptz(6)
+  users_product_collaborators_added_byTousers users            @relation("product_collaborators_added_byTousers", fields: [added_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  products                                    products         @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_product_collaborators_user_idTousers  users            @relation("product_collaborators_user_idTousers", fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([product_id, user_id], map: "unique_product_user")
+  @@index([id], map: "ix_product_collaborators_id")
+}
+
+model products {
+  id                    Int                     @id @default(autoincrement())
+  name                  String                  @db.VarChar(200)
+  description           String?
+  created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime                @default(now()) @db.Timestamptz(6) @updatedAt
+  user_id               Int
+  is_public             Boolean                 @default(false)
+  status                productstatus?
+  repository_url        String?                 @db.VarChar(500)
+  confluence_url        String?                 @db.VarChar(500)
+  application_url       String?                 @db.VarChar(500)
+  business_area         String?                 @db.VarChar(200)
+  owner_name            String?                 @db.VarChar(200)
+  owner_email           String?                 @db.VarChar(255)
+  jira_project_key      String?                 @db.VarChar(50)
+  reviewer              String?                 @db.VarChar(500)
+  contributors          String?
+  audit_events          audit_events[]
+  diagrams              diagrams[]
+  product_collaborators product_collaborators[]
+  users                 users                   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_products_id")
+  @@index([name], map: "ix_products_name")
+  @@index([user_id], map: "ix_products_user_id")
+}
+
+model scim_tokens {
+  id           Int       @id @default(autoincrement())
+  name         String    @db.VarChar(128)
+  token_hash   String    @unique(map: "ix_scim_tokens_token_hash") @db.VarChar(128)
+  created_by   Int?
+  last_used_at DateTime? @db.Timestamptz(6)
+  created_at   DateTime  @default(now()) @db.Timestamptz(6)
+  users        users?    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([id], map: "ix_scim_tokens_id")
+}
+
+model threats {
+  id                         Int                          @id @default(autoincrement())
+  framework_id               Int
+  name                       String                       @db.VarChar(200)
+  description                String?
+  category                   String?                      @db.VarChar(100)
+  is_custom                  Boolean
+  created_at                 DateTime                     @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime                     @default(now()) @db.Timestamptz(6) @updatedAt
+  user_id                    Int?
+  is_modified                Boolean                      @default(false)
+  original_name              String?                      @db.VarChar(200)
+  original_description       String?
+  original_category          String?                      @db.VarChar(100)
+  component_template_threats component_template_threats[]
+  diagram_threat_versions    diagram_threat_versions[]
+  diagram_threats            diagram_threats[]
+  frameworks                 frameworks                   @relation(fields: [framework_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                      users?                       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([framework_id], map: "ix_threats_framework_id")
+  @@index([id], map: "ix_threats_id")
+  @@index([name], map: "ix_threats_name")
+  @@index([user_id], map: "ix_threats_user_id")
+}
+
+model user_groups {
+  user_id  Int
+  group_id Int
+  groups   groups @relation(fields: [group_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users    users  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([user_id, group_id])
+}
+
+model user_integrations {
+  id                   Int      @id @default(autoincrement())
+  user_id              Int
+  type                 String   @db.VarChar(50)
+  jira_url             String?  @db.VarChar(500)
+  jira_email           String?  @db.VarChar(255)
+  jira_token_encrypted String?
+  jira_project_key     String?  @db.VarChar(50)
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+  users                users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, type], map: "uq_user_integrations_user_type")
+  @@index([id], map: "ix_user_integrations_id")
+  @@index([user_id], map: "ix_user_integrations_user_id")
+}
+
+model users {
+  id                                                          Int                                @id @default(autoincrement())
+  email                                                       String                             @unique(map: "ix_users_email") @db.VarChar(255)
+  username                                                    String                             @unique(map: "ix_users_username") @db.VarChar(100)
+  hashed_password                                             String?                            @db.VarChar(255)
+  full_name                                                   String?                            @db.VarChar(200)
+  is_active                                                   Boolean
+  is_superuser                                                Boolean
+  created_at                                                  DateTime                           @default(now()) @db.Timestamptz(6)
+  updated_at                                                  DateTime                           @default(now()) @db.Timestamptz(6) @updatedAt
+  role                                                        userrole
+  invited_by                                                  Int?
+  scim_external_id                                            String?                            @unique(map: "ix_users_scim_external_id") @db.VarChar(256)
+  ldap_provider                                               String?                            @db.VarChar(64)
+  ldap_dn                                                     String?                            @db.VarChar(1024)
+  ai_configs                                                  ai_configs[]
+  ai_conversations                                            ai_conversations[]
+  api_tokens                                                  api_tokens[]
+  audit_events                                                audit_events[]
+  component_templates                                         component_templates[]
+  diagram_threat_attack_techniques                            diagram_threat_attack_techniques[]
+  diagram_threats                                             diagram_threats[]
+  diagrams                                                    diagrams[]
+  frameworks                                                  frameworks[]
+  invitations_invitations_invited_byTousers                   invitations[]                      @relation("invitations_invited_byTousers")
+  invitations_invitations_user_idTousers                      invitations[]                      @relation("invitations_user_idTousers")
+  mitigations                                                 mitigations[]
+  models                                                      models[]
+  notifications                                               notifications[]
+  product_collaborators_product_collaborators_added_byTousers product_collaborators[]            @relation("product_collaborators_added_byTousers")
+  product_collaborators_product_collaborators_user_idTousers  product_collaborators[]            @relation("product_collaborators_user_idTousers")
+  products                                                    products[]
+  scim_tokens                                                 scim_tokens[]
+  threats                                                     threats[]
+  user_groups                                                 user_groups[]
+  user_integrations                                           user_integrations[]
+  users                                                       users?                             @relation("usersTousers", fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_users_invited_by")
+  other_users                                                 users[]                            @relation("usersTousers")
+
+  @@unique([ldap_provider, ldap_dn], map: "uq_users_ldap_identity")
+  @@index([id], map: "ix_users_id")
+}
+
+enum collaboratorrole {
+  owner
+  editor
+  viewer
+}
+
+enum modelstatus {
+  in_progress
+  completed
+  archived
+}
+
+enum productstatus {
+  design
+  development
+  testing
+  deployment
+  production
+}
+
+enum userrole {
+  admin
+  standard
+  read_only
+}
