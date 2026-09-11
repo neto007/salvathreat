@@ -169,11 +169,11 @@ export default function SsoProvidersSection() {
     (isCreate ? form.name && form.client_secret : true);
 
   return (
-    <Card>
-      <CardHeader className="border-b flex flex-row items-center justify-between">
+    <Card className="border-border/60 shadow-none">
+      <CardHeader className="border-b border-border/40 bg-muted/30 pb-3 flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="flex items-center gap-2">
-            <KeyRound className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-sm font-bold">
+            <KeyRound className="h-4 w-4 text-primary" />
             {t('ssoProvidersSection.title')}
           </CardTitle>
           <CardDescription>
@@ -359,7 +359,7 @@ export default function SsoProvidersSection() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline">{p.name}</Badge>
+                    <Badge variant="outline" className="text-[10px] uppercase tracking-wide font-bold">{p.name}</Badge>
                   </TableCell>
                   <TableCell className="font-medium">{p.display_name}</TableCell>
                   <TableCell className="text-muted-foreground text-xs max-w-[280px] truncate" title={p.issuer}>

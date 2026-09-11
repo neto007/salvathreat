@@ -94,7 +94,7 @@ export default function Settings() {
         {active === 'sso' && isAdmin && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold">{t('settings.sso.title')}</h2>
+              <h2 className="text-sm font-serif font-bold">{t('settings.sso.title')}</h2>
               <p className="text-sm text-muted-foreground mt-0.5">{t('settings.sso.description')}</p>
             </div>
             <SsoProvidersSection />
@@ -107,7 +107,7 @@ export default function Settings() {
         {active === 'audit' && isAdmin && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-semibold">{t('settings.audit.title')}</h2>
+              <h2 className="text-sm font-serif font-bold">{t('settings.audit.title')}</h2>
               <p className="text-sm text-muted-foreground mt-0.5">{t('settings.audit.description')}</p>
             </div>
             <AuditTerminal height={600} />
@@ -237,11 +237,11 @@ function ApiTokensSection() {
   };
 
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardHeader className="pb-3">
+    <Card className="border-border/60 shadow-none">
+      <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="text-sm font-bold flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-primary" />
               {t('settings.apiTokens.title')}
             </CardTitle>
@@ -427,7 +427,7 @@ function JiraConfigSection() {
 
   if (loading) {
     return (
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border/60 shadow-none">
         <CardContent className="space-y-2 py-4">
           {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-9 w-full rounded-lg" />)}
         </CardContent>
@@ -436,11 +436,11 @@ function JiraConfigSection() {
   }
 
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardHeader className="pb-3">
+    <Card className="border-border/60 shadow-none">
+      <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="text-sm font-bold flex items-center gap-2">
               {/* JIRA-style icon */}
               <svg className="h-4 w-4 text-[#0052CC]" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M11.571 11.429 6.857 6.714A.571.571 0 0 1 7.27 5.77l4.3 4.3 4.3-4.3a.571.571 0 0 1 .414 1.072l-4.714 4.586zm0 5.714L6.857 12.43a.571.571 0 0 1 .413-.944l4.3 4.3 4.3-4.3a.571.571 0 1 1 .808.808l-4.714 4.848z" />
@@ -634,11 +634,11 @@ function CiCdDocsSection() {
   return (
     <div className="space-y-6">
       {/* Security Gate */}
-      <Card className="border-border/60 shadow-sm">
-        <CardHeader className="pb-3">
+      <Card className="border-border/60 shadow-none">
+        <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">{t('settings.cicd.gateTitle')}</CardTitle>
-            <Badge variant="secondary" className="text-[10px] h-5">GET</Badge>
+            <CardTitle className="text-sm font-bold">{t('settings.cicd.gateTitle')}</CardTitle>
+            <Badge variant="secondary" className="text-[10px] h-5 uppercase tracking-wide font-bold">GET</Badge>
           </div>
           <CardDescription>
             <Trans
@@ -667,7 +667,7 @@ function CiCdDocsSection() {
               ].map((row, i) => (
                 <div key={row.param} className={`flex items-start gap-3 px-3 py-2 ${i % 2 === 0 ? 'bg-muted/20' : ''}`}>
                   <code className="font-mono text-primary w-44 shrink-0">{row.param}</code>
-                  <Badge variant="outline" className="text-[9px] h-4 px-1 shrink-0">{row.type}</Badge>
+                  <Badge variant="outline" className="text-[9px] h-4 px-1 shrink-0 uppercase tracking-wide font-bold">{row.type}</Badge>
                   <span className="text-muted-foreground flex-1">{t(`settings.cicd.params.${row.descKey}`)}</span>
                   <span className="text-muted-foreground/60 shrink-0">{t('settings.cicd.defaultLabel')} <code>{row.default}</code></span>
                 </div>
@@ -780,11 +780,11 @@ function CiCdDocsSection() {
       </Card>
 
       {/* Markdown Report */}
-      <Card className="border-border/60 shadow-sm">
-        <CardHeader className="pb-3">
+      <Card className="border-border/60 shadow-none">
+        <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">{t('settings.cicd.markdownTitle')}</CardTitle>
-            <Badge variant="secondary" className="text-[10px] h-5">GET</Badge>
+            <CardTitle className="text-sm font-bold">{t('settings.cicd.markdownTitle')}</CardTitle>
+            <Badge variant="secondary" className="text-[10px] h-5 uppercase tracking-wide font-bold">GET</Badge>
           </div>
           <CardDescription>
             {t('settings.cicd.markdownDescription')}

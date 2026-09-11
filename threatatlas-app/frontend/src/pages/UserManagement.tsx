@@ -544,9 +544,9 @@ export default function UserManagement() {
         </div>
       </div>
 
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle>{t('userManagement.activeUsersCard.title')}</CardTitle>
+      <Card className="border-border/60 shadow-none">
+        <CardHeader className="border-b border-border/40 bg-muted/30 pb-3">
+          <CardTitle className="text-sm font-bold">{t('userManagement.activeUsersCard.title')}</CardTitle>
           <CardDescription>{t('userManagement.activeUsersCard.description')}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -587,7 +587,7 @@ export default function UserManagement() {
                       {user.full_name || '—'}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={getRoleBadgeVariant(user.role)}>
+                      <Badge variant={getRoleBadgeVariant(user.role)} className="text-[10px] uppercase tracking-wide font-bold">
                         {getRoleLabel(user.role)}
                       </Badge>
                     </TableCell>
@@ -628,9 +628,9 @@ export default function UserManagement() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle>{t('userManagement.pendingInvitationsCard.title')}</CardTitle>
+      <Card className="border-border/60 shadow-none">
+        <CardHeader className="border-b border-border/40 bg-muted/30 pb-3">
+          <CardTitle className="text-sm font-bold">{t('userManagement.pendingInvitationsCard.title')}</CardTitle>
           <CardDescription>
             {t('userManagement.pendingInvitationsCard.description')}
           </CardDescription>
@@ -660,7 +660,7 @@ export default function UserManagement() {
                   <TableRow key={invitation.id}>
                     <TableCell className="font-medium">{invitation.email}</TableCell>
                     <TableCell>
-                      <Badge variant={getRoleBadgeVariant(invitation.role)}>
+                      <Badge variant={getRoleBadgeVariant(invitation.role)} className="text-[10px] uppercase tracking-wide font-bold">
                         {getRoleLabel(invitation.role)}
                       </Badge>
                     </TableCell>
