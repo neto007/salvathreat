@@ -6,13 +6,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Network, AlertCircle, Loader2, KeyRound, ShieldCheck } from 'lucide-react';
 import { authApi, oidcLoginUrl, type LDAPProviderInfo, type OIDCProviderInfo } from '@/lib/api';
 
 export default function Login() {
-  const { t } = useTranslation('auth');
+  const { t } = useTranslation(['auth', 'misc']);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [ldapUsername, setLdapUsername] = useState('');
@@ -85,21 +85,32 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-linear-to-br from-background via-muted/40 to-background">
-      <div className="absolute top-4 right-4">
+    <div className="relative min-h-screen flex flex-col lg:flex-row items-center justify-center gap-14 lg:gap-20 p-6 lg:p-10 bg-background">
+      <div className="absolute top-6 right-6">
         <LanguageSwitcher compact />
       </div>
-      <Card className="animate-fadeInUp w-full max-w-lg shadow-lg border-border/60 rounded-2xl">
-        <CardHeader className="space-y-2 text-center pt-8 pb-6">
-          <div className="flex justify-center mb-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-primary/80 text-primary-foreground shadow-lg">
-              <Network className="h-8 w-8" />
-            </div>
+
+      {/* Hero — brand + pitch, split from the form card like the reference platform's auth page */}
+      <div className="max-w-md text-center lg:text-left shrink-0">
+        <div className="flex items-center justify-center lg:justify-start gap-2.5 mb-8 lg:mb-12">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shrink-0">
+            <Network className="h-4 w-4" />
           </div>
-          <CardTitle className="text-4xl font-extrabold tracking-tight">{t('login.title')}</CardTitle>
-          <CardDescription className="text-base">{t('login.subtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent className="pb-8">
+          <span className="font-serif font-bold text-lg">ThreatAtlas</span>
+        </div>
+        <h1 className="text-4xl lg:text-[44px] font-serif font-bold leading-[1.15] mb-6 whitespace-pre-line">
+          {t('login.hero.headline')}
+        </h1>
+        <p className="text-lg text-muted-foreground leading-relaxed">
+          {t('misc:about.hero.subtitle')}
+        </p>
+      </div>
+
+      <Card className="w-full max-w-[380px] shrink-0 border-border/60 shadow-lg rounded-xl">
+        <CardContent className="p-8 md:p-10 space-y-5">
+          <h2 className="text-2xl font-serif font-bold">
+            {mfaChallenge ? t('login.mfa.title') : t('login.signIn')}
+          </h2>
           {mfaChallenge ? (
             <form onSubmit={handleMfaSubmit} className="space-y-5">
               <div className="flex items-center gap-2.5 text-sm text-muted-foreground bg-muted/40 p-3.5 rounded-lg border border-border/40">
