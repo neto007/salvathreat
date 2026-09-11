@@ -1684,6 +1684,14 @@ export function DiagramsContent() {
           onProposalApproved={() => {
             if (selectedDiagram) loadElementCounts(selectedDiagram, activeModelId);
           }}
+          onDiagramCreated={(newNodes, newEdges) => {
+            // The backend already wrote these to diagram_data on approval —
+            // this only mirrors that into the canvas's local React Flow state,
+            // it does not mark the diagram dirty (nothing left to save here).
+            setNodes((prev) => [...prev, ...(newNodes as unknown as Node[])]);
+            setEdges((prev) => [...prev, ...(newEdges as unknown as Edge[])]);
+            setTimeout(() => fitView({ duration: 800 }), 50);
+          }}
           selectedElement={selectedElement}
           onRename={(_id, name) => {
             if (!selectedElement) return;

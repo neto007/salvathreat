@@ -33,7 +33,7 @@ import AIProposalCard from '@/components/AIProposalCard';
 import ThreatManagement from '@/components/ThreatManagement';
 import { getElementColor } from '@/lib/designSystem';
 
-import type { Proposal } from '@/hooks/useAIChat';
+import type { Proposal, DiagramProposalNode, DiagramProposalEdge } from '@/hooks/useAIChat';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -54,6 +54,7 @@ export interface DiagramRightPanelProps {
   onClearFocus: () => void;
   onModelCreated: (modelId: number, model: { id: number; name: string; framework_id: number; framework_name: string }) => void;
   onProposalApproved: () => void;
+  onDiagramCreated: (nodes: DiagramProposalNode[], edges: DiagramProposalEdge[]) => void;
   // Selected element (for inspector tab)
   selectedElement: {
     id: string;
@@ -273,7 +274,8 @@ function ProposalGroup({
   };
 
   const modelProposals = proposals.filter(p => p.type === 'create_model');
-  const otherProposals = proposals.filter(p => p.type !== 'create_model');
+  const diagramProposals = proposals.filter(p => p.type === 'create_diagram');
+  const otherProposals = proposals.filter(p => p.type !== 'create_model' && p.type !== 'create_diagram');
   const elementMap = new Map<string, Proposal[]>();
   for (const p of otherProposals) {
     if (!elementMap.has(p.element_id)) elementMap.set(p.element_id, []);
@@ -309,6 +311,14 @@ function ProposalGroup({
               <AIProposalCard key={p.id} proposal={p} messageId={messageId} onApprove={onApprove} onDismiss={onDismiss} />
             ))}
           </div>
+        </div>
+      )}
+
+      {diagramProposals.length > 0 && (
+        <div className="space-y-2">
+          {diagramProposals.map(p => (
+            <AIProposalCard key={p.id} proposal={p} messageId={messageId} onApprove={onApprove} onDismiss={onDismiss} />
+          ))}
         </div>
       )}
 
@@ -559,7 +569,7 @@ function AIPanel({
   diagramId, activeModelId, frameworkId,
   unanalyzedNodes, newNodesSinceSave,
   focusedNodeIds, focusedNodeLabels, onClearFocus,
-  onModelCreated, onProposalApproved,
+  onModelCreated, onProposalApproved, onDiagramCreated,
 }: {
   diagramId: number | null;
   activeModelId: number | null;
@@ -571,6 +581,7 @@ function AIPanel({
   onClearFocus: () => void;
   onModelCreated: (modelId: number, model: { id: number; name: string; framework_id: number; framework_name: string }) => void;
   onProposalApproved: () => void;
+  onDiagramCreated: (nodes: DiagramProposalNode[], edges: DiagramProposalEdge[]) => void;
 }) {
   const { t } = useTranslation('diagramEditorCore');
   const SUGGESTIONS = getSuggestions(t);
@@ -580,7 +591,7 @@ function AIPanel({
     effectiveModelId,
     sendMessage, selectConversation,
     createConversation, deleteConversation, approveProposal, dismissProposal, approveAll, stopStreaming,
-  } = useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved });
+  } = useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved, onDiagramCreated });
 
   const [input, setInput] = useState('');
   const [deleteDialogConvId, setDeleteDialogConvId] = useState<number | null>(null);
@@ -1187,7 +1198,7 @@ export default function DiagramRightPanel({
   diagramId, activeModelId, frameworkId,
   unanalyzedNodes, newNodesSinceSave,
   focusedNodeIds, focusedNodeLabels, onClearFocus,
-  onModelCreated, onProposalApproved,
+  onModelCreated, onProposalApproved, onDiagramCreated,
   selectedElement,
   onRename, onDescriptionChange, onChangeNodeType, onDeleteElement,
   canWrite,
@@ -1259,6 +1270,7 @@ export default function DiagramRightPanel({
             onClearFocus={onClearFocus}
             onModelCreated={onModelCreated}
             onProposalApproved={onProposalApproved}
+            onDiagramCreated={onDiagramCreated}
           />
         )}
       </div>

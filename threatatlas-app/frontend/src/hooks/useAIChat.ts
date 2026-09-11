@@ -9,9 +9,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL, aiConversationsApi } from '@/lib/api';
 import { toast } from 'sonner';
 
+export interface DiagramProposalNode {
+  id: string;
+  type: 'custom';
+  position: { x: number; y: number };
+  data: { label: string; type: 'process' | 'datastore' | 'external' | 'boundary' };
+  zIndex: number;
+  width?: number;
+  height?: number;
+}
+
+export interface DiagramProposalEdge {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle: string;
+  targetHandle: string;
+  animated: boolean;
+  label: string;
+  type: 'custom';
+  data: Record<string, unknown>;
+}
+
 export interface Proposal {
   id: string;
-  type: 'threat' | 'mitigation' | 'remove_threat' | 'remove_mitigation' | 'create_model' | 'suggest_kb_threat' | 'suggest_kb_mitigation' | 'update_risk';
+  type: 'threat' | 'mitigation' | 'remove_threat' | 'remove_mitigation' | 'create_model' | 'suggest_kb_threat' | 'suggest_kb_mitigation' | 'update_risk' | 'create_diagram';
   element_id: string;
   element_type: string;
   element_label?: string;
@@ -33,7 +55,14 @@ export interface Proposal {
   impact?: number;
   risk_score?: number;
   severity?: 'low' | 'medium' | 'high' | 'critical';
+  diagram_nodes?: DiagramProposalNode[];
+  diagram_edges?: DiagramProposalEdge[];
   status: 'pending' | 'approved' | 'dismissed';
+}
+
+export interface ImageAttachment {
+  data: string;
+  mimeType: string;
 }
 
 export interface ChatMessage {
@@ -42,6 +71,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   proposals?: Proposal[];
+  image_attachments?: ImageAttachment[] | null;
   created_at: string;
 }
 
@@ -59,9 +89,11 @@ interface UseAIChatOptions {
   frameworkId: number | null;
   onModelCreated?: (modelId: number, model: { id: number; name: string; framework_id: number; framework_name: string }) => void;
   onProposalApproved?: () => void;
+  /** Called with the exact nodes/edges just written to `diagram_data` when a `create_diagram` proposal is approved, so the canvas can append them without a full reload. */
+  onDiagramCreated?: (nodes: DiagramProposalNode[], edges: DiagramProposalEdge[]) => void;
 }
 
-export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved }: UseAIChatOptions) {
+export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved, onDiagramCreated }: UseAIChatOptions) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -133,7 +165,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     await loadMessages(convId);
   }, [loadMessages]);
 
-  const sendMessage = useCallback(async (content: string) => {
+  const sendMessage = useCallback(async (content: string, images: ImageAttachment[] = []) => {
     if (!content.trim() || isStreaming) return;
 
     let convId = activeConvId;
@@ -150,6 +182,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
       conversation_id: convId,
       role: 'user',
       content,
+      image_attachments: images.length ? images : null,
       created_at: new Date().toISOString(),
     };
     setMessages((prev) => [...prev, tempUserMsg]);
@@ -172,7 +205,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ content }),
+          body: JSON.stringify(images.length ? { content, images } : { content }),
           signal: abortRef.current.signal,
         }
       );
@@ -307,6 +340,14 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
         toast.success('Threat added to diagram');
       } else if (result?.type === 'mitigation') {
         toast.success('Mitigation added to diagram');
+      } else if (result?.type === 'create_diagram') {
+        toast.success(`${result.node_count} element${result.node_count === 1 ? '' : 's'} added to diagram`);
+        const approvedProposal = messages
+          .find((m) => m.id === messageId)
+          ?.proposals?.find((p) => p.id === proposalId);
+        if (approvedProposal?.diagram_nodes && approvedProposal?.diagram_edges) {
+          onDiagramCreated?.(approvedProposal.diagram_nodes, approvedProposal.diagram_edges);
+        }
       } else {
         toast.success('Approved');
       }
@@ -315,7 +356,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     } catch (err: any) {
       toast.error(err.response?.data?.detail || 'Failed to approve proposal');
     }
-  }, [activeConvId, onModelCreated, onProposalApproved]);
+  }, [activeConvId, onModelCreated, onProposalApproved, onDiagramCreated, messages]);
 
   const dismissProposal = useCallback(async (
     messageId: number, proposalId: string

@@ -75,6 +75,7 @@
     "typeLabel": {
       "riskAssessment": "Avaliação de Risco",
       "createModel": "Criar Modelo de Ameaças",
+      "createDiagram": "Elementos do Diagrama",
       "suggestThreat": "Sugestão da IA — Nova Ameaça",
       "suggestMitigation": "Sugestão da IA — Nova Mitigação",
       "removeThreat": "Remover Ameaça",
@@ -97,6 +98,10 @@
       "riskScore": "Pontuação de Risco",
       "likelihood": "Probabilidade <strong>{{value}}</strong>/5",
       "impact": "Impacto <strong>{{value}}</strong>/5"
+    },
+    "createDiagram": {
+      "flowCount": "{{count}} fluxo de dados",
+      "flowCount_other": "{{count}} fluxos de dados"
     },
     "severity": {
       "low": "baixa",

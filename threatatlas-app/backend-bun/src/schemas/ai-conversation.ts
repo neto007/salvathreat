@@ -52,9 +52,15 @@ export interface MessageRow {
 	content: string;
 	proposals: unknown;
 	created_at: Date | null;
+	image_attachments?: unknown;
 }
 
-/** Field order matches `schemas/ai.py::MessageResponse` exactly. */
+/**
+ * Field order matches `schemas/ai.py::MessageResponse` exactly, plus a
+ * Bun-only `image_attachments` field (not part of the Python port — see
+ * `ai_messages.image_attachments`, added for chat image uploads) appended
+ * at the end so it never shifts the ported field order.
+ */
 export function serializeMessage(m: MessageRow) {
 	return {
 		id: m.id,
@@ -63,6 +69,7 @@ export function serializeMessage(m: MessageRow) {
 		content: m.content,
 		proposals: m.proposals ?? null,
 		created_at: (m.created_at ?? new Date()).toISOString(),
+		image_attachments: m.image_attachments ?? null,
 	};
 }
 

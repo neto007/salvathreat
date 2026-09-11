@@ -1,5 +1,6 @@
 /** Port of `backend/app/services/ai_service.py`. */
-import type { Message } from "@earendil-works/pi-ai";
+import type { ImageContent, Message, TextContent } from "@earendil-works/pi-ai";
+import type { Prisma } from "@prisma/client";
 import {
 	AgentStepLimitError,
 	isRateLimitError,
@@ -11,6 +12,7 @@ import { systemPromptForLocale } from "../ai/system-prompt";
 import type { Proposal, ToolDeps } from "../ai/tools";
 import { TOOLS } from "../ai/tools";
 import { prisma } from "../database";
+import { createVersion } from "./version";
 
 export async function getActiveConfig() {
 	return prisma.ai_configs.findFirst({ where: { is_active: true } });
@@ -54,6 +56,14 @@ function sse(payload: Record<string, unknown>): string {
 	return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
+export interface ImageAttachment {
+	data: string; // base64, no data: URI prefix
+	mimeType: string;
+}
+
+/** Thrown when the user attaches an image but the active model can't accept one — surfaced as a clear SSE error, never silently dropped. */
+export class UnsupportedImageInputError extends Error {}
+
 /**
  * Stream the AI response as SSE event strings, matching
  * `ai_service.py::stream_chat`'s wire contract exactly:
@@ -72,6 +82,7 @@ export async function* streamChat(
 	activeModelId: number | null,
 	frameworkId: number | null,
 	locale = "en",
+	images: ImageAttachment[] = [],
 ): AsyncGenerator<string, void, unknown> {
 	const systemPrompt = systemPromptForLocale(locale);
 	const config = await getActiveConfig();
@@ -88,8 +99,27 @@ export async function* streamChat(
 			conversation_id: conversation.id,
 			role: "user",
 			content: userMessage,
+			image_attachments: images.length
+				? (images as unknown as Prisma.InputJsonValue)
+				: undefined,
 		},
 	});
+
+	// Content sent to the model THIS turn only — images are never replayed into
+	// future turns' history (buildMessageHistory only ever reads `.content`),
+	// keeping context size bounded across a long conversation.
+	const turnContent: string | (TextContent | ImageContent)[] = images.length
+		? [
+				{ type: "text", text: userMessage },
+				...images.map(
+					(img): ImageContent => ({
+						type: "image",
+						data: img.data,
+						mimeType: img.mimeType,
+					}),
+				),
+			]
+		: userMessage;
 
 	if (!conversation.title) {
 		await prisma.ai_conversations.update({
@@ -143,6 +173,12 @@ export async function* streamChat(
 				max_tokens: config.max_tokens,
 			});
 
+			if (images.length > 0 && !model.input.includes("image")) {
+				throw new UnsupportedImageInputError(
+					`The active model (${config.model_name}) doesn't support image input. Switch to a vision-capable provider (OpenAI, Anthropic) or describe the image in text instead.`,
+				);
+			}
+
 			const tools = toolsDisabled ? [] : TOOLS;
 			const result = await runAgentTurn(
 				runtime,
@@ -150,7 +186,7 @@ export async function* streamChat(
 				systemPrompt,
 				tools,
 				history,
-				userMessage,
+				turnContent,
 				deps,
 				(evt) => {
 					events.push({ tool_call: evt.toolName });
@@ -184,7 +220,9 @@ export async function* streamChat(
 	}
 
 	if (!succeeded) {
-		if (lastErr instanceof AgentStepLimitError) {
+		if (lastErr instanceof UnsupportedImageInputError) {
+			yield sse({ error: lastErr.message });
+		} else if (lastErr instanceof AgentStepLimitError) {
 			yield sse({
 				error:
 					"AI request timed out. The analysis may be too large — try asking for a specific element or flow.",
@@ -331,6 +369,45 @@ export async function approveProposal(
 			framework_name: framework?.name ?? "Unknown",
 			name: newModel.name,
 		};
+	}
+
+	if (proposal.type === "create_diagram") {
+		const currentData = (diagram.diagram_data ?? {}) as {
+			nodes?: unknown[];
+			edges?: unknown[];
+		};
+		const mergedData = {
+			...currentData,
+			nodes: [...(currentData.nodes ?? []), ...(proposal.diagram_nodes ?? [])],
+			edges: [...(currentData.edges ?? []), ...(proposal.diagram_edges ?? [])],
+		};
+
+		if (diagram.auto_version) {
+			try {
+				await createVersion(diagramId, "AI: diagram elements added", userId);
+			} catch (e) {
+				console.error("Failed to create version before AI diagram write", e);
+			}
+		}
+
+		await prisma.diagrams.update({
+			where: { id: diagramId },
+			data: { diagram_data: mergedData as Prisma.InputJsonValue },
+		});
+
+		result = {
+			type: "create_diagram",
+			node_count: proposal.diagram_nodes?.length ?? 0,
+			edge_count: proposal.diagram_edges?.length ?? 0,
+		};
+		const patched = proposals.map((p) =>
+			p.id === proposalId ? { ...p, status: "approved" as const } : p,
+		);
+		await prisma.ai_messages.update({
+			where: { id: message.id },
+			data: { proposals: patched as unknown as object },
+		});
+		return result;
 	}
 
 	if (proposal.type === "update_risk") {

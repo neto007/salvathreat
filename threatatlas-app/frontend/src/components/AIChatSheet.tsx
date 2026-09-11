@@ -6,8 +6,9 @@ import {
   MessageSquarePlus, ChevronDown, X, CheckCheck,
   Cpu, Database, Users, Box, Trash2, ArrowRightLeft,
   ShieldAlert, Network, KeyRound, FlaskConical, Lock, AlertTriangle, FileText,
-  ScanSearch, GitBranch,
+  ScanSearch, GitBranch, Paperclip,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -262,7 +263,8 @@ function ProposalGroup({
   };
 
   const modelProposals = proposals.filter(p => p.type === 'create_model');
-  const otherProposals = proposals.filter(p => p.type !== 'create_model');
+  const diagramProposals = proposals.filter(p => p.type === 'create_diagram');
+  const otherProposals = proposals.filter(p => p.type !== 'create_model' && p.type !== 'create_diagram');
 
   // Group non-model proposals by element_id maintaining insertion order
   const elementMap = new Map<string, Proposal[]>();
@@ -302,6 +304,15 @@ function ProposalGroup({
               <AIProposalCard key={p.id} proposal={p} messageId={messageId} onApprove={onApprove} onDismiss={onDismiss} />
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Diagram-creation proposals — diagram-level, not tied to a single element */}
+      {diagramProposals.length > 0 && (
+        <div className="space-y-2">
+          {diagramProposals.map(p => (
+            <AIProposalCard key={p.id} proposal={p} messageId={messageId} onApprove={onApprove} onDismiss={onDismiss} />
+          ))}
         </div>
       )}
 
@@ -487,6 +498,18 @@ function MessageBubble({
                   <span>{t('aiChatSheet.messageBubble.focusedOn', { elements: focusMatch[1] })}</span>
                 </div>
               )}
+              {message.image_attachments && message.image_attachments.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {message.image_attachments.map((img, i) => (
+                    <img
+                      key={i}
+                      src={`data:${img.mimeType};base64,${img.data}`}
+                      alt={t('aiChatSheet.messageBubble.attachedImage')}
+                      className="h-16 w-16 rounded-lg object-cover border border-primary-foreground/20"
+                    />
+                  ))}
+                </div>
+              )}
               <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{displayText}</p>
             </>
           );
@@ -670,8 +693,37 @@ export default function AIChatSheet({
 
   const [input, setInput] = useState('');
   const [deleteDialogConvId, setDeleteDialogConvId] = useState<number | null>(null);
+  const [pendingImages, setPendingImages] = useState<{ data: string; mimeType: string; previewUrl: string }[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+  const handleImagePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error(t('aiChatSheet.input.imageNotAnImage'));
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(t('aiChatSheet.input.imageTooLarge'));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      const base64 = result.split(',')[1] ?? '';
+      setPendingImages((prev) => [...prev, { data: base64, mimeType: file.type, previewUrl: result }]);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removePendingImage = (index: number) => {
+    setPendingImages((prev) => prev.filter((_, i) => i !== index));
+  };
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -690,15 +742,17 @@ export default function AIChatSheet({
 
   const handleSend = async () => {
     const content = input.trim();
-    if (!content || isStreaming) return;
+    if ((!content && pendingImages.length === 0) || isStreaming) return;
     setInput('');
+    const images = pendingImages.map(({ data, mimeType }) => ({ data, mimeType }));
+    setPendingImages([]);
     let messageContent = content;
     if (focusedNodeIds.length > 0) {
       const elementNames = focusedNodeLabels.slice(0, 2).join(', ') +
         (focusedNodeLabels.length > 2 ? ` +${focusedNodeLabels.length - 2} more` : '');
       messageContent = `[CONTEXT: Focus analysis only on these diagram elements: ${elementNames}. Ignore all other elements.]\n\n${content}`;
     }
-    await sendMessage(messageContent);
+    await sendMessage(messageContent, images);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -992,7 +1046,41 @@ export default function AIChatSheet({
 
         {/* ── Input ── */}
         <div className="border-t border-border/60 px-5 py-4 shrink-0 bg-background/80 backdrop-blur-sm">
+          {pendingImages.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {pendingImages.map((img, i) => (
+                <div key={i} className="relative group">
+                  <img src={img.previewUrl} alt="" className="h-14 w-14 rounded-lg object-cover border border-border/60" />
+                  <button
+                    type="button"
+                    onClick={() => removePendingImage(i)}
+                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-white flex items-center justify-center shadow-sm"
+                    title={t('aiChatSheet.input.removeImage')}
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex gap-2.5 items-end">
+            <input
+              ref={imageInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImagePicked}
+            />
+            <Button
+              size="icon"
+              variant="outline"
+              className="h-10 w-10 shrink-0 rounded-xl"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={isStreaming}
+              title={t('aiChatSheet.input.attachImage')}
+            >
+              <Paperclip className="h-4 w-4" />
+            </Button>
             <Textarea
               ref={textareaRef}
               value={input}
@@ -1009,7 +1097,7 @@ export default function AIChatSheet({
                   <StopCircle className="h-4 w-4" />
                 </Button>
               ) : (
-                <Button size="icon" className="h-10 w-10 shrink-0 rounded-xl" onClick={handleSend} disabled={!input.trim()}>
+                <Button size="icon" className="h-10 w-10 shrink-0 rounded-xl" onClick={handleSend} disabled={!input.trim() && pendingImages.length === 0}>
                   <Send className="h-4 w-4" />
                 </Button>
               )}

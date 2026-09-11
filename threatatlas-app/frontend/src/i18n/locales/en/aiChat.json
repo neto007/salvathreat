@@ -21,7 +21,8 @@
     "messageBubble": {
       "you": "You",
       "aiAnalyst": "AI Analyst",
-      "focusedOn": "Focused on: {{elements}}"
+      "focusedOn": "Focused on: {{elements}}",
+      "attachedImage": "Attached image"
     },
     "streamingBubble": {
       "thinking": "Thinking…"
@@ -127,7 +128,11 @@
     "input": {
       "placeholder": "Ask about threats, data flows, trust boundaries…",
       "hint": "↵ Send · ⇧↵ New line · Proposals need your approval before being added to the diagram",
-      "stop": "Stop"
+      "stop": "Stop",
+      "attachImage": "Attach an image",
+      "removeImage": "Remove image",
+      "imageNotAnImage": "Only image files can be attached",
+      "imageTooLarge": "Image must be under 5MB"
     }
   },
   "modelSelector": {

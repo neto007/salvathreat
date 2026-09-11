@@ -62,6 +62,7 @@ model ai_messages {
   output_tokens    Int?
   ai_model_name    String?          @db.VarChar(100)
   ai_provider      String?          @db.VarChar(50)
+  image_attachments Json?           @db.Json
   ai_conversations ai_conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([conversation_id], map: "ix_ai_messages_conversation_id")

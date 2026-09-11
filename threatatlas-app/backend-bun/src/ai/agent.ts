@@ -20,8 +20,10 @@ import type {
 	Api,
 	AssistantMessage,
 	Context,
+	ImageContent,
 	Message,
 	Model,
+	TextContent,
 } from "@earendil-works/pi-ai";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import type { ToolDeps, ToolSpec } from "./tools";
@@ -75,7 +77,7 @@ export async function runAgentTurn(
 	systemPrompt: string,
 	tools: ToolSpec[],
 	priorMessages: Message[],
-	userMessage: string,
+	userMessage: string | (TextContent | ImageContent)[],
 	deps: ToolDeps,
 	onToolEvent?: (event: {
 		toolCallId: string;

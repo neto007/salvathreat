@@ -14,6 +14,7 @@
 import type { Static } from "typebox";
 import { Type } from "typebox";
 import { prisma } from "../database";
+import { computeAutoLayout } from "./diagram-layout";
 import { calculateRisk } from "../services/risk";
 
 export interface Proposal {
@@ -41,6 +42,9 @@ export interface Proposal {
 	linked_threat_kb_id?: number | null;
 	diagram_threat_id?: number;
 	diagram_item_id?: number;
+	/** Full ReactFlow-shaped nodes/edges from `computeAutoLayout`, ready to merge into `diagram_data` verbatim on approval. */
+	diagram_nodes?: import("./diagram-layout").LayoutOutputNode[];
+	diagram_edges?: import("./diagram-layout").LayoutOutputEdge[];
 	status: "pending" | "approved" | "dismissed";
 }
 
@@ -517,6 +521,70 @@ export async function proposeCreateModel(
 		`[model_proposal_id=${proposalId}] Model creation proposal '${model_name}' (${framework.name}) queued for approval. ` +
 		`You MUST pass model_proposal_id="${proposalId}" to every propose_threat and propose_mitigation call that belongs to this ${framework.name} analysis.`
 	);
+}
+
+// ── Tool: propose_diagram_creation ───────────────────────────────────────
+
+const NODE_TYPES = ["process", "datastore", "external", "boundary"] as const;
+
+const ProposeDiagramCreationParams = Type.Object({
+	elements: Type.Array(
+		Type.Object({
+			id: Type.String({
+				description: "A short, stable, unique slug for this element, e.g. 'web-app' or 'user-db'.",
+			}),
+			label: Type.String(),
+			type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
+		}),
+		{ minItems: 1 },
+	),
+	flows: Type.Array(
+		Type.Object({
+			from: Type.String({ description: "Source element id, matching one of `elements[].id`." }),
+			to: Type.String({ description: "Target element id, matching one of `elements[].id`." }),
+			label: Type.Optional(Type.String()),
+		}),
+	),
+	reasoning: Type.Optional(Type.String()),
+});
+
+export async function proposeDiagramCreation(
+	deps: ToolDeps,
+	args: Static<typeof ProposeDiagramCreationParams>,
+): Promise<string> {
+	const { elements, flows, reasoning } = args;
+	deps.emit(`Laying out ${elements.length} elements and ${flows.length} data flows…`);
+
+	const knownIds = new Set(elements.map((e) => e.id));
+	const badFlows = flows.filter((f) => !knownIds.has(f.from) || !knownIds.has(f.to));
+	if (badFlows.length > 0) {
+		return `Error: flow(s) reference unknown element id(s): ${badFlows
+			.map((f) => `${f.from} -> ${f.to}`)
+			.join(", ")}. Every 'from'/'to' must match an 'elements[].id'.`;
+	}
+
+	// computeAutoLayout only needs id/label/type + source/target — the extra
+	// fields on `elements`/`flows` (none today) are intentionally ignored here.
+	const { nodes, edges } = computeAutoLayout(
+		elements.map((e) => ({ id: e.id, label: e.label, type: e.type })),
+		flows.map((f) => ({ source: f.from, target: f.to, label: f.label })),
+	);
+
+	const proposalId = shortId("prop_dia");
+	deps.proposals.push({
+		id: proposalId,
+		type: "create_diagram",
+		element_id: "__diagram__",
+		element_type: "diagram",
+		name: `${elements.length} element${elements.length === 1 ? "" : "s"}, ${flows.length} data flow${flows.length === 1 ? "" : "s"}`,
+		description: elements.map((e) => e.label).join(", "),
+		reasoning,
+		diagram_nodes: nodes,
+		diagram_edges: edges,
+		status: "pending",
+	});
+
+	return `[diagram_proposal_id=${proposalId}] Diagram creation proposal with ${elements.length} elements and ${flows.length} data flows queued for approval.`;
 }
 
 // ── Tool 9: propose_custom_threat ────────────────────────────────────────
@@ -1072,6 +1140,17 @@ export const TOOLS: ToolSpec[] = [
 		parameters: ProposeCreateModelParams,
 		execute: (deps, args) =>
 			proposeCreateModel(deps, args as Static<typeof ProposeCreateModelParams>),
+	},
+	{
+		name: "propose_diagram_creation",
+		description:
+			"Propose creating diagram elements (nodes) and data flows (edges) from a description, pasted infrastructure-as-code/cloud JSON (Terraform, CloudFormation, AWS/GCP/Azure resource exports), or an image the user showed you. You (the agent) decide the element list and how they connect — x/y layout is computed automatically. Map cloud resource types to node types: compute/functions/APIs -> 'process', databases/queues/storage -> 'datastore', end users/external systems/third-party services -> 'external', network/security perimeters (VPC, subnet, trust zone) -> 'boundary'. Call this ONCE with the full element and flow list — do not call it once per element. Only proposes; nothing is written until the user approves.",
+		parameters: ProposeDiagramCreationParams,
+		execute: (deps, args) =>
+			proposeDiagramCreation(
+				deps,
+				args as Static<typeof ProposeDiagramCreationParams>,
+			),
 	},
 	{
 		name: "propose_custom_threat",

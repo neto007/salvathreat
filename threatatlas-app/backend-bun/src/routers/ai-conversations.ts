@@ -31,6 +31,7 @@ import {
 	classifyDiagramElements,
 	dismissProposal,
 	getActiveConfig,
+	type ImageAttachment,
 	ProposalError,
 	streamChat,
 } from "../services/ai-service";
@@ -193,11 +194,31 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 	}
 	assertOwner(conv, user);
 
-	const body = (await c.req.json().catch(() => ({}))) as { content?: string };
+	const body = (await c.req.json().catch(() => ({}))) as {
+		content?: string;
+		images?: { data?: string; mimeType?: string }[];
+	};
 	const userMessage = (body.content ?? "").trim();
 	if (!userMessage) {
 		throw new HttpError(400, "Message content is required");
 	}
+
+	// ~5MB per image, base64-encoded (base64 runs ~4/3 the raw byte size).
+	const MAX_IMAGE_BASE64_CHARS = 7_000_000;
+	const images: ImageAttachment[] = (body.images ?? []).map((img, i) => {
+		const data = (img.data ?? "").trim();
+		const mimeType = (img.mimeType ?? "").trim();
+		if (!data || !mimeType) {
+			throw new HttpError(400, `images[${i}] requires both data and mimeType`);
+		}
+		if (!mimeType.startsWith("image/")) {
+			throw new HttpError(400, `images[${i}].mimeType must be an image/* type`);
+		}
+		if (data.length > MAX_IMAGE_BASE64_CHARS) {
+			throw new HttpError(400, `images[${i}] exceeds the 5MB size limit`);
+		}
+		return { data, mimeType };
+	});
 
 	const activeModelIdParam = c.req.query("active_model_id");
 	const frameworkIdParam = c.req.query("framework_id");
@@ -210,6 +231,7 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 		activeModelId,
 		frameworkId,
 		user.locale,
+		images,
 	);
 	const encoder = new TextEncoder();
 	const stream = new ReadableStream<Uint8Array>({

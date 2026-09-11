@@ -75,6 +75,7 @@
     "typeLabel": {
       "riskAssessment": "Risk Assessment",
       "createModel": "Create Threat Model",
+      "createDiagram": "Diagram Elements",
       "suggestThreat": "AI Suggestion — New Threat",
       "suggestMitigation": "AI Suggestion — New Mitigation",
       "removeThreat": "Remove Threat",
@@ -97,6 +98,10 @@
       "riskScore": "Risk Score",
       "likelihood": "Likelihood <strong>{{value}}</strong>/5",
       "impact": "Impact <strong>{{value}}</strong>/5"
+    },
+    "createDiagram": {
+      "flowCount": "{{count}} data flow",
+      "flowCount_other": "{{count}} data flows"
     },
     "severity": {
       "low": "low",

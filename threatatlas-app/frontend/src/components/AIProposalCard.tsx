@@ -1,4 +1,4 @@
-import { AlertTriangle, Shield, CheckCircle2, X, Plus, Tag, Trash2, Layers, Lightbulb, BarChart2, Gauge } from 'lucide-react';
+import { AlertTriangle, Shield, CheckCircle2, X, Plus, Tag, Trash2, Layers, Lightbulb, BarChart2, Gauge, Workflow } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 
 const ELEMENT_TYPE_KEYS: Record<string, string> = {
@@ -34,6 +34,7 @@ export default function AIProposalCard({ proposal, messageId, onApprove, onDismi
   const isRemoval = proposal.type === 'remove_threat' || proposal.type === 'remove_mitigation';
   const isThreat = proposal.type === 'threat';
   const isCreateModel = proposal.type === 'create_model';
+  const isCreateDiagram = proposal.type === 'create_diagram';
   const isKbSuggestion = proposal.type === 'suggest_kb_threat' || proposal.type === 'suggest_kb_mitigation';
   const isKbThreatSuggestion = proposal.type === 'suggest_kb_threat';
   const isRiskUpdate = proposal.type === 'update_risk';
@@ -49,7 +50,7 @@ export default function AIProposalCard({ proposal, messageId, onApprove, onDismi
       iconColor: { color: 'var(--slushie-800)' },
       labelColor: { color: 'var(--slushie-800)' },
     };
-    if (isCreateModel) return {
+    if (isCreateModel || isCreateDiagram) return {
       border: 'border-[color-mix(in_srgb,var(--primary)_25%,transparent)]',
       bg: { backgroundColor: 'color-mix(in srgb, var(--primary) 4%, transparent)' },
       hdrStyle: { borderColor: 'color-mix(in srgb, var(--primary) 15%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 6%, transparent)' },
@@ -96,6 +97,8 @@ export default function AIProposalCard({ proposal, messageId, onApprove, onDismi
     ? t('aiProposalCard.typeLabel.riskAssessment')
     : isCreateModel
       ? t('aiProposalCard.typeLabel.createModel')
+      : isCreateDiagram
+        ? t('aiProposalCard.typeLabel.createDiagram')
       : isKbSuggestion
         ? (isKbThreatSuggestion ? t('aiProposalCard.typeLabel.suggestThreat') : t('aiProposalCard.typeLabel.suggestMitigation'))
         : isRemoval
@@ -116,6 +119,8 @@ export default function AIProposalCard({ proposal, messageId, onApprove, onDismi
           ? <BarChart2 className="h-3.5 w-3.5 shrink-0" style={iconColor} />
           : isCreateModel
             ? <Layers className="h-3.5 w-3.5 shrink-0" style={iconColor} />
+            : isCreateDiagram
+              ? <Workflow className="h-3.5 w-3.5 shrink-0" style={iconColor} />
             : isKbSuggestion
               ? <Lightbulb className="h-3.5 w-3.5 shrink-0" style={iconColor} />
               : isRemoval
@@ -146,8 +151,30 @@ export default function AIProposalCard({ proposal, messageId, onApprove, onDismi
 
       {/* Content */}
       <div className="px-3.5 py-3 space-y-2">
-        {/* Risk update: dedicated layout showing threat + element + score visually */}
-        {isRiskUpdate ? (
+        {/* Diagram creation: dedicated layout listing the proposed elements + flow count */}
+        {isCreateDiagram ? (
+          <div className="space-y-2.5">
+            <p className="text-sm font-semibold leading-snug">{proposal.name}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {(proposal.diagram_nodes ?? []).map((n) => (
+                <Badge key={n.id} variant="secondary" className="text-[10px] h-5 px-1.5 font-normal gap-1">
+                  {n.data.label}
+                  <span className="text-muted-foreground/70">{elementTypeLabel(n.data.type)}</span>
+                </Badge>
+              ))}
+            </div>
+            {(proposal.diagram_edges?.length ?? 0) > 0 && (
+              <p className="text-[11px] text-muted-foreground">
+                {t('aiProposalCard.createDiagram.flowCount', { count: proposal.diagram_edges!.length })}
+              </p>
+            )}
+            {proposal.reasoning && (
+              <p className="text-[11px] text-muted-foreground/80 italic leading-relaxed border-l-2 border-muted pl-2">
+                {proposal.reasoning}
+              </p>
+            )}
+          </div>
+        ) : isRiskUpdate ? (
           <div className="space-y-2.5">
             <div className="space-y-1">
               <p className="text-[11px] text-muted-foreground uppercase tracking-wide font-medium">{t('aiProposalCard.riskUpdate.threat')}</p>
