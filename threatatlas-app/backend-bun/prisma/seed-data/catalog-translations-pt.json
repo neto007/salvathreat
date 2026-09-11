@@ -3588,6 +3588,76 @@
       "id": 164,
       "name_pt": "Package / Dependency Registry (npm, PyPI, Maven)",
       "description_pt": "Registro privado que hospeda dependências da aplicação, alvo de typosquatting e dependency confusion."
+    },
+    {
+      "id": 166,
+      "name_pt": "OpenAI API",
+      "description_pt": "API de terceiros que fornece acesso aos modelos de linguagem de larga escala hospedados pela OpenAI."
+    },
+    {
+      "id": 167,
+      "name_pt": "Azure OpenAI Service",
+      "description_pt": "Oferta gerenciada da Microsoft dos modelos da OpenAI, com controles de identidade e rede do Azure."
+    },
+    {
+      "id": 168,
+      "name_pt": "AWS Bedrock",
+      "description_pt": "Serviço gerenciado da AWS que fornece acesso via API a múltiplos modelos de fundação."
+    },
+    {
+      "id": 169,
+      "name_pt": "Google Vertex AI",
+      "description_pt": "Plataforma gerenciada do Google para acessar e implantar modelos de fundação."
+    },
+    {
+      "id": 170,
+      "name_pt": "Anthropic API",
+      "description_pt": "API de terceiros que fornece acesso aos modelos Claude hospedados pela Anthropic."
+    },
+    {
+      "id": 171,
+      "name_pt": "Pinecone",
+      "description_pt": "Serviço de banco de dados vetorial gerenciado para busca por similaridade sobre embeddings."
+    },
+    {
+      "id": 172,
+      "name_pt": "Weaviate",
+      "description_pt": "Banco de dados vetorial open-source para armazenar e consultar embeddings, auto-hospedado ou gerenciado."
+    },
+    {
+      "id": 173,
+      "name_pt": "Stripe",
+      "description_pt": "Plataforma de processamento de pagamentos de terceiros, lidando com transações de cartão e cobrança."
+    },
+    {
+      "id": 174,
+      "name_pt": "PayPal",
+      "description_pt": "Plataforma de processamento de pagamentos de terceiros para transações e transferências online."
+    },
+    {
+      "id": 175,
+      "name_pt": "Amazon SES (Simple Email Service)",
+      "description_pt": "Serviço gerenciado da AWS para envio e recebimento de e-mails transacionais."
+    },
+    {
+      "id": 176,
+      "name_pt": "SendGrid",
+      "description_pt": "Plataforma de terceiros para entrega de e-mails transacionais e de marketing."
+    },
+    {
+      "id": 177,
+      "name_pt": "Twilio",
+      "description_pt": "Plataforma de API de terceiros para envio de SMS, voz e outras comunicações."
+    },
+    {
+      "id": 178,
+      "name_pt": "Amazon EFS (Elastic File System)",
+      "description_pt": "Armazenamento de arquivos elástico e gerenciado pela AWS, compartilhado entre instâncias de computação."
+    },
+    {
+      "id": 179,
+      "name_pt": "Azure Files",
+      "description_pt": "Serviço gerenciado de compartilhamento de arquivos em rede da Microsoft, acessível via SMB/NFS."
     }
   ]
 }
