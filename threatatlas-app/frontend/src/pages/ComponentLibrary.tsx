@@ -449,15 +449,15 @@ function ComponentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
-      <DialogContent className="max-w-6xl p-2 gap-0 max-h-[96vh] flex flex-col overflow-hidden">
+      <DialogContent className="w-[calc(100%-2rem)] sm:max-w-6xl p-2 gap-0 max-h-[96vh] flex flex-col overflow-hidden">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-4 border-b border-border/50 shrink-0">
           <div>
             <h2 className="text-base font-semibold">{initial ? t('componentLibrary.formDialog.editTitle') : t('componentLibrary.formDialog.createTitle')}</h2>
             <p className="text-xs text-muted-foreground mt-0.5">{t('componentLibrary.formDialog.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-1.5">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-1.5 self-start sm:self-auto">
             <span className="font-semibold text-destructive">{t('componentLibrary.abbrev.threats', { count: selectedThreatIds.length })}</span>
             <span>·</span>
             <span className="font-semibold text-emerald-600">{t('componentLibrary.abbrev.mitigations', { count: selectedMitIds.length })}</span>
@@ -465,15 +465,15 @@ function ComponentFormDialog({
           </div>
         </div>
 
-        {/* Two-column body */}
-        <div className="flex flex-1 min-h-0">
+        {/* Body: sidebar stacks above the KB browser below md */}
+        <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-y-auto md:overflow-hidden">
 
-          {/* Left: basic info (fixed) */}
-          <div className="w-64 shrink-0 border-r border-border/50 flex flex-col">
+          {/* Left: basic info */}
+          <div className="w-full md:w-64 shrink-0 border-b md:border-b-0 md:border-r border-border/50 flex flex-col">
             <div className="px-4 py-3 border-b border-border/40 bg-muted/20">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('componentLibrary.formDialog.infoSectionTitle')}</p>
             </div>
-            <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+            <div className="md:flex-1 md:overflow-y-auto px-4 py-3 space-y-3">
               <div className="space-y-1">
                 <Label className="text-[11px]">{t('componentLibrary.formDialog.nameLabel')}</Label>
                 <Input value={name} onChange={e => setName(e.target.value)} placeholder={t('componentLibrary.formDialog.namePlaceholder')} className="h-8 text-sm"
@@ -507,7 +507,7 @@ function ComponentFormDialog({
           </div>
 
           {/* Right: KB browser */}
-          <div className="flex-1 min-w-0 flex flex-col">
+          <div className="flex-1 min-w-0 flex flex-col md:min-h-0">
             {/* Framework tabs */}
             <div className="flex items-center gap-0 border-b border-border/50 overflow-x-auto shrink-0 bg-muted/10">
               {frameworks.map(fw => (
@@ -527,14 +527,14 @@ function ComponentFormDialog({
               ))}
             </div>
 
-            {/* Side-by-side pickers */}
-            <div className="flex flex-1 min-h-0 divide-x divide-border/50">
+            {/* Pickers: stacked below sm, side-by-side from sm up */}
+            <div className="flex flex-col sm:flex-row flex-1 sm:min-h-0 divide-y sm:divide-y-0 sm:divide-x divide-border/50">
               <div className="flex-1 min-w-0 flex flex-col">
                 <div className="px-3 py-2 border-b border-border/40 bg-muted/10 flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-destructive/80">{t('componentLibrary.formDialog.threatsSectionTitle')}</span>
                   {selectedThreatIds.length > 0 && <span className="text-[10px] text-destructive font-semibold">{t('componentLibrary.selectedCount', { count: selectedThreatIds.length })}</span>}
                 </div>
-                <div className="flex-1 overflow-hidden">
+                <div className="h-72 sm:h-auto sm:flex-1 overflow-hidden">
                   <KBPicker label="" frameworkId={activeFw} type="threats" selectedIds={selectedThreatIds} onChange={setSelectedThreatIds} />
                 </div>
               </div>
@@ -543,7 +543,7 @@ function ComponentFormDialog({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">{t('componentLibrary.formDialog.mitigationsSectionTitle')}</span>
                   {selectedMitIds.length > 0 && <span className="text-[10px] text-emerald-700 font-semibold">{t('componentLibrary.selectedCount', { count: selectedMitIds.length })}</span>}
                 </div>
-                <div className="flex-1 overflow-hidden">
+                <div className="h-72 sm:h-auto sm:flex-1 overflow-hidden">
                   <KBPicker label="" frameworkId={activeFw} type="mitigations" selectedIds={selectedMitIds} onChange={setSelectedMitIds} />
                 </div>
               </div>

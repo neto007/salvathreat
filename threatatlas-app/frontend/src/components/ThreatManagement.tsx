@@ -797,7 +797,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
 
       {/* ── Create custom threat ── */}
       <Dialog open={createThreatDialogOpen} onOpenChange={setCreateThreatDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('threatManagement.createCustomThreatTitle')}</DialogTitle>
             <DialogDescription>
@@ -845,7 +845,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
 
       {/* ── Create custom mitigation ── */}
       <Dialog open={createMitigationDialogOpen} onOpenChange={(open) => { setCreateMitigationDialogOpen(open); if (!open) setCurrentThreat(null); }}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('threatManagement.createCustomMitigationTitle')}</DialogTitle>
             <DialogDescription>

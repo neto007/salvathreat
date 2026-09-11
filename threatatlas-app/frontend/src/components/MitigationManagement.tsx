@@ -285,7 +285,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
 
       {/* Add Mitigation Dialog */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t('mitigationManagement.addDialog.title')}</DialogTitle>
             <DialogDescription>

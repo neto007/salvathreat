@@ -201,7 +201,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="p-0 gap-0 max-w-xl overflow-hidden" aria-describedby={undefined}>
+      <DialogContent className="p-0 gap-0 sm:max-w-xl overflow-hidden" aria-describedby={undefined}>
         {/* Search input */}
         <div className="flex items-center gap-3 border-b px-4 py-3">
           {loading
