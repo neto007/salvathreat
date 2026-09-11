@@ -19,12 +19,17 @@ export interface LayoutInputNode {
 	id: string;
 	label: string;
 	type: DfdNodeType;
+	/** id of the boundary node this element sits inside, if any — lets the boundary box tightly wrap only its real members instead of everything on the canvas. */
+	boundaryId?: string;
 }
 
 export interface LayoutInputEdge {
 	source: string;
 	target: string;
 	label?: string;
+	protocol?: string;
+	encrypted?: boolean;
+	dataTags?: string[];
 }
 
 export interface LayoutOutputNode {
@@ -125,10 +130,11 @@ export function computeAutoLayout(
 	}
 
 	const outNodes: LayoutOutputNode[] = [];
-	let minX = Infinity;
-	let minY = Infinity;
-	let maxX = -Infinity;
-	let maxY = -Infinity;
+	// Per-boundary bounding box, computed from the actual positions of its declared
+	// members only — an element with no `boundaryId` is never wrapped by any box,
+	// so `crosses_boundary` (computed downstream in get_diagram_context) reflects
+	// what the model actually said, not an accident of a single catch-all backdrop.
+	const boundaryBounds = new Map<string, { minX: number; minY: number; maxX: number; maxY: number }>();
 
 	for (const [rank, bucket] of [...byRank.entries()].sort((a, b) => a[0] - b[0])) {
 		bucket.forEach((n, row) => {
@@ -142,42 +148,44 @@ export function computeAutoLayout(
 				data: { label: n.label, type: n.type },
 				zIndex: 10,
 			});
-			minX = Math.min(minX, x);
-			minY = Math.min(minY, y);
-			maxX = Math.max(maxX, x + size.w);
-			maxY = Math.max(maxY, y + size.h);
+			if (n.boundaryId) {
+				const b = boundaryBounds.get(n.boundaryId) ?? { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+				b.minX = Math.min(b.minX, x);
+				b.minY = Math.min(b.minY, y);
+				b.maxX = Math.max(b.maxX, x + size.w);
+				b.maxY = Math.max(b.maxY, y + size.h);
+				boundaryBounds.set(n.boundaryId, b);
+			}
 		});
 	}
 
-	// Boundaries: one generous box behind everything, sized to fit the elements it "contains"
-	// is intentionally not modeled here (the AI doesn't tell us containment) — place a single
-	// backdrop box spanning the whole layout so a boundary the model proposes is still visible.
-	if (boundaries.length > 0 && outNodes.length > 0) {
-		const pad = 60;
-		boundaries.forEach((b, i) => {
+	const pad = 60;
+	boundaries.forEach((b, i) => {
+		const bounds = boundaryBounds.get(b.id);
+		if (bounds) {
 			outNodes.unshift({
 				id: b.id,
 				type: "custom",
-				position: { x: minX - pad, y: minY - pad - i * 20 },
+				position: { x: bounds.minX - pad, y: bounds.minY - pad },
 				data: { label: b.label, type: "boundary" },
 				zIndex: -1,
-				width: Math.max(maxX - minX + pad * 2, 200),
-				height: Math.max(maxY - minY + pad * 2, 150),
+				width: Math.max(bounds.maxX - bounds.minX + pad * 2, 200),
+				height: Math.max(bounds.maxY - bounds.minY + pad * 2, 150),
 			});
-		});
-	} else {
-		for (const b of boundaries) {
+		} else {
+			// No element declared membership in this boundary — place an empty
+			// placeholder box rather than silently dropping it.
 			outNodes.push({
 				id: b.id,
 				type: "custom",
-				position: { x: MARGIN_X, y: MARGIN_Y },
+				position: { x: MARGIN_X, y: MARGIN_Y + i * 20 },
 				data: { label: b.label, type: "boundary" },
 				zIndex: -1,
 				width: 200,
 				height: 150,
 			});
 		}
-	}
+	});
 
 	const nodeById = new Map(outNodes.map((n) => [n.id, n]));
 	const outEdges: LayoutOutputEdge[] = edges.map((e, i) => {
@@ -205,7 +213,11 @@ export function computeAutoLayout(
 			animated: true,
 			label: e.label ?? "Data Flow",
 			type: "custom",
-			data: {},
+			data: {
+				...(e.protocol !== undefined && { protocol: e.protocol }),
+				...(e.encrypted !== undefined && { encrypted: e.encrypted }),
+				...(e.dataTags !== undefined && e.dataTags.length > 0 && { dataTags: e.dataTags }),
+			},
 		};
 	});
 

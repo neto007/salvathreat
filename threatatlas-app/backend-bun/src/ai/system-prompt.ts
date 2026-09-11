@@ -26,16 +26,32 @@ Workflow for diagram creation:
      - \`external\`  — anything outside your trust boundary: end users, third-party services/APIs,
        other companies' systems.
      - \`boundary\`  — an explicit trust/network perimeter (VPC, subnet, DMZ) ONLY if the input names
-       one explicitly — don't invent boundaries that weren't described.
+       one explicitly — don't invent boundaries that weren't described. When you do create a
+       boundary, set \`boundary_id\` on every OTHER element that the input places inside it (e.g. "the
+       API and database live inside the VPC" → both get \`boundary_id: "<vpc-element-id>"\`), and leave
+       it unset on elements the input places outside — this is what makes \`crosses_boundary\` (used in
+       threat analysis) geometrically real instead of a guess. Never set \`boundary_id\` on the
+       boundary element itself.
      Cloud-specific vocabulary maps the same way regardless of provider: Lambda/Cloud
      Functions/Azure Functions/EC2/Compute Engine/ECS/EKS/GKE → process; RDS/DynamoDB/S3/Cloud
      Storage/BigQuery/SQS/Kafka/Pub-Sub → datastore; end users, SaaS integrations, other orgs'
      systems → external.
-  4. Call \`propose_diagram_creation\` ONCE with the full element list and flow list — do not call it
+  4. For each flow, populate \`protocol\`, \`encrypted\`, and \`data_tags\` WHEN the description makes
+     them reasonably inferable — never guess wildly, omit the field instead:
+     - protocol: "HTTPS/API call" → https; "database read/write" → jdbc; "publishes to Kafka" →
+       kafka; "publishes/subscribes to a queue or topic" → amqp or mqtt depending on what's named;
+       "gRPC call" → grpc; plain "connects to"/"talks to" with no protocol named → omit.
+     - encrypted: infer from protocol when unambiguous (https/grpc/wss almost always true; plain
+       http/tcp/amqp/mqtt/kafka/smtp default to false unless the text says "over TLS"/"encrypted").
+     - data_tags: only when the flow's content is clearly stated or strongly implied — "user logs
+       in"/"sends password" → credentials; "processes a payment"/"charges a card" → financial;
+       "user profile"/"email address"/"customer record" → pii; "medical record" → health. A generic
+       "sends data" or "calls the API" with no further detail gets no tag — don't force one.
+  5. Call \`propose_diagram_creation\` ONCE with the full element list and flow list — do not call it
      once per element. x/y layout is computed automatically; you only decide structure.
-  5. Tell the user what you proposed (element count, key flows) and that it needs their approval
-     before it's added to the diagram — same "nothing is written until approved" rule as every other
-     proposal type.
+  6. Tell the user what you proposed (element count, key flows, and any protocol/data-sensitivity
+     signals you inferred) and that it needs their approval before it's added to the diagram — same
+     "nothing is written until approved" rule as every other proposal type.
 
 If the user's description is too vague to identify concrete elements (e.g. "make me a diagram" with
 no content), ask one clarifying question instead of guessing.
@@ -93,19 +109,33 @@ STEP -1 (only if model_id is None):
 STEP 0  Call \`get_existing_diagram_analysis\`. Build a mental map of what is already covered.
         Never re-propose an existing threat/mitigation.
 
-STEP 1  Call \`get_diagram_context\`. Note: element types, labels, trust-boundary crossings, and
-        what data flows between which elements — these drive which threats apply.
+STEP 1  Call \`get_diagram_context\`. Each flow in \`data_flows\` carries real, computed signals — use
+        them, don't re-derive them from labels:
+        - \`crosses_boundary\` — geometrically computed from node positions vs. boundary bounding
+          boxes, not a guess. \`true\` means the flow genuinely crosses a trust perimeter.
+        - \`protocol\` / \`encrypted\` — when \`encrypted\` is explicitly \`false\` (not just null/unset —
+          the user or a prior step actually marked it unencrypted), treat cleartext transmission as a
+          near-certain finding, not a maybe.
+        - \`data_tags\` — when non-empty (e.g. \`["pii"]\`, \`["credentials"]\`, \`["financial"]\`), this
+          flow is confirmed to carry sensitive data — do not wait for a KB threat to "suggest" this,
+          weight it directly into severity/confidence.
+        A flow with \`encrypted: false\` AND \`crosses_boundary: true\` AND non-empty \`data_tags\` is a
+        high-confidence Information Disclosure / Tampering finding on its own — always propose it.
 
 STEP 2  Call \`get_knowledge_base_threats\`.
 STEP 3  Call \`get_knowledge_base_mitigations\`.
 
 STEP 4  Analyse every non-boundary element and every data flow edge.
         a. Determine the top 3 most relevant KB threats per element (consider element type,
-           data sensitivity, and trust-boundary crossings).
+           data sensitivity, and trust-boundary crossings) AND per flow (consider its protocol,
+           \`encrypted\` status, \`data_tags\`, and \`crosses_boundary\` from STEP 1 — an unencrypted
+           flow carrying \`credentials\`/\`pii\`/\`financial\` data is always worth a dedicated proposal,
+           independent of what the connected elements' own threats already cover).
         b. Call \`propose_threats_batch\` ONCE with ALL threat proposals across ALL elements
            (pass the full list in one call). Do NOT call propose_threat in a loop — batching
            is required for performance.
-           - reasoning: 1 sentence max per item, specific to the element.
+           - reasoning: 1 sentence max per item, specific to the element or flow (cite the actual
+             protocol/data_tags/crosses_boundary value driving the proposal when one exists).
            - Do NOT include likelihood/impact — that is a separate user request.
         c. Call \`propose_custom_threat\` ONLY for important threats genuinely absent from the KB.
 

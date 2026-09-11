@@ -170,6 +170,16 @@
         },
         "elementId": {
           "label": "ID DO ELEMENTO"
+        },
+        "protocol": {
+          "label": "PROTOCOLO",
+          "placeholder": "Selecione o protocolo…"
+        },
+        "encrypted": {
+          "label": "CRIPTOGRAFADO"
+        },
+        "dataTags": {
+          "label": "DADO TRAFEGADO"
         }
       },
       "nodeTypes": {
@@ -177,6 +187,30 @@
         "datastore": "Armazenamento",
         "external": "Externo",
         "boundary": "Limite"
+      },
+      "protocols": {
+        "https": "HTTPS",
+        "http": "HTTP",
+        "grpc": "gRPC",
+        "websocket": "WebSocket",
+        "wss": "WebSocket Seguro (WSS)",
+        "tcp": "TCP (bruto/sem criptografia)",
+        "jdbc": "JDBC / driver SQL",
+        "amqp": "AMQP",
+        "mqtt": "MQTT",
+        "kafka": "Kafka",
+        "smtp": "SMTP",
+        "ldap": "LDAP",
+        "ipc": "IPC / chamada local",
+        "other": "Outro"
+      },
+      "dataTags": {
+        "pii": "Dado Pessoal (PII)",
+        "credentials": "Credenciais",
+        "financial": "Financeiro",
+        "health": "Saúde",
+        "proprietary": "Propriedade Intelectual",
+        "public": "Público"
       },
       "dangerZone": {
         "title": "Zona de Risco",

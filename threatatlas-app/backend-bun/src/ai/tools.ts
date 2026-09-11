@@ -65,17 +65,62 @@ function shortId(prefix: string): string {
 interface DiagramNode {
 	id?: string;
 	data?: { label?: string; type?: string };
+	position?: { x?: number; y?: number };
+	width?: number;
+	height?: number;
 }
 interface DiagramEdge {
 	id?: string;
 	source?: string;
 	target?: string;
 	label?: string;
-	data?: { label?: string };
+	data?: {
+		label?: string;
+		protocol?: string;
+		encrypted?: boolean;
+		dataTags?: string[];
+	};
 }
 interface DiagramData {
 	nodes?: DiagramNode[];
 	edges?: DiagramEdge[];
+}
+
+// Default center-point sizing when a node doesn't carry explicit width/height
+// (fixed-size process/datastore/external nodes rarely do) — mirrors the sizes
+// in `diagram-layout.ts` / `ImportDrawioButton.tsx`'s FIXED constant. Only
+// used to approximate a node's center for boundary-containment checks below.
+const DEFAULT_NODE_SIZE = { w: 100, h: 60 };
+
+/**
+ * For each boundary node, which non-boundary node ids fall inside its
+ * geometric bounding box (center-point test, mirrors the frontend's
+ * `getBoundaryUnder` used for visual nesting on drag). A node can be
+ * "inside" multiple overlapping boundaries; the first match wins here,
+ * which is fine for the coarse "does this flow cross a boundary" signal.
+ */
+function computeBoundaryMembership(nodes: DiagramNode[]): Map<string, string> {
+	const boundaries = nodes.filter((n) => n.data?.type === "boundary" && n.id);
+	const membership = new Map<string, string>();
+	if (boundaries.length === 0) return membership;
+
+	for (const node of nodes) {
+		if (!node.id || node.data?.type === "boundary") continue;
+		const size = { w: node.width ?? DEFAULT_NODE_SIZE.w, h: node.height ?? DEFAULT_NODE_SIZE.h };
+		const cx = (node.position?.x ?? 0) + size.w / 2;
+		const cy = (node.position?.y ?? 0) + size.h / 2;
+		for (const boundary of boundaries) {
+			const bx = boundary.position?.x ?? 0;
+			const by = boundary.position?.y ?? 0;
+			const bw = boundary.width ?? 0;
+			const bh = boundary.height ?? 0;
+			if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh) {
+				membership.set(node.id, boundary.data?.label ?? boundary.id ?? "Boundary");
+				break;
+			}
+		}
+	}
+	return membership;
 }
 
 async function getElementLabel(
@@ -135,14 +180,28 @@ export async function getDiagramContext(deps: ToolDeps) {
 	const boundaries = nodes
 		.filter((n) => n.data?.type === "boundary")
 		.map((n) => n.data?.label ?? "Boundary");
-	const flows = edges.map((e) => ({
-		id: e.id,
-		from: e.source ?? "",
-		from_label: nodeLabels.get(e.source ?? "") ?? e.source ?? "",
-		to: e.target ?? "",
-		to_label: nodeLabels.get(e.target ?? "") ?? e.target ?? "",
-		label: e.data?.label || e.label || "Data Flow",
-	}));
+	const boundaryMembership = computeBoundaryMembership(nodes);
+	const flows = edges.map((e) => {
+		const fromBoundary = boundaryMembership.get(e.source ?? "");
+		const toBoundary = boundaryMembership.get(e.target ?? "");
+		return {
+			id: e.id,
+			from: e.source ?? "",
+			from_label: nodeLabels.get(e.source ?? "") ?? e.source ?? "",
+			to: e.target ?? "",
+			to_label: nodeLabels.get(e.target ?? "") ?? e.target ?? "",
+			label: e.data?.label || e.label || "Data Flow",
+			protocol: e.data?.protocol ?? null,
+			encrypted: e.data?.encrypted ?? null,
+			data_tags: e.data?.dataTags ?? [],
+			// Computed geometrically (node positions vs. boundary bounding boxes) —
+			// not an LLM guess. `false` means both ends share the same boundary (or
+			// neither is in one); `true` means the flow crosses a real boundary edge.
+			crosses_boundary: fromBoundary !== toBoundary,
+			from_boundary: fromBoundary ?? null,
+			to_boundary: toBoundary ?? null,
+		};
+	});
 
 	return {
 		diagram_name: diagram.name,
@@ -527,6 +586,15 @@ export async function proposeCreateModel(
 
 const NODE_TYPES = ["process", "datastore", "external", "boundary"] as const;
 
+// Kept in sync with `frontend/src/components/DiagramRightPanel.tsx`'s
+// PROTOCOL_OPTIONS / DATA_TAG_OPTIONS so a flow the agent proposes renders
+// with the exact same picker values a human editing it by hand would see.
+const PROTOCOLS = [
+	"https", "http", "grpc", "websocket", "wss", "tcp",
+	"jdbc", "amqp", "mqtt", "kafka", "smtp", "ldap", "ipc", "other",
+] as const;
+const DATA_TAGS = ["pii", "credentials", "financial", "health", "proprietary", "public"] as const;
+
 const ProposeDiagramCreationParams = Type.Object({
 	elements: Type.Array(
 		Type.Object({
@@ -535,6 +603,11 @@ const ProposeDiagramCreationParams = Type.Object({
 			}),
 			label: Type.String(),
 			type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
+			boundary_id: Type.Optional(
+				Type.String({
+					description: "The `id` of a 'boundary'-type element in this same list that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary). Omit for elements outside every boundary, and never set this on a boundary element itself.",
+				}),
+			),
 		}),
 		{ minItems: 1 },
 	),
@@ -543,6 +616,21 @@ const ProposeDiagramCreationParams = Type.Object({
 			from: Type.String({ description: "Source element id, matching one of `elements[].id`." }),
 			to: Type.String({ description: "Target element id, matching one of `elements[].id`." }),
 			label: Type.Optional(Type.String()),
+			protocol: Type.Optional(
+				Type.Union(PROTOCOLS.map((p) => Type.Literal(p)), {
+					description: "The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
+				}),
+			),
+			encrypted: Type.Optional(
+				Type.Boolean({
+					description: "Whether this flow is encrypted in transit. Infer from protocol when obvious (https/grpc/wss/ipc -> true; http/tcp/amqp/mqtt/kafka/smtp -> false unless stated otherwise).",
+				}),
+			),
+			data_tags: Type.Optional(
+				Type.Array(Type.Union(DATA_TAGS.map((d) => Type.Literal(d))), {
+					description: "What kind(s) of data this flow carries, only when the description makes it reasonably clear (e.g. 'user logs in' -> ['credentials']; 'processes a payment' -> ['financial']). Omit rather than guess.",
+				}),
+			),
 		}),
 	),
 	reasoning: Type.Optional(Type.String()),
@@ -563,11 +651,26 @@ export async function proposeDiagramCreation(
 			.join(", ")}. Every 'from'/'to' must match an 'elements[].id'.`;
 	}
 
-	// computeAutoLayout only needs id/label/type + source/target — the extra
-	// fields on `elements`/`flows` (none today) are intentionally ignored here.
+	const boundaryIds = new Set(elements.filter((e) => e.type === "boundary").map((e) => e.id));
+	const badBoundaryRefs = elements.filter(
+		(e) => e.boundary_id && (!boundaryIds.has(e.boundary_id) || e.type === "boundary"),
+	);
+	if (badBoundaryRefs.length > 0) {
+		return `Error: element(s) have an invalid 'boundary_id': ${badBoundaryRefs
+			.map((e) => e.id)
+			.join(", ")}. 'boundary_id' must reference a different element with type 'boundary'.`;
+	}
+
 	const { nodes, edges } = computeAutoLayout(
-		elements.map((e) => ({ id: e.id, label: e.label, type: e.type })),
-		flows.map((f) => ({ source: f.from, target: f.to, label: f.label })),
+		elements.map((e) => ({ id: e.id, label: e.label, type: e.type, boundaryId: e.boundary_id })),
+		flows.map((f) => ({
+			source: f.from,
+			target: f.to,
+			label: f.label,
+			protocol: f.protocol,
+			encrypted: f.encrypted,
+			dataTags: f.data_tags,
+		})),
 	);
 
 	const proposalId = shortId("prop_dia");

@@ -5,7 +5,7 @@ import {
   Sparkles, Send, Plus, Bot, Loader2, StopCircle,
   MessageSquarePlus, ChevronDown, X, CheckCheck,
   Cpu, Database, Users, Box, Trash2, ArrowRightLeft,
-  ShieldAlert, Network, KeyRound, FlaskConical, Lock, AlertTriangle, FileText,
+  ShieldAlert, Network, KeyRound, FlaskConical, Lock, Unlock, AlertTriangle, FileText,
   ScanSearch, GitBranch, Tag, Hash, Globe, Shield,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   AlertDialog,
@@ -62,10 +66,14 @@ export interface DiagramRightPanelProps {
     label: string;
     nodeType?: string;
     description?: string;
+    protocol?: string;
+    encrypted?: boolean;
+    dataTags?: string[];
   } | null;
   onRename: (id: string, label: string) => void;
   onDescriptionChange: (id: string, desc: string) => void;
   onChangeNodeType: (id: string, newType: string) => void;
+  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[] }) => void;
   onDeleteElement: () => void;
   // Other
   canWrite: boolean;
@@ -958,9 +966,24 @@ function getNodeColorStyle(nodeType?: string): React.CSSProperties {
   };
 }
 
+// Curated protocol vocabulary, not exhaustive — "other" covers anything not listed.
+// Determines a sensible encrypted-by-default when the user picks a protocol.
+const PROTOCOL_OPTIONS = [
+  'https', 'http', 'grpc', 'websocket', 'wss', 'tcp',
+  'jdbc', 'amqp', 'mqtt', 'kafka', 'smtp', 'ldap', 'ipc', 'other',
+] as const;
+
+const PROTOCOL_DEFAULT_ENCRYPTED: Record<string, boolean> = {
+  https: true, grpc: true, wss: true, ldap: false,
+  http: false, websocket: false, tcp: false, jdbc: false,
+  amqp: false, mqtt: false, kafka: false, smtp: false, ipc: true, other: false,
+};
+
+const DATA_TAG_OPTIONS = ['pii', 'credentials', 'financial', 'health', 'proprietary', 'public'] as const;
+
 function InspectorPanel({
   selectedElement, diagramId, activeModelId, activeModelFrameworkId, canWrite,
-  onRename, onDescriptionChange, onChangeNodeType, onDeleteElement,
+  onRename, onDescriptionChange, onChangeNodeType, onEdgeMetadataChange, onDeleteElement,
 }: {
   selectedElement: DiagramRightPanelProps['selectedElement'];
   diagramId: number | null;
@@ -970,6 +993,7 @@ function InspectorPanel({
   onRename: (id: string, label: string) => void;
   onDescriptionChange: (id: string, desc: string) => void;
   onChangeNodeType: (id: string, newType: string) => void;
+  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[] }) => void;
   onDeleteElement: () => void;
 }) {
   const { t } = useTranslation('diagramEditorCore');
@@ -1076,6 +1100,89 @@ function InspectorPanel({
               readOnly={!canWrite}
             />
           </div>
+
+          {/* Flow metadata — edges only */}
+          {selectedElement.type === 'edge' && (
+            <>
+              <Separator />
+              <div className="space-y-3">
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
+                    <Network className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.protocol.label')}
+                  </p>
+                  <Select
+                    value={selectedElement.protocol ?? ''}
+                    onValueChange={(value) => {
+                      if (!canWrite) return;
+                      onEdgeMetadataChange(selectedElement.id, {
+                        protocol: value,
+                        encrypted: PROTOCOL_DEFAULT_ENCRYPTED[value] ?? selectedElement.encrypted,
+                      });
+                    }}
+                    disabled={!canWrite}
+                  >
+                    <SelectTrigger className="h-8 rounded-lg text-sm w-full">
+                      <SelectValue placeholder={t('diagramRightPanel.inspector.fields.protocol.placeholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PROTOCOL_OPTIONS.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {t(`diagramRightPanel.inspector.protocols.${p}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                    {selectedElement.encrypted
+                      ? <Lock className="h-2.5 w-2.5" style={{ color: 'var(--risk-low)' }} />
+                      : <Unlock className="h-2.5 w-2.5" style={{ color: 'var(--risk-high)' }} />}
+                    {t('diagramRightPanel.inspector.fields.encrypted.label')}
+                  </p>
+                  <Switch
+                    checked={selectedElement.encrypted ?? false}
+                    onCheckedChange={(checked) => canWrite && onEdgeMetadataChange(selectedElement.id, { encrypted: checked })}
+                    disabled={!canWrite}
+                  />
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1">
+                    <Tag className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.dataTags.label')}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {DATA_TAG_OPTIONS.map((tagValue) => {
+                      const active = (selectedElement.dataTags ?? []).includes(tagValue);
+                      return (
+                        <button
+                          key={tagValue}
+                          type="button"
+                          disabled={!canWrite}
+                          onClick={() => {
+                            const current = selectedElement.dataTags ?? [];
+                            const next = active ? current.filter((v) => v !== tagValue) : [...current, tagValue];
+                            onEdgeMetadataChange(selectedElement.id, { dataTags: next });
+                          }}
+                          className={cn(
+                            'text-[10px] font-medium px-2 py-1 rounded-full border transition-colors',
+                            active
+                              ? 'border-transparent text-white'
+                              : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground',
+                            !canWrite && 'opacity-60 cursor-not-allowed'
+                          )}
+                          style={active ? { backgroundColor: 'var(--primary)' } : {}}
+                        >
+                          {t(`diagramRightPanel.inspector.dataTags.${tagValue}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
 
           <Separator />
 
@@ -1200,7 +1307,7 @@ export default function DiagramRightPanel({
   focusedNodeIds, focusedNodeLabels, onClearFocus,
   onModelCreated, onProposalApproved, onDiagramCreated,
   selectedElement,
-  onRename, onDescriptionChange, onChangeNodeType, onDeleteElement,
+  onRename, onDescriptionChange, onChangeNodeType, onEdgeMetadataChange, onDeleteElement,
   canWrite,
 }: DiagramRightPanelProps) {
   const { t } = useTranslation('diagramEditorCore');
@@ -1256,6 +1363,7 @@ export default function DiagramRightPanel({
             onRename={onRename}
             onDescriptionChange={onDescriptionChange}
             onChangeNodeType={onChangeNodeType}
+            onEdgeMetadataChange={onEdgeMetadataChange}
             onDeleteElement={onDeleteElement}
           />
         ) : (
