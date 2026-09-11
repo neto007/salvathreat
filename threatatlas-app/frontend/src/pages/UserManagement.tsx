@@ -581,9 +581,9 @@ export default function UserManagement() {
                         <XCircle className="h-4 w-4 text-muted-foreground" />
                       )}
                     </TableCell>
-                    <TableCell className="font-medium">{user.username}</TableCell>
-                    <TableCell>{user.email}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="font-medium max-w-[160px] truncate" title={user.username}>{user.username}</TableCell>
+                    <TableCell className="max-w-[220px] truncate" title={user.email}>{user.email}</TableCell>
+                    <TableCell className="text-muted-foreground max-w-[160px] truncate">
                       {user.full_name || '—'}
                     </TableCell>
                     <TableCell>
@@ -658,7 +658,7 @@ export default function UserManagement() {
               <TableBody>
                 {invitations.map((invitation) => (
                   <TableRow key={invitation.id}>
-                    <TableCell className="font-medium">{invitation.email}</TableCell>
+                    <TableCell className="font-medium max-w-[260px] truncate" title={invitation.email}>{invitation.email}</TableCell>
                     <TableCell>
                       <Badge variant={getRoleBadgeVariant(invitation.role)} className="text-[10px] uppercase tracking-wide font-bold">
                         {getRoleLabel(invitation.role)}
