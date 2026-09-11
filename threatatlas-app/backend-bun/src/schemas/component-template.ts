@@ -50,19 +50,27 @@ export interface ComponentTemplateRow {
   created_by: number | null;
   threats: unknown;
   mitigations: unknown;
+  // Bun-only addition (catalog i18n) — see name_pt/description_pt on the
+  // Prisma model. Not present in the Python schema this file otherwise ports.
+  name_pt?: string | null;
+  description_pt?: string | null;
 }
 
-/** Field order matches `ComponentTemplateListItem` exactly. */
-export function serializeListItem(ct: ComponentTemplateRow, kbThreatCount: number | null = null) {
+/**
+ * Field order matches `ComponentTemplateListItem` exactly. `locale`: see the
+ * identical note on `serializeThreat`.
+ */
+export function serializeListItem(ct: ComponentTemplateRow, kbThreatCount: number | null = null, locale?: string) {
   const inlineThreats = Array.isArray(ct.threats) ? ct.threats : [];
+  const usePt = locale === "pt" && ct.name_pt != null;
   return {
     id: ct.id,
-    name: ct.name,
+    name: usePt ? (ct.name_pt as string) : ct.name,
     slug: ct.slug,
     category: ct.category,
     node_type: ct.node_type,
     icon: ct.icon,
-    description: ct.description,
+    description: usePt ? (ct.description_pt ?? null) : ct.description,
     threat_count: kbThreatCount ?? inlineThreats.length,
     is_custom: ct.is_custom,
     is_modified: ct.is_modified,
@@ -87,22 +95,24 @@ export interface KBMitigationItem {
   framework_name: string;
 }
 
-/** Field order matches `ComponentTemplateDetail` exactly. */
+/** Field order matches `ComponentTemplateDetail` exactly. `locale`: see the identical note on `serializeThreat`. */
 export function serializeDetail(
   ct: ComponentTemplateRow,
   kbThreats: KBThreatItem[],
   kbMitigations: KBMitigationItem[],
   inlineThreats: unknown[],
   inlineMitigations: unknown[],
+  locale?: string,
 ) {
+  const usePt = locale === "pt" && ct.name_pt != null;
   return {
     id: ct.id,
-    name: ct.name,
+    name: usePt ? (ct.name_pt as string) : ct.name,
     slug: ct.slug,
     category: ct.category,
     node_type: ct.node_type,
     icon: ct.icon,
-    description: ct.description,
+    description: usePt ? (ct.description_pt ?? null) : ct.description,
     threats: kbThreats,
     mitigations: kbMitigations,
     inline_threats: inlineThreats,

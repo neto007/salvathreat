@@ -44,7 +44,7 @@ threatsRouter.get("/", async (c) => {
 	if (isCustom !== undefined) where.is_custom = isCustom;
 
 	const threats = await prisma.threats.findMany({ where, skip, take: limit });
-	return c.json(threats.map(serializeThreat));
+	return c.json(threats.map((threat) => serializeThreat(threat, user.locale)));
 });
 
 threatsRouter.get("/:threatId", async (c) => {
@@ -64,7 +64,7 @@ threatsRouter.get("/:threatId", async (c) => {
 		throw new HttpError(403, "You do not have access to this custom threat");
 	}
 
-	return c.json(serializeThreat(threat));
+	return c.json(serializeThreat(threat, user.locale));
 });
 
 threatsRouter.post("/", async (c) => {
@@ -96,7 +96,7 @@ threatsRouter.post("/", async (c) => {
 	const threat = await prisma.threats.create({
 		data: { ...rest, user_id: user.id },
 	});
-	return c.json(serializeThreat(threat), 201);
+	return c.json(serializeThreat(threat, user.locale), 201);
 });
 
 threatsRouter.put("/:threatId", async (c) => {
@@ -146,14 +146,28 @@ threatsRouter.put("/:threatId", async (c) => {
 		snapshotData.original_name = existing.name;
 		snapshotData.original_description = existing.description;
 		snapshotData.original_category = existing.category;
+		// Bun-only addition (catalog i18n): snapshot the pt-BR translation
+		// alongside the English original so /revert can restore both
+		// together — see the name_pt clearing note just below.
+		snapshotData.original_name_pt = existing.name_pt;
+		snapshotData.original_description_pt = existing.description_pt;
 		snapshotData.is_modified = true;
+	}
+
+	// Bun-only addition (catalog i18n): editing name/description invalidates
+	// the stored Portuguese translation, which would otherwise still describe
+	// the pre-edit content — clear it so English (the language the edit was
+	// made in) shows until someone supplies a fresh translation.
+	if ("name" in updateData || "description" in updateData) {
+		snapshotData.name_pt = null;
+		snapshotData.description_pt = null;
 	}
 
 	const updated = await prisma.threats.update({
 		where: { id: threatId },
 		data: { ...snapshotData, ...updateData },
 	});
-	return c.json(serializeThreat(updated));
+	return c.json(serializeThreat(updated, user.locale));
 });
 
 threatsRouter.post("/:threatId/revert", async (c) => {
@@ -186,13 +200,19 @@ threatsRouter.post("/:threatId/revert", async (c) => {
 			name: existing.original_name,
 			description: existing.original_description,
 			category: existing.original_category,
+			// Bun-only addition (catalog i18n): restore the pt-BR translation
+			// snapshotted at edit time, alongside the English original.
+			name_pt: existing.original_name_pt,
+			description_pt: existing.original_description_pt,
 			is_modified: false,
 			original_name: null,
 			original_description: null,
 			original_category: null,
+			original_name_pt: null,
+			original_description_pt: null,
 		},
 	});
-	return c.json(serializeThreat(reverted));
+	return c.json(serializeThreat(reverted, user.locale));
 });
 
 threatsRouter.delete("/:threatId", async (c) => {

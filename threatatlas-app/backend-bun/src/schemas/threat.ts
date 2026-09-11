@@ -48,21 +48,44 @@ export interface ThreatRow {
 	original_category: string | null;
 	created_at: Date;
 	updated_at: Date;
+	// Bun-only addition (catalog i18n) — see name_pt/description_pt on the
+	// Prisma model. Not present in the Python schema this file otherwise
+	// ports line-for-line.
+	name_pt?: string | null;
+	description_pt?: string | null;
+	original_name_pt?: string | null;
+	original_description_pt?: string | null;
 }
 
-/** Field order matches `schemas/threat.py::Threat` declaration order exactly. */
-export function serializeThreat(threat: ThreatRow) {
+/**
+ * Field order matches `schemas/threat.py::Threat` declaration order exactly.
+ *
+ * `locale`: when `"pt"` and the row carries a (non-custom-threat) Portuguese
+ * translation, `name`/`description` are swapped for it — same keys, same
+ * shape, so every existing consumer (frontend, PDF/Markdown reports, the
+ * CI/CD security-status API) gets localized content for free. Falls back to
+ * the English source when no translation exists yet (e.g. not yet
+ * translated, or a user's own custom threat, which is never translated).
+ * `original_name`/`original_description` (the pre-edit snapshot shown while
+ * deciding whether to revert) get the same treatment from the parallel
+ * original_name_pt/original_description_pt snapshot, so a pt-BR admin previewing
+ * "what this looked like before my edit" sees that in Portuguese too, not a
+ * sudden switch to English.
+ */
+export function serializeThreat(threat: ThreatRow, locale?: string) {
+	const usePt = locale === "pt" && threat.name_pt != null;
+	const useOriginalPt = locale === "pt" && threat.original_name_pt != null;
 	return {
-		name: threat.name,
-		description: threat.description,
+		name: usePt ? (threat.name_pt as string) : threat.name,
+		description: usePt ? (threat.description_pt ?? null) : threat.description,
 		category: threat.category,
 		user_id: threat.user_id,
 		id: threat.id,
 		framework_id: threat.framework_id,
 		is_custom: threat.is_custom,
 		is_modified: threat.is_modified,
-		original_name: threat.original_name,
-		original_description: threat.original_description,
+		original_name: useOriginalPt ? (threat.original_name_pt as string) : threat.original_name,
+		original_description: useOriginalPt ? (threat.original_description_pt ?? null) : threat.original_description,
 		original_category: threat.original_category,
 		created_at: threat.created_at.toISOString(),
 		updated_at: threat.updated_at.toISOString(),

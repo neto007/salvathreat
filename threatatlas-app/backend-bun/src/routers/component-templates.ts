@@ -20,37 +20,43 @@ import { parseJsonBody } from "../validate";
 export const componentTemplatesRouter = new Hono<AppEnv>();
 componentTemplatesRouter.use("*", requireAuth);
 
-async function getKbThreats(componentId: number, frameworkId: number | null): Promise<KBThreatItem[]> {
+async function getKbThreats(componentId: number, frameworkId: number | null, locale?: string): Promise<KBThreatItem[]> {
   const rows = await prisma.component_template_threats.findMany({
     where: { component_id: componentId, ...(frameworkId ? { threats: { framework_id: frameworkId } } : {}) },
     include: { threats: { include: { frameworks: { select: { name: true } } } } },
   });
   return rows
-    .map((r) => ({
-      id: r.threats.id,
-      name: r.threats.name,
-      description: r.threats.description,
-      category: r.threats.category,
-      framework_id: r.threats.framework_id,
-      framework_name: r.threats.frameworks.name,
-    }))
+    .map((r) => {
+      const usePt = locale === "pt" && r.threats.name_pt != null;
+      return {
+        id: r.threats.id,
+        name: usePt ? (r.threats.name_pt as string) : r.threats.name,
+        description: usePt ? (r.threats.description_pt ?? null) : r.threats.description,
+        category: r.threats.category,
+        framework_id: r.threats.framework_id,
+        framework_name: r.threats.frameworks.name,
+      };
+    })
     .sort((a, b) => (a.category ?? "").localeCompare(b.category ?? "") || a.name.localeCompare(b.name));
 }
 
-async function getKbMitigations(componentId: number, frameworkId: number | null): Promise<KBMitigationItem[]> {
+async function getKbMitigations(componentId: number, frameworkId: number | null, locale?: string): Promise<KBMitigationItem[]> {
   const rows = await prisma.component_template_mitigations.findMany({
     where: { component_id: componentId, ...(frameworkId ? { mitigations: { framework_id: frameworkId } } : {}) },
     include: { mitigations: { include: { frameworks: { select: { name: true } } } } },
   });
   return rows
-    .map((r) => ({
-      id: r.mitigations.id,
-      name: r.mitigations.name,
-      description: r.mitigations.description,
-      category: r.mitigations.category,
-      framework_id: r.mitigations.framework_id,
-      framework_name: r.mitigations.frameworks.name,
-    }))
+    .map((r) => {
+      const usePt = locale === "pt" && r.mitigations.name_pt != null;
+      return {
+        id: r.mitigations.id,
+        name: usePt ? (r.mitigations.name_pt as string) : r.mitigations.name,
+        description: usePt ? (r.mitigations.description_pt ?? null) : r.mitigations.description,
+        category: r.mitigations.category,
+        framework_id: r.mitigations.framework_id,
+        framework_name: r.mitigations.frameworks.name,
+      };
+    })
     .sort((a, b) => (a.category ?? "").localeCompare(b.category ?? "") || a.name.localeCompare(b.name));
 }
 
@@ -60,6 +66,7 @@ async function getKbMitigations(componentId: number, frameworkId: number | null)
 // order as the Python file for easy side-by-side diffing.
 
 componentTemplatesRouter.get("/", async (c) => {
+  const user = getCurrentUser(c);
   const frameworkId = c.req.query("framework_id") ? Number(c.req.query("framework_id")) : null;
 
   const rows = await prisma.component_templates.findMany({ orderBy: [{ category: "asc" }, { name: "asc" }] });
@@ -75,7 +82,7 @@ componentTemplatesRouter.get("/", async (c) => {
   for (const ct of rows as ComponentTemplateRow[]) {
     const count = kbCounts.has(ct.id) ? kbCounts.get(ct.id)! : undefined;
     const list = grouped.get(ct.category) ?? [];
-    list.push(serializeListItem(ct, count ?? null));
+    list.push(serializeListItem(ct, count ?? null, user.locale));
     grouped.set(ct.category, list);
   }
 
@@ -93,26 +100,49 @@ componentTemplatesRouter.get("/kb/frameworks", async (c) => {
 });
 
 componentTemplatesRouter.get("/kb/threats", async (c) => {
+  const user = getCurrentUser(c);
   const frameworkId = Number(c.req.query("framework_id"));
   const q = c.req.query("q") ?? "";
   const threats = await prisma.threats.findMany({
     where: { framework_id: frameworkId, ...(q ? { name: { contains: q, mode: "insensitive" } } : {}) },
     orderBy: [{ category: "asc" }, { name: "asc" }],
   });
-  return c.json(threats.map((t) => ({ id: t.id, name: t.name, category: t.category, description: t.description })));
+  return c.json(
+    threats.map((t) => {
+      const usePt = user.locale === "pt" && t.name_pt != null;
+      return {
+        id: t.id,
+        name: usePt ? t.name_pt! : t.name,
+        category: t.category,
+        description: usePt ? (t.description_pt ?? null) : t.description,
+      };
+    }),
+  );
 });
 
 componentTemplatesRouter.get("/kb/mitigations", async (c) => {
+  const user = getCurrentUser(c);
   const frameworkId = Number(c.req.query("framework_id"));
   const q = c.req.query("q") ?? "";
   const mits = await prisma.mitigations.findMany({
     where: { framework_id: frameworkId, ...(q ? { name: { contains: q, mode: "insensitive" } } : {}) },
     orderBy: [{ category: "asc" }, { name: "asc" }],
   });
-  return c.json(mits.map((m) => ({ id: m.id, name: m.name, category: m.category, description: m.description })));
+  return c.json(
+    mits.map((m) => {
+      const usePt = user.locale === "pt" && m.name_pt != null;
+      return {
+        id: m.id,
+        name: usePt ? m.name_pt! : m.name,
+        category: m.category,
+        description: usePt ? (m.description_pt ?? null) : m.description,
+      };
+    }),
+  );
 });
 
 componentTemplatesRouter.get("/:templateId", async (c) => {
+  const user = getCurrentUser(c);
   const templateId = Number(c.req.param("templateId"));
   const frameworkId = c.req.query("framework_id") ? Number(c.req.query("framework_id")) : null;
 
@@ -121,7 +151,10 @@ componentTemplatesRouter.get("/:templateId", async (c) => {
     throw new HttpError(404, "Component template not found");
   }
 
-  const [kbThreats, kbMits] = await Promise.all([getKbThreats(templateId, frameworkId), getKbMitigations(templateId, frameworkId)]);
+  const [kbThreats, kbMits] = await Promise.all([
+    getKbThreats(templateId, frameworkId, user.locale),
+    getKbMitigations(templateId, frameworkId, user.locale),
+  ]);
   return c.json(
     serializeDetail(
       ct as ComponentTemplateRow,
@@ -129,6 +162,7 @@ componentTemplatesRouter.get("/:templateId", async (c) => {
       kbMits,
       Array.isArray(ct.threats) ? ct.threats : [],
       Array.isArray(ct.mitigations) ? ct.mitigations : [],
+      user.locale,
     ),
   );
 });
@@ -167,8 +201,11 @@ componentTemplatesRouter.post("/", async (c) => {
     return created;
   });
 
-  const [kbThreats, kbMits] = await Promise.all([getKbThreats(ct.id, null), getKbMitigations(ct.id, null)]);
-  return c.json(serializeDetail(ct as ComponentTemplateRow, kbThreats, kbMits, [], []), 201);
+  const [kbThreats, kbMits] = await Promise.all([
+    getKbThreats(ct.id, null, user.locale),
+    getKbMitigations(ct.id, null, user.locale),
+  ]);
+  return c.json(serializeDetail(ct as ComponentTemplateRow, kbThreats, kbMits, [], [], user.locale), 201);
 });
 
 componentTemplatesRouter.put("/:templateId", async (c) => {
@@ -197,6 +234,10 @@ componentTemplatesRouter.put("/:templateId", async (c) => {
     data.original_icon = ct.icon;
     data.original_threat_ids = origThreats.map((r) => r.threat_id);
     data.original_mitigation_ids = origMits.map((r) => r.mitigation_id);
+    // Bun-only addition (catalog i18n): snapshot the pt-BR translation
+    // alongside the English original — see the identical note in threats.ts.
+    data.original_name_pt = ct.name_pt;
+    data.original_description_pt = ct.description_pt;
     data.is_modified = true;
   }
 
@@ -212,6 +253,13 @@ componentTemplatesRouter.put("/:templateId", async (c) => {
   if (body.node_type != null) data.node_type = body.node_type;
   if (body.icon != null) data.icon = body.icon;
   if (body.description != null) data.description = body.description;
+
+  // Bun-only addition (catalog i18n): editing name/description invalidates
+  // the stored Portuguese translation — see the identical note in threats.ts.
+  if (body.name != null || body.description != null) {
+    data.name_pt = null;
+    data.description_pt = null;
+  }
 
   await prisma.$transaction(async (tx) => {
     await tx.component_templates.update({ where: { id: templateId }, data });
@@ -231,7 +279,10 @@ componentTemplatesRouter.put("/:templateId", async (c) => {
   });
 
   const updated = await prisma.component_templates.findUniqueOrThrow({ where: { id: templateId } });
-  const [kbThreats, kbMits] = await Promise.all([getKbThreats(templateId, null), getKbMitigations(templateId, null)]);
+  const [kbThreats, kbMits] = await Promise.all([
+    getKbThreats(templateId, null, user.locale),
+    getKbMitigations(templateId, null, user.locale),
+  ]);
   return c.json(
     serializeDetail(
       updated as ComponentTemplateRow,
@@ -239,6 +290,7 @@ componentTemplatesRouter.put("/:templateId", async (c) => {
       kbMits,
       Array.isArray(updated.threats) ? updated.threats : [],
       Array.isArray(updated.mitigations) ? updated.mitigations : [],
+      user.locale,
     ),
   );
 });
@@ -274,12 +326,18 @@ componentTemplatesRouter.post("/:templateId/revert", async (c) => {
         category: ct.original_category!,
         node_type: ct.original_node_type!,
         icon: ct.original_icon,
+        // Bun-only addition (catalog i18n): restore the pt-BR translation
+        // snapshotted at edit time, alongside the English original.
+        name_pt: ct.original_name_pt,
+        description_pt: ct.original_description_pt,
         is_modified: false,
         original_name: null,
         original_description: null,
         original_category: null,
         original_node_type: null,
         original_icon: null,
+        original_name_pt: null,
+        original_description_pt: null,
         original_threat_ids: null as unknown as undefined,
         original_mitigation_ids: null as unknown as undefined,
       },
@@ -295,8 +353,11 @@ componentTemplatesRouter.post("/:templateId/revert", async (c) => {
   });
 
   const updated = await prisma.component_templates.findUniqueOrThrow({ where: { id: templateId } });
-  const [kbThreats, kbMits] = await Promise.all([getKbThreats(templateId, null), getKbMitigations(templateId, null)]);
-  return c.json(serializeDetail(updated as ComponentTemplateRow, kbThreats, kbMits, [], []));
+  const [kbThreats, kbMits] = await Promise.all([
+    getKbThreats(templateId, null, user.locale),
+    getKbMitigations(templateId, null, user.locale),
+  ]);
+  return c.json(serializeDetail(updated as ComponentTemplateRow, kbThreats, kbMits, [], [], user.locale));
 });
 
 componentTemplatesRouter.delete("/:templateId", async (c) => {

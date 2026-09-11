@@ -44,21 +44,36 @@ export interface MitigationRow {
 	original_category: string | null;
 	created_at: Date;
 	updated_at: Date;
+	// Bun-only addition (catalog i18n) — see name_pt/description_pt on the
+	// Prisma model. Not present in the Python schema this file otherwise
+	// ports line-for-line.
+	name_pt?: string | null;
+	description_pt?: string | null;
+	original_name_pt?: string | null;
+	original_description_pt?: string | null;
 }
 
-/** Field order matches `schemas/mitigation.py::Mitigation` declaration order exactly. */
-export function serializeMitigation(mitigation: MitigationRow) {
+/**
+ * Field order matches `schemas/mitigation.py::Mitigation` declaration order
+ * exactly. `locale`: see the identical note on `serializeThreat` (including
+ * the original_name/original_description localization).
+ */
+export function serializeMitigation(mitigation: MitigationRow, locale?: string) {
+	const usePt = locale === "pt" && mitigation.name_pt != null;
+	const useOriginalPt = locale === "pt" && mitigation.original_name_pt != null;
 	return {
-		name: mitigation.name,
-		description: mitigation.description,
+		name: usePt ? (mitigation.name_pt as string) : mitigation.name,
+		description: usePt ? (mitigation.description_pt ?? null) : mitigation.description,
 		category: mitigation.category,
 		user_id: mitigation.user_id,
 		id: mitigation.id,
 		framework_id: mitigation.framework_id,
 		is_custom: mitigation.is_custom,
 		is_modified: mitigation.is_modified,
-		original_name: mitigation.original_name,
-		original_description: mitigation.original_description,
+		original_name: useOriginalPt ? (mitigation.original_name_pt as string) : mitigation.original_name,
+		original_description: useOriginalPt
+			? (mitigation.original_description_pt ?? null)
+			: mitigation.original_description,
 		original_category: mitigation.original_category,
 		created_at: mitigation.created_at.toISOString(),
 		updated_at: mitigation.updated_at.toISOString(),

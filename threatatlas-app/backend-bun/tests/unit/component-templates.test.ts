@@ -103,8 +103,12 @@ describe("browse", () => {
 
   test("kb/threats filters by framework and search query", async () => {
     const res = await authed("/api/component-templates/kb/threats?framework_id=1&q=phishing", adminToken);
-    const body = (await res.json()) as { name: string }[];
-    expect(body.some((t) => t.name === "Credential Theft via Phishing")).toBe(true);
+    const body = (await res.json()) as { id: number; name: string }[];
+    // Matched against the English `name` column server-side regardless of
+    // the caller's locale (the admin fixture's account may have pt-BR set),
+    // so assert by id — threat #1, "Credential Theft via Phishing" — rather
+    // than the possibly-localized display name.
+    expect(body.some((t) => t.id === 1)).toBe(true);
   });
 
   test("unknown template id -> 404", async () => {

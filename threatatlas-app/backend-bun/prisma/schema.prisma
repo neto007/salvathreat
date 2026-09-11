@@ -136,6 +136,11 @@ model component_templates {
   node_type                      String                           @db.VarChar(50)
   icon                           String?                          @db.VarChar(100)
   description                    String?
+  // Bun-only addition (catalog i18n), not a port — see docs/bun-migration-findings.md.
+  // Portuguese translation of the predefined (is_custom=false) catalog entry;
+  // null for custom (user-authored) components.
+  name_pt                        String?                          @db.VarChar(200)
+  description_pt                 String?
   threats                        Json                             @db.Json
   mitigations                    Json                             @db.Json
   is_custom                      Boolean                          @default(false)
@@ -149,6 +154,9 @@ model component_templates {
   original_icon                  String?                          @db.VarChar(100)
   original_threat_ids            Json?                            @db.Json
   original_mitigation_ids        Json?                            @db.Json
+  // Snapshot of name_pt/description_pt — see the identical note on mitigations.
+  original_name_pt                String?                          @db.VarChar(200)
+  original_description_pt         String?
   component_template_mitigations component_template_mitigations[]
   component_template_threats     component_template_threats[]
   users                          users?                           @relation(fields: [created_by], references: [id], onUpdate: NoAction)
@@ -476,6 +484,19 @@ model mitigations {
   original_name                  String?                          @db.VarChar(200)
   original_description           String?
   original_category              String?                          @db.VarChar(100)
+  // Bun-only addition (catalog i18n), not a port — see docs/bun-migration-findings.md.
+  // Portuguese translation of the predefined (is_custom=false) catalog entry;
+  // null for custom (user-authored) mitigations, which stay in whatever
+  // language their author typed them in.
+  name_pt                        String?                          @db.VarChar(200)
+  description_pt                 String?
+  // Snapshot of name_pt/description_pt taken alongside original_name/
+  // original_description on first edit, so /revert restores the pt-BR
+  // translation together with the English text instead of leaving it
+  // cleared (edits null out name_pt/description_pt since they no longer
+  // match the edited content — see routers/mitigations.ts).
+  original_name_pt                String?                          @db.VarChar(200)
+  original_description_pt         String?
   component_template_mitigations component_template_mitigations[]
   diagram_mitigation_versions    diagram_mitigation_versions[]
   diagram_mitigations            diagram_mitigations[]
@@ -608,6 +629,15 @@ model threats {
   original_name              String?                      @db.VarChar(200)
   original_description       String?
   original_category          String?                      @db.VarChar(100)
+  // Bun-only addition (catalog i18n), not a port — see docs/bun-migration-findings.md.
+  // Portuguese translation of the predefined (is_custom=false) catalog entry;
+  // null for custom (user-authored) threats, which stay in whatever language
+  // their author typed them in.
+  name_pt                    String?                      @db.VarChar(200)
+  description_pt             String?
+  // Snapshot of name_pt/description_pt — see the identical note on mitigations.
+  original_name_pt           String?                      @db.VarChar(200)
+  original_description_pt    String?
   component_template_threats component_template_threats[]
   diagram_threat_versions    diagram_threat_versions[]
   diagram_threats            diagram_threats[]

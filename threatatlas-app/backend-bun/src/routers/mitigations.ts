@@ -48,7 +48,9 @@ mitigationsRouter.get("/", async (c) => {
 		skip,
 		take: limit,
 	});
-	return c.json(mitigations.map(serializeMitigation));
+	return c.json(
+		mitigations.map((mitigation) => serializeMitigation(mitigation, user.locale)),
+	);
 });
 
 mitigationsRouter.get("/:mitigationId", async (c) => {
@@ -76,7 +78,7 @@ mitigationsRouter.get("/:mitigationId", async (c) => {
 		);
 	}
 
-	return c.json(serializeMitigation(mitigation));
+	return c.json(serializeMitigation(mitigation, user.locale));
 });
 
 mitigationsRouter.post("/", async (c) => {
@@ -108,7 +110,7 @@ mitigationsRouter.post("/", async (c) => {
 	const mitigation = await prisma.mitigations.create({
 		data: { ...rest, user_id: user.id },
 	});
-	return c.json(serializeMitigation(mitigation), 201);
+	return c.json(serializeMitigation(mitigation, user.locale), 201);
 });
 
 mitigationsRouter.put("/:mitigationId", async (c) => {
@@ -164,14 +166,25 @@ mitigationsRouter.put("/:mitigationId", async (c) => {
 		snapshotData.original_name = existing.name;
 		snapshotData.original_description = existing.description;
 		snapshotData.original_category = existing.category;
+		// Bun-only addition (catalog i18n): snapshot the pt-BR translation
+		// alongside the English original — see the identical note in threats.ts.
+		snapshotData.original_name_pt = existing.name_pt;
+		snapshotData.original_description_pt = existing.description_pt;
 		snapshotData.is_modified = true;
+	}
+
+	// Bun-only addition (catalog i18n): editing name/description invalidates
+	// the stored Portuguese translation — see the identical note in threats.ts.
+	if ("name" in updateData || "description" in updateData) {
+		snapshotData.name_pt = null;
+		snapshotData.description_pt = null;
 	}
 
 	const updated = await prisma.mitigations.update({
 		where: { id: mitigationId },
 		data: { ...snapshotData, ...updateData },
 	});
-	return c.json(serializeMitigation(updated));
+	return c.json(serializeMitigation(updated, user.locale));
 });
 
 mitigationsRouter.post("/:mitigationId/revert", async (c) => {
@@ -207,13 +220,19 @@ mitigationsRouter.post("/:mitigationId/revert", async (c) => {
 			name: existing.original_name,
 			description: existing.original_description,
 			category: existing.original_category,
+			// Bun-only addition (catalog i18n): restore the pt-BR translation
+			// snapshotted at edit time, alongside the English original.
+			name_pt: existing.original_name_pt,
+			description_pt: existing.original_description_pt,
 			is_modified: false,
 			original_name: null,
 			original_description: null,
 			original_category: null,
+			original_name_pt: null,
+			original_description_pt: null,
 		},
 	});
-	return c.json(serializeMitigation(reverted));
+	return c.json(serializeMitigation(reverted, user.locale));
 });
 
 mitigationsRouter.delete("/:mitigationId", async (c) => {
