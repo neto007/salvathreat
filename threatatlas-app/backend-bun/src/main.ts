@@ -15,6 +15,7 @@ import { checkDatabaseConnection } from "./database";
 import { errorHandler } from "./errors";
 import type { AppEnv } from "./hono-env";
 import { aiConfigRouter } from "./routers/ai-config";
+import { aiConversationsRouter } from "./routers/ai-conversations";
 import { analyticsRouter } from "./routers/analytics";
 import { apiTokensRouter } from "./routers/api-tokens";
 import { approvalsRouter } from "./routers/approvals";
@@ -105,6 +106,7 @@ app.route("/api/sso/providers", oidcProvidersRouter);
 app.route("/api/ldap/providers", ldapProvidersRouter);
 app.route("/api/scim-tokens", scimTokensRouter);
 app.route("/api/ai-config", aiConfigRouter);
+app.route("/api/ai-conversations", aiConversationsRouter);
 // Same as `backend/app/routers/collaboration.py` — mounted at root, not under /api.
 app.route("/", collaborationRouter);
 

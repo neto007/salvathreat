@@ -1,0 +1,1151 @@
+/**
+ * Port of the 16 tools in `backend/app/ai/agent.py`. Each tool mutates the
+ * shared `AgentDeps`-equivalent context (`ToolDeps.proposals`) exactly like
+ * the Python `ctx.deps` — proposals are held in memory for the duration of
+ * one chat turn and only written to the database when the user approves
+ * them (see `services/ai-service.ts::approveProposal`).
+ *
+ * Parameter schemas use TypeBox (`Type.Object`), not Zod — this is what
+ * `@earendil-works/pi-ai`'s `Tool.parameters` type requires (`TSchema` from
+ * the `typebox` package), independent of the Zod validation used everywhere
+ * else in this backend for HTTP request bodies.
+ */
+
+import type { Static } from "typebox";
+import { Type } from "typebox";
+import { prisma } from "../database";
+import { calculateRisk } from "../services/risk";
+
+export interface Proposal {
+	id: string;
+	type: string;
+	element_id: string;
+	element_type: string;
+	element_label?: string;
+	threat_id?: number;
+	mitigation_id?: number;
+	name?: string;
+	description?: string;
+	category?: string | null;
+	model_id?: number | null;
+	framework_id?: number | null;
+	framework_name?: string;
+	pending_model_proposal_id?: string | null;
+	reasoning?: string;
+	confidence?: string;
+	likelihood?: number | null;
+	impact?: number | null;
+	risk_score?: number | null;
+	severity?: string | null;
+	for_threat_proposal_id?: string | null;
+	linked_threat_kb_id?: number | null;
+	diagram_threat_id?: number;
+	diagram_item_id?: number;
+	status: "pending" | "approved" | "dismissed";
+}
+
+export interface ToolDeps {
+	diagramId: number;
+	conversationId: number;
+	modelId: number | null;
+	frameworkId: number | null;
+	proposals: Proposal[];
+	pendingModelProposalId: string | null;
+	emit: (message: string) => void;
+}
+
+function shortId(prefix: string): string {
+	return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 8)}`;
+}
+
+interface DiagramNode {
+	id?: string;
+	data?: { label?: string; type?: string };
+}
+interface DiagramEdge {
+	id?: string;
+	source?: string;
+	target?: string;
+	label?: string;
+	data?: { label?: string };
+}
+interface DiagramData {
+	nodes?: DiagramNode[];
+	edges?: DiagramEdge[];
+}
+
+async function getElementLabel(
+	deps: ToolDeps,
+	elementId: string,
+): Promise<string> {
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+	});
+	const data = (diagram?.diagram_data ?? {}) as DiagramData;
+	for (const node of data.nodes ?? []) {
+		if (node.id === elementId) return node.data?.label || elementId;
+	}
+	for (const edge of data.edges ?? []) {
+		if (edge.id === elementId) {
+			const label = edge.data?.label || edge.label;
+			if (label) return label;
+			const nodeMap = new Map(
+				(data.nodes ?? []).map((n) => [n.id, n.data?.label || n.id]),
+			);
+			return `${nodeMap.get(edge.source) ?? edge.source} → ${nodeMap.get(edge.target) ?? edge.target}`;
+		}
+	}
+	return elementId;
+}
+
+function severityForRiskScore(score: number): string {
+	if (score <= 5) return "low";
+	if (score <= 12) return "medium";
+	if (score <= 19) return "high";
+	return "critical";
+}
+
+// ── Tool 1: get_diagram_context ──────────────────────────────────────────
+
+export async function getDiagramContext(deps: ToolDeps) {
+	deps.emit("Reading diagram structure…");
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+	});
+	if (!diagram) return { error: "Diagram not found" };
+
+	const data = (diagram.diagram_data ?? {}) as DiagramData;
+	const nodes = data.nodes ?? [];
+	const edges = data.edges ?? [];
+	const nodeLabels = new Map(
+		nodes.map((n) => [n.id ?? "", n.data?.label ?? n.id ?? ""]),
+	);
+
+	const elements = nodes
+		.filter((n) => n.data?.type !== "boundary")
+		.map((n) => ({
+			id: n.id,
+			label: n.data?.label ?? "Unnamed",
+			type: n.data?.type ?? "unknown",
+		}));
+	const boundaries = nodes
+		.filter((n) => n.data?.type === "boundary")
+		.map((n) => n.data?.label ?? "Boundary");
+	const flows = edges.map((e) => ({
+		id: e.id,
+		from: e.source ?? "",
+		from_label: nodeLabels.get(e.source ?? "") ?? e.source ?? "",
+		to: e.target ?? "",
+		to_label: nodeLabels.get(e.target ?? "") ?? e.target ?? "",
+		label: e.data?.label || e.label || "Data Flow",
+	}));
+
+	return {
+		diagram_name: diagram.name,
+		elements,
+		trust_boundaries: boundaries,
+		data_flows: flows,
+	};
+}
+
+// ── Tool 2: get_existing_diagram_analysis ────────────────────────────────
+
+export async function getExistingDiagramAnalysis(deps: ToolDeps) {
+	deps.emit("Checking existing analysis…");
+	const [existingThreats, existingMits, prevMsgs, diagram] = await Promise.all([
+		prisma.diagram_threats.findMany({ where: { diagram_id: deps.diagramId } }),
+		prisma.diagram_mitigations.findMany({
+			where: { diagram_id: deps.diagramId },
+		}),
+		prisma.ai_messages.findMany({
+			where: { conversation_id: deps.conversationId, role: "assistant" },
+		}),
+		prisma.diagrams.findUnique({ where: { id: deps.diagramId } }),
+	]);
+
+	const prevThreatKeys = new Set<string>();
+	const prevMitKeys = new Set<string>();
+	for (const msg of prevMsgs) {
+		for (const p of (msg.proposals ?? []) as unknown as Proposal[]) {
+			if (p.status === "pending" || p.status === "approved") {
+				if (p.type === "threat")
+					prevThreatKeys.add(`${p.element_id}:${p.threat_id}`);
+				else prevMitKeys.add(`${p.element_id}:${p.mitigation_id}`);
+			}
+		}
+	}
+
+	const threatIds = [...new Set(existingThreats.map((t) => t.threat_id))];
+	const mitIds = [...new Set(existingMits.map((m) => m.mitigation_id))];
+	const [threatRows, mitRows] = await Promise.all([
+		threatIds.length
+			? prisma.threats.findMany({ where: { id: { in: threatIds } } })
+			: [],
+		mitIds.length
+			? prisma.mitigations.findMany({ where: { id: { in: mitIds } } })
+			: [],
+	]);
+	const threatMap = new Map(threatRows.map((t) => [t.id, t]));
+	const mitMap = new Map(mitRows.map((m) => [m.id, m]));
+
+	const elementLabelMap = new Map<string, string>();
+	const data = (diagram?.diagram_data ?? {}) as DiagramData;
+	for (const n of data.nodes ?? [])
+		if (n.id) elementLabelMap.set(n.id, n.data?.label || n.id);
+	for (const e of data.edges ?? [])
+		if (e.id) elementLabelMap.set(e.id, e.data?.label || e.label || e.id);
+
+	const threatsByElement: Record<string, Record<string, unknown>[]> = {};
+	for (const dt of existingThreats) {
+		const t = threatMap.get(dt.threat_id);
+		const entry: Record<string, unknown> = {
+			diagram_threat_id: dt.id,
+			threat_id: dt.threat_id,
+			name: t ? t.name : `Threat #${dt.threat_id}`,
+			element: elementLabelMap.get(dt.element_id) ?? dt.element_id,
+			status: dt.status,
+		};
+		if (dt.likelihood !== null) {
+			entry.likelihood = dt.likelihood;
+			entry.impact = dt.impact;
+			entry.severity = dt.severity;
+		}
+		threatsByElement[dt.element_id] ??= [];
+		threatsByElement[dt.element_id]!.push(entry);
+	}
+
+	const mitsByElement: Record<string, Record<string, unknown>[]> = {};
+	for (const dm of existingMits) {
+		const m = mitMap.get(dm.mitigation_id);
+		mitsByElement[dm.element_id] ??= [];
+		mitsByElement[dm.element_id]!.push({
+			diagram_mitigation_id: dm.id,
+			mitigation_id: dm.mitigation_id,
+			name: m ? m.name : `Mitigation #${dm.mitigation_id}`,
+			status: dm.status,
+		});
+	}
+
+	return {
+		existing_threats: threatsByElement,
+		existing_mitigations: mitsByElement,
+		pending_proposals: {
+			threats: [...prevThreatKeys].map((k) => k.split(":")),
+			mitigations: [...prevMitKeys].map((k) => k.split(":")),
+		},
+	};
+}
+
+// ── Tools 3-4: KB threats / mitigations (no Redis cache port — see finding) ─
+
+export async function getKnowledgeBaseThreats(deps: ToolDeps) {
+	deps.emit("Loading threat knowledge base…");
+	const threats = await prisma.threats.findMany({
+		where: {
+			is_custom: false,
+			...(deps.frameworkId ? { framework_id: deps.frameworkId } : {}),
+		},
+	});
+	return threats.map((t) => ({ id: t.id, name: t.name, category: t.category }));
+}
+
+export async function getKnowledgeBaseMitigations(deps: ToolDeps) {
+	deps.emit("Loading mitigation knowledge base…");
+	const mits = await prisma.mitigations.findMany({
+		where: {
+			is_custom: false,
+			...(deps.frameworkId ? { framework_id: deps.frameworkId } : {}),
+		},
+	});
+	return mits.map((m) => ({ id: m.id, name: m.name, category: m.category }));
+}
+
+// ── Tool 5: propose_threat ────────────────────────────────────────────────
+
+const ProposeThreatParams = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	threat_id: Type.Integer(),
+	reasoning: Type.String(),
+	confidence: Type.Optional(Type.String({ default: "medium" })),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+	likelihood: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+	impact: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+});
+
+export async function proposeThreat(
+	deps: ToolDeps,
+	args: Static<typeof ProposeThreatParams>,
+): Promise<string> {
+	const { element_id, element_type, threat_id, reasoning } = args;
+	const confidence = args.confidence ?? "medium";
+	const modelProposalId = args.model_proposal_id ?? "";
+	const likelihood = args.likelihood ?? null;
+	const impact = args.impact ?? null;
+
+	const alreadyInDiagram = await prisma.diagram_threats.findFirst({
+		where: { diagram_id: deps.diagramId, element_id, threat_id },
+	});
+	if (alreadyInDiagram)
+		return `Skipped — threat #${threat_id} already exists on ${element_id}`;
+
+	const priorMsgs = await prisma.ai_messages.findMany({
+		where: { conversation_id: deps.conversationId },
+	});
+	for (const msg of priorMsgs) {
+		for (const p of (msg.proposals ?? []) as unknown as Proposal[]) {
+			if (
+				p.type === "threat" &&
+				p.element_id === element_id &&
+				p.threat_id === threat_id &&
+				(p.status === "pending" || p.status === "approved")
+			) {
+				return `Skipped — threat #${threat_id} already proposed for ${element_id}`;
+			}
+		}
+	}
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === "threat" &&
+				p.element_id === element_id &&
+				p.threat_id === threat_id,
+		)
+	) {
+		return `Skipped — threat #${threat_id} already proposed in this response`;
+	}
+
+	deps.emit(
+		`Proposing threat #${threat_id} on ${element_type} '${element_id}'…`,
+	);
+	const riskScore = likelihood && impact ? likelihood * impact : null;
+	const severity = riskScore !== null ? severityForRiskScore(riskScore) : null;
+
+	const proposalId = shortId("prop_t");
+	const threat = await prisma.threats.findUnique({ where: { id: threat_id } });
+	deps.proposals.push({
+		id: proposalId,
+		type: "threat",
+		element_id,
+		element_type,
+		element_label: await getElementLabel(deps, element_id),
+		threat_id,
+		name: threat ? threat.name : `Threat #${threat_id}`,
+		description: threat?.description ?? "",
+		category: threat?.category ?? null,
+		model_id: deps.modelId,
+		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
+		reasoning,
+		confidence: ["low", "medium", "high"].includes(confidence)
+			? confidence
+			: "medium",
+		likelihood,
+		impact,
+		risk_score: riskScore,
+		severity,
+		status: "pending",
+	});
+	return `Threat proposal '${threat ? threat.name : threat_id}' registered as ${proposalId}`;
+}
+
+// ── Tool 6: propose_mitigation ────────────────────────────────────────────
+
+const ProposeMitigationParams = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	mitigation_id: Type.Integer(),
+	reasoning: Type.String(),
+	confidence: Type.Optional(Type.String({ default: "medium" })),
+	for_threat_proposal_id: Type.Optional(Type.String({ default: "" })),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+});
+
+export async function proposeMitigation(
+	deps: ToolDeps,
+	args: Static<typeof ProposeMitigationParams>,
+): Promise<string> {
+	const { element_id, element_type, mitigation_id, reasoning } = args;
+	const confidence = args.confidence ?? "medium";
+	const forThreatProposalId = args.for_threat_proposal_id ?? "";
+	const modelProposalId = args.model_proposal_id ?? "";
+
+	const alreadyInDiagram = await prisma.diagram_mitigations.findFirst({
+		where: { diagram_id: deps.diagramId, element_id, mitigation_id },
+	});
+	if (alreadyInDiagram)
+		return `Skipped — mitigation #${mitigation_id} already exists on ${element_id}`;
+
+	const priorMsgs = await prisma.ai_messages.findMany({
+		where: { conversation_id: deps.conversationId },
+	});
+	for (const msg of priorMsgs) {
+		for (const p of (msg.proposals ?? []) as unknown as Proposal[]) {
+			if (
+				p.type === "mitigation" &&
+				p.element_id === element_id &&
+				p.mitigation_id === mitigation_id &&
+				(p.status === "pending" || p.status === "approved")
+			) {
+				return `Skipped — mitigation #${mitigation_id} already proposed for ${element_id}`;
+			}
+		}
+	}
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === "mitigation" &&
+				p.element_id === element_id &&
+				p.mitigation_id === mitigation_id,
+		)
+	) {
+		return `Skipped — mitigation #${mitigation_id} already proposed in this response`;
+	}
+
+	deps.emit(`Proposing mitigation #${mitigation_id} on '${element_id}'…`);
+	const proposalId = shortId("prop_m");
+	const mit = await prisma.mitigations.findUnique({
+		where: { id: mitigation_id },
+	});
+
+	let linkedThreatKbId: number | undefined;
+	if (forThreatProposalId) {
+		const linked = deps.proposals.find(
+			(p) => p.id === forThreatProposalId && p.type === "threat",
+		);
+		linkedThreatKbId = linked?.threat_id;
+	}
+
+	deps.proposals.push({
+		id: proposalId,
+		type: "mitigation",
+		element_id,
+		element_type,
+		element_label: await getElementLabel(deps, element_id),
+		mitigation_id,
+		name: mit ? mit.name : `Mitigation #${mitigation_id}`,
+		description: mit?.description ?? "",
+		category: mit?.category ?? null,
+		model_id: deps.modelId,
+		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
+		reasoning,
+		confidence: ["low", "medium", "high"].includes(confidence)
+			? confidence
+			: "medium",
+		for_threat_proposal_id: forThreatProposalId || null,
+		linked_threat_kb_id: linkedThreatKbId ?? null,
+		status: "pending",
+	});
+	return `Mitigation proposal '${mit ? mit.name : mitigation_id}' registered as ${proposalId}`;
+}
+
+// ── Tool 7: get_available_frameworks ─────────────────────────────────────
+
+export async function getAvailableFrameworks() {
+	const frameworks = await prisma.frameworks.findMany();
+	return frameworks.map((f) => ({
+		id: f.id,
+		name: f.name,
+		description: f.description,
+	}));
+}
+
+// ── Tool 8: propose_create_model ─────────────────────────────────────────
+
+const ProposeCreateModelParams = Type.Object({
+	framework_name: Type.String(),
+	model_name: Type.String(),
+	reasoning: Type.String(),
+});
+
+export async function proposeCreateModel(
+	deps: ToolDeps,
+	args: Static<typeof ProposeCreateModelParams>,
+): Promise<string> {
+	const { framework_name, model_name, reasoning } = args;
+	deps.emit(`Creating threat model '${model_name}'…`);
+
+	const allFrameworks = await prisma.frameworks.findMany();
+	let framework = allFrameworks.find(
+		(f) => f.name.toLowerCase() === framework_name.toLowerCase(),
+	);
+	if (!framework) {
+		framework = allFrameworks.find(
+			(f) =>
+				framework_name.toLowerCase().includes(f.name.toLowerCase()) ||
+				f.name.toLowerCase().includes(framework_name.toLowerCase()),
+		);
+	}
+	if (!framework) {
+		return `Framework '${framework_name}' not found. Available: ${allFrameworks.map((f) => f.name).join(", ")}. Use the exact name.`;
+	}
+	const frameworkId = framework.id;
+
+	const existing = await prisma.models.findFirst({
+		where: { diagram_id: deps.diagramId, framework_id: frameworkId },
+	});
+	if (existing) {
+		deps.modelId = existing.id;
+		return `A model for framework '${framework.name}' already exists (id=${existing.id}). Using it for analysis.`;
+	}
+
+	if (
+		deps.proposals.some(
+			(p) => p.type === "create_model" && p.framework_id === frameworkId,
+		)
+	) {
+		return `Model creation for '${framework.name}' is already proposed.`;
+	}
+
+	const proposalId = shortId("prop_mdl");
+	deps.proposals.push({
+		id: proposalId,
+		type: "create_model",
+		element_id: "__model__",
+		element_type: "model",
+		element_label: model_name,
+		framework_id: frameworkId,
+		framework_name: framework.name,
+		name: model_name,
+		description: `Create a ${framework.name} threat model for this diagram.`,
+		reasoning,
+		status: "pending",
+	});
+	deps.modelId = null;
+	deps.frameworkId = frameworkId;
+	deps.pendingModelProposalId = proposalId;
+	return (
+		`[model_proposal_id=${proposalId}] Model creation proposal '${model_name}' (${framework.name}) queued for approval. ` +
+		`You MUST pass model_proposal_id="${proposalId}" to every propose_threat and propose_mitigation call that belongs to this ${framework.name} analysis.`
+	);
+}
+
+// ── Tool 9: propose_custom_threat ────────────────────────────────────────
+
+const ProposeCustomThreatParams = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	name: Type.String(),
+	description: Type.String(),
+	category: Type.String(),
+	reasoning: Type.String(),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+	likelihood: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+	impact: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+});
+
+export async function proposeCustomThreat(
+	deps: ToolDeps,
+	args: Static<typeof ProposeCustomThreatParams>,
+): Promise<string> {
+	const { element_id, element_type, name, description, category, reasoning } =
+		args;
+	const modelProposalId = args.model_proposal_id ?? "";
+	const likelihood = args.likelihood ?? null;
+	const impact = args.impact ?? null;
+
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === "suggest_kb_threat" &&
+				p.element_id === element_id &&
+				(p.name ?? "").toLowerCase() === name.toLowerCase(),
+		)
+	) {
+		return `Skipped — custom threat '${name}' already proposed for ${element_id}`;
+	}
+
+	deps.emit(`Proposing new threat: ${name}…`);
+	const riskScore = likelihood && impact ? likelihood * impact : null;
+	// NOTE: ported byte-for-byte from a real bug in the Python source
+	// (`backend/app/ai/agent.py::propose_custom_threat`) — the `else` branch
+	// hard-codes `severity = "critical"` whenever likelihood/impact are absent,
+	// instead of leaving it `None` like every other proposal type does. Not
+	// "fixed" here per the parity rule; logged in docs/bun-migration-findings.md.
+	const severity =
+		riskScore !== null ? severityForRiskScore(riskScore) : "critical";
+
+	const proposalId = shortId("prop_ct");
+	deps.proposals.push({
+		id: proposalId,
+		type: "suggest_kb_threat",
+		element_id,
+		element_type,
+		element_label: await getElementLabel(deps, element_id),
+		name,
+		description,
+		category,
+		framework_id: deps.frameworkId,
+		model_id: deps.modelId,
+		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
+		reasoning,
+		likelihood,
+		impact,
+		risk_score: riskScore,
+		severity,
+		status: "pending",
+	});
+	return `Custom threat suggestion '${name}' registered as ${proposalId} (will add to KB on approval)`;
+}
+
+// ── Tool 10: propose_custom_mitigation ───────────────────────────────────
+
+const ProposeCustomMitigationParams = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	name: Type.String(),
+	description: Type.String(),
+	category: Type.String(),
+	reasoning: Type.String(),
+	for_threat_proposal_id: Type.Optional(Type.String({ default: "" })),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+});
+
+export async function proposeCustomMitigation(
+	deps: ToolDeps,
+	args: Static<typeof ProposeCustomMitigationParams>,
+): Promise<string> {
+	const { element_id, element_type, name, description, category, reasoning } =
+		args;
+	const forThreatProposalId = args.for_threat_proposal_id ?? "";
+	const modelProposalId = args.model_proposal_id ?? "";
+
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === "suggest_kb_mitigation" &&
+				p.element_id === element_id &&
+				(p.name ?? "").toLowerCase() === name.toLowerCase(),
+		)
+	) {
+		return `Skipped — custom mitigation '${name}' already proposed for ${element_id}`;
+	}
+
+	deps.emit(`Proposing new mitigation: ${name}…`);
+	let linkedThreatKbId: number | undefined;
+	if (forThreatProposalId) {
+		const linked = deps.proposals.find((p) => p.id === forThreatProposalId);
+		linkedThreatKbId = linked?.threat_id;
+	}
+
+	const proposalId = shortId("prop_cm");
+	deps.proposals.push({
+		id: proposalId,
+		type: "suggest_kb_mitigation",
+		element_id,
+		element_type,
+		element_label: await getElementLabel(deps, element_id),
+		name,
+		description,
+		category,
+		framework_id: deps.frameworkId,
+		model_id: deps.modelId,
+		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
+		reasoning,
+		for_threat_proposal_id: forThreatProposalId || null,
+		linked_threat_kb_id: linkedThreatKbId ?? null,
+		status: "pending",
+	});
+	return `Custom mitigation suggestion '${name}' registered as ${proposalId} (will add to KB on approval)`;
+}
+
+// ── Tool 11: propose_risk_update ──────────────────────────────────────────
+
+const ProposeRiskUpdateParams = Type.Object({
+	diagram_threat_id: Type.Integer(),
+	threat_name: Type.String(),
+	likelihood: Type.Integer(),
+	impact: Type.Integer(),
+	reasoning: Type.String(),
+});
+
+export async function proposeRiskUpdate(
+	deps: ToolDeps,
+	args: Static<typeof ProposeRiskUpdateParams>,
+): Promise<string> {
+	const { diagram_threat_id, threat_name, reasoning } = args;
+	const dt = await prisma.diagram_threats.findFirst({
+		where: { id: diagram_threat_id, diagram_id: deps.diagramId },
+	});
+	if (!dt)
+		return `Error: DiagramThreat #${diagram_threat_id} not found on this diagram`;
+
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === "update_risk" && p.diagram_threat_id === diagram_threat_id,
+		)
+	) {
+		return `Skipped — risk update for threat #${diagram_threat_id} already proposed`;
+	}
+
+	deps.emit(`Scoring risk for '${threat_name}'…`);
+	const likelihood = Math.max(1, Math.min(5, args.likelihood));
+	const impact = Math.max(1, Math.min(5, args.impact));
+	const [riskScore, severity] = calculateRisk(likelihood, impact);
+
+	const resolvedLabel = await getElementLabel(deps, dt.element_id);
+	const proposalId = shortId("prop_ru");
+	deps.proposals.push({
+		id: proposalId,
+		type: "update_risk",
+		element_id: dt.element_id,
+		element_type: dt.element_type || "process",
+		element_label: resolvedLabel,
+		diagram_threat_id,
+		name: threat_name,
+		description: `Set risk: Likelihood ${likelihood}/5 × Impact ${impact}/5 = ${riskScore} (${severity})`,
+		likelihood,
+		impact,
+		risk_score: riskScore,
+		severity,
+		reasoning,
+		status: "pending",
+	});
+	return `Risk update proposal for '${threat_name}' registered as ${proposalId} (L=${likelihood}, I=${impact}, score=${riskScore}, ${severity})`;
+}
+
+// ── Tool 12: propose_removal ──────────────────────────────────────────────
+
+const ProposeRemovalParams = Type.Object({
+	item_type: Type.String(),
+	diagram_item_id: Type.Integer(),
+	element_id: Type.String(),
+	name: Type.String(),
+	reasoning: Type.String(),
+});
+
+export async function proposeRemoval(
+	deps: ToolDeps,
+	args: Static<typeof ProposeRemovalParams>,
+): Promise<string> {
+	const { item_type, diagram_item_id, element_id, name, reasoning } = args;
+	if (item_type !== "threat" && item_type !== "mitigation") {
+		return "Error: item_type must be 'threat' or 'mitigation'";
+	}
+	if (
+		deps.proposals.some(
+			(p) =>
+				p.type === `remove_${item_type}` &&
+				p.diagram_item_id === diagram_item_id,
+		)
+	) {
+		return `Skipped — removal of ${item_type} #${diagram_item_id} already proposed`;
+	}
+
+	deps.emit(`Proposing removal of ${item_type} '${name}'…`);
+	const proposalId = shortId("prop_rem");
+	deps.proposals.push({
+		id: proposalId,
+		type: `remove_${item_type}`,
+		element_id,
+		element_label: await getElementLabel(deps, element_id),
+		element_type: "unknown",
+		diagram_item_id,
+		name,
+		description: `Remove existing ${item_type} from this element.`,
+		reasoning,
+		status: "pending",
+	});
+	return `Removal proposal for ${item_type} '${name}' registered as ${proposalId}`;
+}
+
+// ── Tools 13-14: batch proposals ─────────────────────────────────────────
+
+const ThreatBatchItem = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	threat_id: Type.Integer(),
+	reasoning: Type.String(),
+	confidence: Type.Optional(Type.String({ default: "medium" })),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+});
+const ProposeThreatsBatchParams = Type.Object({
+	items: Type.Array(ThreatBatchItem),
+});
+
+export async function proposeThreatsBatch(
+	deps: ToolDeps,
+	args: Static<typeof ProposeThreatsBatchParams>,
+): Promise<string> {
+	const items = args.items;
+	if (!items.length) return "No threat items provided — nothing to propose.";
+
+	const threatIds = [...new Set(items.map((i) => i.threat_id))];
+	const threatRows = threatIds.length
+		? await prisma.threats.findMany({ where: { id: { in: threatIds } } })
+		: [];
+	const threatMap = new Map(threatRows.map((t) => [t.id, t]));
+
+	const existingPairs = new Set<string>();
+	for (const dt of await prisma.diagram_threats.findMany({
+		where: { diagram_id: deps.diagramId },
+	})) {
+		existingPairs.add(`${dt.element_id}:${dt.threat_id}`);
+	}
+	for (const msg of await prisma.ai_messages.findMany({
+		where: { conversation_id: deps.conversationId },
+	})) {
+		for (const p of (msg.proposals ?? []) as unknown as Proposal[]) {
+			if (
+				p.type === "threat" &&
+				(p.status === "pending" || p.status === "approved")
+			)
+				existingPairs.add(`${p.element_id}:${p.threat_id}`);
+		}
+	}
+
+	const registered: string[] = [];
+	let skipped = 0;
+	for (const item of items) {
+		const key = `${item.element_id}:${item.threat_id}`;
+		if (
+			existingPairs.has(key) ||
+			deps.proposals.some(
+				(p) =>
+					p.type === "threat" &&
+					p.element_id === item.element_id &&
+					p.threat_id === item.threat_id,
+			)
+		) {
+			skipped += 1;
+			continue;
+		}
+		const threat = threatMap.get(item.threat_id);
+		const proposalId = shortId("prop_t");
+		const confidence = item.confidence ?? "medium";
+		deps.proposals.push({
+			id: proposalId,
+			type: "threat",
+			element_id: item.element_id,
+			element_type: item.element_type,
+			element_label: await getElementLabel(deps, item.element_id),
+			threat_id: item.threat_id,
+			name: threat ? threat.name : `Threat #${item.threat_id}`,
+			description: threat?.description ?? "",
+			category: threat?.category ?? null,
+			model_id: deps.modelId,
+			pending_model_proposal_id:
+				item.model_proposal_id || deps.pendingModelProposalId,
+			reasoning: item.reasoning,
+			confidence: ["low", "medium", "high"].includes(confidence)
+				? confidence
+				: "medium",
+			likelihood: null,
+			impact: null,
+			risk_score: null,
+			severity: null,
+			status: "pending",
+		});
+		registered.push(proposalId);
+		existingPairs.add(key);
+	}
+
+	deps.emit(
+		`Registered ${registered.length} threat proposals (${skipped} skipped as duplicates)…`,
+	);
+	return `Registered ${registered.length} threats, skipped ${skipped} duplicates. IDs: ${registered.join(", ")}`;
+}
+
+const MitigationBatchItem = Type.Object({
+	element_id: Type.String(),
+	element_type: Type.String(),
+	mitigation_id: Type.Integer(),
+	reasoning: Type.String(),
+	confidence: Type.Optional(Type.String({ default: "medium" })),
+	for_threat_proposal_id: Type.Optional(Type.String({ default: "" })),
+	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+});
+const ProposeMitigationsBatchParams = Type.Object({
+	items: Type.Array(MitigationBatchItem),
+});
+
+export async function proposeMitigationsBatch(
+	deps: ToolDeps,
+	args: Static<typeof ProposeMitigationsBatchParams>,
+): Promise<string> {
+	const items = args.items;
+	if (!items.length)
+		return "No mitigation items provided — nothing to propose.";
+
+	const mitIds = [...new Set(items.map((i) => i.mitigation_id))];
+	const mitRows = mitIds.length
+		? await prisma.mitigations.findMany({ where: { id: { in: mitIds } } })
+		: [];
+	const mitMap = new Map(mitRows.map((m) => [m.id, m]));
+
+	const existingPairs = new Set<string>();
+	for (const dm of await prisma.diagram_mitigations.findMany({
+		where: { diagram_id: deps.diagramId },
+	})) {
+		existingPairs.add(`${dm.element_id}:${dm.mitigation_id}`);
+	}
+	for (const msg of await prisma.ai_messages.findMany({
+		where: { conversation_id: deps.conversationId },
+	})) {
+		for (const p of (msg.proposals ?? []) as unknown as Proposal[]) {
+			if (
+				p.type === "mitigation" &&
+				(p.status === "pending" || p.status === "approved")
+			)
+				existingPairs.add(`${p.element_id}:${p.mitigation_id}`);
+		}
+	}
+
+	const registered: string[] = [];
+	let skipped = 0;
+	for (const item of items) {
+		const key = `${item.element_id}:${item.mitigation_id}`;
+		if (
+			existingPairs.has(key) ||
+			deps.proposals.some(
+				(p) =>
+					p.type === "mitigation" &&
+					p.element_id === item.element_id &&
+					p.mitigation_id === item.mitigation_id,
+			)
+		) {
+			skipped += 1;
+			continue;
+		}
+
+		let linkedThreatKbId: number | undefined;
+		if (item.for_threat_proposal_id) {
+			const linked = deps.proposals.find(
+				(p) => p.id === item.for_threat_proposal_id && p.type === "threat",
+			);
+			linkedThreatKbId = linked?.threat_id;
+		}
+
+		const mit = mitMap.get(item.mitigation_id);
+		const proposalId = shortId("prop_m");
+		const confidence = item.confidence ?? "medium";
+		deps.proposals.push({
+			id: proposalId,
+			type: "mitigation",
+			element_id: item.element_id,
+			element_type: item.element_type,
+			element_label: await getElementLabel(deps, item.element_id),
+			mitigation_id: item.mitigation_id,
+			name: mit ? mit.name : `Mitigation #${item.mitigation_id}`,
+			description: mit?.description ?? "",
+			category: mit?.category ?? null,
+			model_id: deps.modelId,
+			pending_model_proposal_id:
+				item.model_proposal_id || deps.pendingModelProposalId,
+			reasoning: item.reasoning,
+			confidence: ["low", "medium", "high"].includes(confidence)
+				? confidence
+				: "medium",
+			for_threat_proposal_id: item.for_threat_proposal_id || null,
+			linked_threat_kb_id: linkedThreatKbId ?? null,
+			status: "pending",
+		});
+		registered.push(proposalId);
+		existingPairs.add(key);
+	}
+
+	deps.emit(
+		`Registered ${registered.length} mitigation proposals (${skipped} skipped as duplicates)…`,
+	);
+	return `Registered ${registered.length} mitigations, skipped ${skipped} duplicates. IDs: ${registered.join(", ")}`;
+}
+
+// ── Tool 15: get_models_for_diagram ──────────────────────────────────────
+
+export async function getModelsForDiagram(deps: ToolDeps) {
+	deps.emit("Checking available threat models for this diagram…");
+	const models = await prisma.models.findMany({
+		where: { diagram_id: deps.diagramId },
+	});
+	const frameworkIds = [...new Set(models.map((m) => m.framework_id))];
+	const frameworks = frameworkIds.length
+		? await prisma.frameworks.findMany({ where: { id: { in: frameworkIds } } })
+		: [];
+	const fwMap = new Map(frameworks.map((f) => [f.id, f]));
+	return models.map((m) => ({
+		model_id: m.id,
+		model_name: m.name,
+		framework_id: m.framework_id,
+		framework_name: fwMap.get(m.framework_id)?.name ?? "Unknown",
+		is_active: m.id === deps.modelId,
+	}));
+}
+
+// ── Tool 16: switch_model_context ────────────────────────────────────────
+
+const SwitchModelContextParams = Type.Object({ model_id: Type.Integer() });
+
+export async function switchModelContext(
+	deps: ToolDeps,
+	args: Static<typeof SwitchModelContextParams>,
+) {
+	const model = await prisma.models.findFirst({
+		where: { id: args.model_id, diagram_id: deps.diagramId },
+	});
+	if (!model)
+		return { error: `Model ${args.model_id} not found for this diagram` };
+
+	deps.modelId = args.model_id;
+	deps.frameworkId = model.framework_id;
+	deps.pendingModelProposalId = null;
+
+	const fw = await prisma.frameworks.findUnique({
+		where: { id: model.framework_id },
+	});
+	deps.emit(
+		`Switched to model '${model.name}' (${fw?.name ?? "Unknown framework"})…`,
+	);
+	return {
+		switched_to_model_id: args.model_id,
+		framework_id: model.framework_id,
+		framework_name: fw?.name ?? "Unknown",
+		model_name: model.name,
+	};
+}
+
+// ── Tool registry ─────────────────────────────────────────────────────────
+
+export interface ToolSpec {
+	name: string;
+	description: string;
+	parameters: ReturnType<typeof Type.Object>;
+	execute: (deps: ToolDeps, args: Record<string, unknown>) => Promise<unknown>;
+}
+
+const NO_PARAMS = Type.Object({});
+
+export const TOOLS: ToolSpec[] = [
+	{
+		name: "get_diagram_context",
+		description: "Get all elements and data flows in the current diagram.",
+		parameters: NO_PARAMS,
+		execute: (deps) => getDiagramContext(deps),
+	},
+	{
+		name: "get_existing_diagram_analysis",
+		description:
+			"Return all threats and mitigations ALREADY attached to this diagram's elements. Call this FIRST so you do not re-propose anything that already exists.",
+		parameters: NO_PARAMS,
+		execute: (deps) => getExistingDiagramAnalysis(deps),
+	},
+	{
+		name: "get_knowledge_base_threats",
+		description:
+			"Load all threats from the knowledge base for the active framework. Call this once before proposing any threats.",
+		parameters: NO_PARAMS,
+		execute: (deps) => getKnowledgeBaseThreats(deps),
+	},
+	{
+		name: "get_knowledge_base_mitigations",
+		description:
+			"Load all mitigations from the knowledge base for the active framework. Call this once before proposing any mitigations.",
+		parameters: NO_PARAMS,
+		execute: (deps) => getKnowledgeBaseMitigations(deps),
+	},
+	{
+		name: "propose_threat",
+		description:
+			'Register a threat proposal for the user to review and approve. Set confidence to "high", "medium", or "low" based on how certain you are this threat applies. Set model_proposal_id to the [model_proposal_id=...] value returned by propose_create_model when this threat belongs to a model that is pending creation (multi-framework analysis). Do NOT set likelihood/impact during regular threat analysis — only set them when the user explicitly requests risk scoring.',
+		parameters: ProposeThreatParams,
+		execute: (deps, args) =>
+			proposeThreat(deps, args as Static<typeof ProposeThreatParams>),
+	},
+	{
+		name: "propose_mitigation",
+		description:
+			'Register a mitigation proposal. Set confidence to "high", "medium", or "low". Set for_threat_proposal_id to the ID of the threat proposal this mitigation addresses. Set model_proposal_id to the [model_proposal_id=...] value from propose_create_model when this mitigation belongs to a model that is pending creation (multi-framework analysis).',
+		parameters: ProposeMitigationParams,
+		execute: (deps, args) =>
+			proposeMitigation(deps, args as Static<typeof ProposeMitigationParams>),
+	},
+	{
+		name: "get_available_frameworks",
+		description:
+			"List all available threat modeling frameworks (e.g. STRIDE, OWASP, LINDDUN). Call this when model_id is None to choose a framework before proposing model creation.",
+		parameters: NO_PARAMS,
+		execute: () => getAvailableFrameworks(),
+	},
+	{
+		name: "propose_create_model",
+		description:
+			'Propose creating a threat model container for this diagram. IMPORTANT: Pass framework_name as the EXACT name string returned by get_available_frameworks (e.g. "OWASP Top 10", "STRIDE", "PASTA"). Do NOT pass a numeric ID. Only call this when no model exists for the requested framework.',
+		parameters: ProposeCreateModelParams,
+		execute: (deps, args) =>
+			proposeCreateModel(deps, args as Static<typeof ProposeCreateModelParams>),
+	},
+	{
+		name: "propose_custom_threat",
+		description:
+			"Suggest a NEW threat that is not in the knowledge base. Use this ONLY when you have identified a relevant, specific threat that the KB lacks. Set model_proposal_id when this custom threat belongs to a pending model creation (multi-framework). Do NOT set likelihood/impact unless the user has explicitly requested risk scoring.",
+		parameters: ProposeCustomThreatParams,
+		execute: (deps, args) =>
+			proposeCustomThreat(
+				deps,
+				args as Static<typeof ProposeCustomThreatParams>,
+			),
+	},
+	{
+		name: "propose_custom_mitigation",
+		description:
+			"Suggest a NEW mitigation that is not in the knowledge base. Use this ONLY when you have identified a relevant mitigation the KB lacks. Set model_proposal_id when this custom mitigation belongs to a pending model creation (multi-framework).",
+		parameters: ProposeCustomMitigationParams,
+		execute: (deps, args) =>
+			proposeCustomMitigation(
+				deps,
+				args as Static<typeof ProposeCustomMitigationParams>,
+			),
+	},
+	{
+		name: "propose_risk_update",
+		description:
+			"Update the risk score of an EXISTING threat already on the diagram. Use diagram_threat_id from get_existing_diagram_analysis. Set likelihood (1-5) and impact (1-5); severity and risk_score are computed automatically.",
+		parameters: ProposeRiskUpdateParams,
+		execute: (deps, args) =>
+			proposeRiskUpdate(deps, args as Static<typeof ProposeRiskUpdateParams>),
+	},
+	{
+		name: "propose_removal",
+		description:
+			"Propose removing an EXISTING threat or mitigation from the diagram. item_type must be 'threat' or 'mitigation'. diagram_item_id is the 'diagram_threat_id' or 'diagram_mitigation_id' from get_existing_diagram_analysis.",
+		parameters: ProposeRemovalParams,
+		execute: (deps, args) =>
+			proposeRemoval(deps, args as Static<typeof ProposeRemovalParams>),
+	},
+	{
+		name: "propose_threats_batch",
+		description:
+			"Propose multiple threats in ONE call — mandatory for efficiency. Use this instead of calling propose_threat in a loop. Pass ALL threat proposals for the entire diagram at once.",
+		parameters: ProposeThreatsBatchParams,
+		execute: (deps, args) =>
+			proposeThreatsBatch(
+				deps,
+				args as Static<typeof ProposeThreatsBatchParams>,
+			),
+	},
+	{
+		name: "propose_mitigations_batch",
+		description:
+			"Propose multiple mitigations in ONE call — mandatory for efficiency. Use this instead of calling propose_mitigation in a loop. Pass ALL mitigation proposals for the entire diagram at once.",
+		parameters: ProposeMitigationsBatchParams,
+		execute: (deps, args) =>
+			proposeMitigationsBatch(
+				deps,
+				args as Static<typeof ProposeMitigationsBatchParams>,
+			),
+	},
+	{
+		name: "get_models_for_diagram",
+		description:
+			"Get all threat models for this diagram with their framework names. Call this BEFORE any analysis to verify you are saving to the correct model.",
+		parameters: NO_PARAMS,
+		execute: (deps) => getModelsForDiagram(deps),
+	},
+	{
+		name: "switch_model_context",
+		description:
+			"Switch the active model context so subsequent proposals target a different model. Call this when the requested framework does not match the currently active model.",
+		parameters: SwitchModelContextParams,
+		execute: (deps, args) =>
+			switchModelContext(deps, args as Static<typeof SwitchModelContextParams>),
+	},
+];

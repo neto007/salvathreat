@@ -1,0 +1,356 @@
+/**
+ * Port of `backend/app/routers/ai_conversations.py`.
+ *
+ * `_assert_owner` uses `current_user.role`, not `effective_role` — same
+ * documented quirk family as finding #2 (products.py) and its siblings.
+ * Ported as-is.
+ */
+import { Hono } from "hono";
+import { getCurrentUser, requireAuth } from "../auth/dependencies";
+import {
+	canEditProduct,
+	PermissionDenied,
+	requireStandardOrAdmin,
+} from "../auth/permissions";
+import type { AuthUser } from "../auth/types";
+import { prisma } from "../database";
+import { HttpError } from "../errors";
+import type { AppEnv } from "../hono-env";
+import {
+	AnalyzeDiagramRequestSchema,
+	ClassifyElementsRequestSchema,
+	ConversationCreateSchema,
+	ProposalActionRequestSchema,
+	serializeConversation,
+	serializeConversationWithMessages,
+	serializeMessage,
+} from "../schemas/ai-conversation";
+import {
+	approveAllProposals,
+	approveProposal,
+	classifyDiagramElements,
+	dismissProposal,
+	getActiveConfig,
+	ProposalError,
+	streamChat,
+} from "../services/ai-service";
+import { parseJsonBody } from "../validate";
+
+export const aiConversationsRouter = new Hono<AppEnv>();
+aiConversationsRouter.use("*", requireAuth);
+
+// Canonical instruction for a one-click, whole-diagram STRIDE analysis.
+const DIAGRAM_ANALYSIS_PROMPT =
+	"Perform a comprehensive threat model of this entire diagram. " +
+	"For every element (process, data store, external entity, data flow, and trust " +
+	"boundary), systematically work through the STRIDE categories (Spoofing, " +
+	"Tampering, Repudiation, Information disclosure, Denial of service, Elevation " +
+	"of privilege) and identify the threats that genuinely apply. For each threat " +
+	"you find, call propose_threat, and where a control is warranted call " +
+	"propose_mitigation linked to that threat. Prefer knowledge-base entries when " +
+	"they fit. Do not invent elements that are not in the diagram. Finish with a " +
+	"short summary of the most important risks.";
+
+function assertOwner(conversation: { user_id: number }, user: AuthUser): void {
+	// NOTE: `role`, not `effectiveRole` — see file-level comment.
+	if (conversation.user_id !== user.id && user.role !== "admin") {
+		throw new HttpError(403, "Not authorized to access this conversation");
+	}
+}
+
+// ── Conversations ──────────────────────────────────────────────────────────
+
+aiConversationsRouter.get("/", async (c) => {
+	const user = getCurrentUser(c);
+	const diagramId = c.req.query("diagram_id");
+	const conversations = await prisma.ai_conversations.findMany({
+		where: {
+			user_id: user.id,
+			...(diagramId ? { diagram_id: Number(diagramId) } : {}),
+		},
+		orderBy: { updated_at: "desc" },
+	});
+	return c.json(conversations.map((conv) => serializeConversation(conv)));
+});
+
+aiConversationsRouter.post("/", async (c) => {
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+	const body = await parseJsonBody(c, ConversationCreateSchema);
+
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: body.diagram_id },
+	});
+	if (!diagram) {
+		throw new HttpError(404, "Diagram not found");
+	}
+
+	const conv = await prisma.ai_conversations.create({
+		data: { diagram_id: body.diagram_id, user_id: user.id, title: body.title },
+	});
+	return c.json(serializeConversation(conv), 201);
+});
+
+aiConversationsRouter.post("/analyze-diagram", async (c) => {
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+	const body = await parseJsonBody(c, AnalyzeDiagramRequestSchema);
+
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: body.diagram_id },
+		include: { products: { include: { product_collaborators: true } } },
+	});
+	if (!diagram) {
+		throw new HttpError(404, "Diagram not found");
+	}
+	if (!canEditProduct(user, diagram.products)) {
+		throw new PermissionDenied("Not authorized to analyze this diagram");
+	}
+
+	if ((await getActiveConfig()) === null) {
+		throw new HttpError(
+			400,
+			"AI is not configured. Ask an admin to set up the AI provider in Settings.",
+		);
+	}
+
+	const conv = await prisma.ai_conversations.create({
+		data: {
+			diagram_id: body.diagram_id,
+			user_id: user.id,
+			title: "AI Threat Analysis",
+		},
+	});
+	return c.json(
+		{
+			conversation_id: conv.id,
+			diagram_id: body.diagram_id,
+			prompt: DIAGRAM_ANALYSIS_PROMPT,
+		},
+		201,
+	);
+});
+
+aiConversationsRouter.get("/:conversationId", async (c) => {
+	const conversationId = Number(c.req.param("conversationId"));
+	const user = getCurrentUser(c);
+	const conv = await prisma.ai_conversations.findUnique({
+		where: { id: conversationId },
+	});
+	if (!conv) {
+		throw new HttpError(404, "Conversation not found");
+	}
+	assertOwner(conv, user);
+	const messages = await prisma.ai_messages.findMany({
+		where: { conversation_id: conversationId },
+		orderBy: { id: "asc" },
+	});
+	return c.json(serializeConversationWithMessages(conv, messages));
+});
+
+aiConversationsRouter.delete("/:conversationId", async (c) => {
+	const conversationId = Number(c.req.param("conversationId"));
+	const user = getCurrentUser(c);
+	const conv = await prisma.ai_conversations.findUnique({
+		where: { id: conversationId },
+	});
+	if (!conv) {
+		throw new HttpError(404, "Conversation not found");
+	}
+	assertOwner(conv, user);
+	await prisma.ai_conversations.delete({ where: { id: conversationId } });
+	return c.body(null, 204);
+});
+
+// ── Messages / Chat ────────────────────────────────────────────────────────
+
+aiConversationsRouter.get("/:conversationId/messages", async (c) => {
+	const conversationId = Number(c.req.param("conversationId"));
+	const user = getCurrentUser(c);
+	const conv = await prisma.ai_conversations.findUnique({
+		where: { id: conversationId },
+	});
+	if (!conv) {
+		throw new HttpError(404, "Conversation not found");
+	}
+	assertOwner(conv, user);
+	const messages = await prisma.ai_messages.findMany({
+		where: { conversation_id: conversationId },
+		orderBy: { id: "asc" },
+	});
+	return c.json(messages.map((m) => serializeMessage(m)));
+});
+
+aiConversationsRouter.post("/:conversationId/messages", async (c) => {
+	const conversationId = Number(c.req.param("conversationId"));
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+	const conv = await prisma.ai_conversations.findUnique({
+		where: { id: conversationId },
+	});
+	if (!conv) {
+		throw new HttpError(404, "Conversation not found");
+	}
+	assertOwner(conv, user);
+
+	const body = (await c.req.json().catch(() => ({}))) as { content?: string };
+	const userMessage = (body.content ?? "").trim();
+	if (!userMessage) {
+		throw new HttpError(400, "Message content is required");
+	}
+
+	const activeModelIdParam = c.req.query("active_model_id");
+	const frameworkIdParam = c.req.query("framework_id");
+	const activeModelId = activeModelIdParam ? Number(activeModelIdParam) : null;
+	const frameworkId = frameworkIdParam ? Number(frameworkIdParam) : null;
+
+	const generator = streamChat(conv, userMessage, activeModelId, frameworkId);
+	const encoder = new TextEncoder();
+	const stream = new ReadableStream<Uint8Array>({
+		async pull(controller) {
+			try {
+				const { value, done } = await generator.next();
+				if (done) {
+					controller.close();
+					return;
+				}
+				controller.enqueue(encoder.encode(value));
+			} catch (err) {
+				c.get("logger")?.error({ err }, "send_message: stream failed");
+				controller.enqueue(
+					encoder.encode(
+						`data: ${JSON.stringify({ error: "Request failed. Please try again later." })}\n\n`,
+					),
+				);
+				controller.close();
+			}
+		},
+	});
+
+	return new Response(stream, {
+		headers: {
+			"Content-Type": "text/event-stream",
+			"Cache-Control": "no-cache",
+			"X-Accel-Buffering": "no",
+		},
+	});
+});
+
+// ── Proposal Actions ───────────────────────────────────────────────────────
+
+aiConversationsRouter.post(
+	"/:conversationId/messages/:messageId/approve-proposal",
+	async (c) => {
+		const conversationId = Number(c.req.param("conversationId"));
+		const messageId = Number(c.req.param("messageId"));
+		const user = getCurrentUser(c);
+		requireStandardOrAdmin(user);
+
+		const conv = await prisma.ai_conversations.findUnique({
+			where: { id: conversationId },
+		});
+		if (!conv) {
+			throw new HttpError(404, "Conversation not found");
+		}
+		assertOwner(conv, user);
+
+		const message = await prisma.ai_messages.findUnique({
+			where: { id: messageId },
+		});
+		if (!message) {
+			throw new HttpError(404, "Message not found");
+		}
+
+		const body = await parseJsonBody(c, ProposalActionRequestSchema);
+		try {
+			const result = await approveProposal(
+				message,
+				body.proposal_id,
+				conv.diagram_id,
+				user.id,
+			);
+			return c.json(result);
+		} catch (err) {
+			if (err instanceof ProposalError) throw new HttpError(400, err.message);
+			throw err;
+		}
+	},
+);
+
+aiConversationsRouter.post(
+	"/:conversationId/messages/:messageId/dismiss-proposal",
+	async (c) => {
+		const conversationId = Number(c.req.param("conversationId"));
+		const messageId = Number(c.req.param("messageId"));
+		const user = getCurrentUser(c);
+
+		const conv = await prisma.ai_conversations.findUnique({
+			where: { id: conversationId },
+		});
+		if (!conv) {
+			throw new HttpError(404, "Conversation not found");
+		}
+		assertOwner(conv, user);
+
+		const message = await prisma.ai_messages.findUnique({
+			where: { id: messageId },
+		});
+		if (!message) {
+			throw new HttpError(404, "Message not found");
+		}
+
+		const body = await parseJsonBody(c, ProposalActionRequestSchema);
+		try {
+			await dismissProposal(message, body.proposal_id);
+			return c.json({ status: "dismissed" });
+		} catch (err) {
+			if (err instanceof ProposalError) throw new HttpError(400, err.message);
+			throw err;
+		}
+	},
+);
+
+aiConversationsRouter.post("/:conversationId/approve-all", async (c) => {
+	const conversationId = Number(c.req.param("conversationId"));
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+
+	const conv = await prisma.ai_conversations.findUnique({
+		where: { id: conversationId },
+	});
+	if (!conv) {
+		throw new HttpError(404, "Conversation not found");
+	}
+	assertOwner(conv, user);
+
+	const result = await approveAllProposals(
+		conversationId,
+		conv.diagram_id,
+		user.id,
+	);
+	return c.json(result);
+});
+
+// ── AI-assisted DrawIO element classification ──────────────────────────────
+
+aiConversationsRouter.post("/classify-elements", async (c) => {
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+	const body = await parseJsonBody(c, ClassifyElementsRequestSchema);
+
+	if (body.elements.length === 0) {
+		return c.json([]);
+	}
+
+	try {
+		const results = await classifyDiagramElements(body.elements);
+		return c.json(results);
+	} catch (err) {
+		if (err instanceof ProposalError) throw new HttpError(400, err.message);
+		c.get("logger")?.error({ err }, "classify_elements endpoint error");
+		throw new HttpError(
+			500,
+			"AI classification failed. Please try again later.",
+		);
+	}
+});

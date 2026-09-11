@@ -730,3 +730,42 @@ estiver — não finge que um mock prova algo sobre a integração real.
 O caminho `openai`/`anthropic` (catálogo embutido do SDK) não foi verificado contra uma
 credencial real desses provedores nesta sessão (nenhuma disponível neste ambiente) —
 lacuna documentada no comentário do próprio `pi-runtime.ts`, não escondida.
+
+### 37. `ai/agent.py::propose_custom_threat`: sem likelihood/impact, `severity` cai para `"critical"` em vez de `None` — PORTADO COMO ESTÁ
+
+Todo outro tipo de proposta que calcula `risk_score`/`severity` a partir de likelihood e
+impact devolve `severity = None` quando um dos dois está ausente (mesmo padrão em
+`propose_threat`, `propose_threats_batch`, `risk_service.calculate_risk`). Só
+`propose_custom_threat` tem um `if/else` em que o `else` (likelihood ou impact ausente)
+atribui `severity = "critical"` — provavelmente um bug de copiar-e-colar do bloco de
+`propose_threat`, onde o `else` correto seria deixar `None`. Efeito prático: toda sugestão
+de ameaça custom sem pontuação de risco explícita chega marcada como "critical" na tela de
+revisão, mesmo que o modelo não tenha dito nada sobre severidade.
+
+Portado byte a byte em `backend-bun/src/ai/tools.ts::proposeCustomThreat` (comentário no
+código aponta o bug), sem corrigir — regra 6 do plano.
+
+### 38. Integração real do agente com ferramentas via SDK Pi, ponta a ponta, contra o LM Studio local
+
+Ao contrário da Fase 8 original do plano (que previa `AgentSession` do SDK Pi, pensado
+para sessão de agente de codificação persistida em disco), o porte usa as primitivas de
+mais baixo nível do `@earendil-works/pi-ai` (`ModelRuntime.complete()`, `Context`,
+`Tool`, `ToolResultMessage`) para implementar o loop de chamada de ferramentas à mão, em
+`backend-bun/src/ai/agent.ts`. Motivo: `AgentSession` é construído em torno de uma sessão
+de agente de codificação resumível em disco (skills, extensions, persistência via
+`SessionManager`) que o modelo do ThreatAtlas — uma conversa por requisição, apoiada no
+Postgres, sem estado em disco — não precisa nem quer. Confirmado também que
+`agent.run()` do pydantic-ai (Python) já é uma chamada bloqueante única por trás dos
+panos — o "streaming" que o cliente vê em `stream_chat` é o texto completo fatiado em
+deltas falsos depois do fato, não streaming real de token; o porte replica exatamente
+esse comportamento em vez de tentar (desnecessariamente) streaming real via
+`ModelRuntime.stream()`.
+
+Verificado ao vivo, ponta a ponta, contra o LM Studio real (mesmo servidor do achado #36):
+uma mensagem diretiva ("Call the get_available_frameworks tool right now, then just say
+DONE.") fez o modelo real chamar a ferramenta `get_available_frameworks`, o resultado
+real do banco (frameworks seedados) voltou para o modelo, e o modelo respondeu "DONE"
+como instruído — sequência de eventos SSE idêntica ao contrato do Python
+(`tool_call`/`delta`/`done`), mensagem persistida em `ai_messages`. Também verificado
+`classify-elements` retornando classificações reais (não heurística de fallback) para
+elementos de exemplo. Ver `backend-bun/tests/unit/ai-conversations.test.ts`.
