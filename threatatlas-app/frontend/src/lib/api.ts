@@ -43,11 +43,41 @@ export interface LDAPProviderInfo {
   display_name: string;
 }
 
+export interface MfaSetupResponse {
+  secret: string;
+  otpauth_url: string;
+}
+
+export interface MfaConfirmResponse {
+  enabled: boolean;
+  recovery_codes: string[];
+}
+
 export const authApi = {
   listOidcProviders: () => api.get<OIDCProviderInfo[]>('/auth/oidc/providers'),
   listLdapProviders: () => api.get<LDAPProviderInfo[]>('/auth/ldap/providers'),
   loginLdap: (providerName: string, username: string, password: string) =>
     api.post<{ access_token: string; token_type: string }>(`/auth/ldap/${providerName}/login`, { username, password }),
+
+  // MFA (TOTP). `validateStatus: () => true` on the calls below is deliberate:
+  // a wrong code/password here is an ordinary business outcome the calling
+  // UI shows inline (e.g. "invalid code"), not a stale-session 401 — routed
+  // through axios's normal rejection path, the global response interceptor
+  // in this file would read it as "log the user out" and hard-redirect to
+  // /login, wiping whatever the user was doing (entering a login MFA code,
+  // or their own admin session while just fat-fingering a password to
+  // disable MFA).
+  mfaSetup: () => api.post<MfaSetupResponse>('/auth/mfa/setup', {}),
+  mfaConfirm: (code: string) =>
+    api.post<MfaConfirmResponse>('/auth/mfa/confirm', { code }, { validateStatus: () => true }),
+  mfaDisable: (proof: { password?: string; code?: string }) =>
+    api.post('/auth/mfa/disable', proof, { validateStatus: () => true }),
+  mfaVerify: (mfaChallenge: string, code: string) =>
+    api.post<{ access_token: string; token_type: string }>(
+      '/auth/mfa/verify',
+      { mfa_challenge: mfaChallenge, code },
+      { validateStatus: () => true },
+    ),
 };
 
 // Admin-managed SSO provider configuration

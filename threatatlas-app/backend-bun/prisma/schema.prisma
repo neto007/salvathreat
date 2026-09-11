@@ -629,6 +629,18 @@ model user_groups {
   @@id([user_id, group_id])
 }
 
+// Bun-only addition (MFA/TOTP), not a port — see docs/bun-migration-findings.md.
+// Not present in the Python schema.
+model mfa_challenges {
+  challenge  String   @id @db.VarChar(64)
+  user_id    Int
+  attempts   Int      @default(0)
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+  users      users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "ix_mfa_challenges_user_id")
+}
+
 model user_integrations {
   id                   Int      @id @default(autoincrement())
   user_id              Int
@@ -644,6 +656,31 @@ model user_integrations {
   @@unique([user_id, type], map: "uq_user_integrations_user_type")
   @@index([id], map: "ix_user_integrations_id")
   @@index([user_id], map: "ix_user_integrations_user_id")
+}
+
+// Bun-only addition (MFA/TOTP), not a port — see docs/bun-migration-findings.md.
+// Not present in the Python schema.
+model user_mfa {
+  user_id        Int       @id
+  secret         String
+  enabled        Boolean   @default(false)
+  last_used_step BigInt    @default(0)
+  confirmed_at   DateTime? @db.Timestamptz(6)
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  users          users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+// Bun-only addition (MFA/TOTP), not a port — see docs/bun-migration-findings.md.
+// Not present in the Python schema.
+model user_mfa_recovery_codes {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  code_hash  String
+  used_at    DateTime? @db.Timestamptz(6)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "ix_user_mfa_recovery_codes_user_id")
 }
 
 model users {
@@ -683,8 +720,11 @@ model users {
   products                                                    products[]
   scim_tokens                                                 scim_tokens[]
   threats                                                     threats[]
+  mfa_challenges                                              mfa_challenges[]
   user_groups                                                 user_groups[]
   user_integrations                                           user_integrations[]
+  user_mfa                                                    user_mfa?
+  user_mfa_recovery_codes                                     user_mfa_recovery_codes[]
   users                                                       users?                             @relation("usersTousers", fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_users_invited_by")
   other_users                                                 users[]                            @relation("usersTousers")
 

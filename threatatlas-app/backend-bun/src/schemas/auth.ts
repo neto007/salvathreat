@@ -31,3 +31,33 @@ export const LDAPLoginRequestSchema = z.object({
 		.refine((v) => v.length > 0, "username must not be blank"),
 	password: z.string().min(1).max(1024),
 });
+
+/**
+ * Bun-only addition (MFA/TOTP) — no Python equivalent to port. `POST /login`
+ * returns this shape instead of a `Token` when the account has MFA enabled;
+ * the frontend then completes `POST /auth/mfa/verify` with the challenge.
+ */
+export const MfaChallengeSchema = z.object({
+	mfa_required: z.literal(true),
+	mfa_challenge: z.string(),
+});
+export type MfaChallenge = z.infer<typeof MfaChallengeSchema>;
+
+export const MfaConfirmRequestSchema = z.object({
+	code: z.string().min(1),
+});
+
+export const MfaVerifyRequestSchema = z.object({
+	mfa_challenge: z.string().min(1),
+	code: z.string().min(1),
+});
+
+/** Either `password` (the ordinary path) or `code` (TOTP/recovery) must prove account ownership — never neither. */
+export const MfaDisableRequestSchema = z
+	.object({
+		password: z.string().optional(),
+		code: z.string().optional(),
+	})
+	.refine((v) => !!v.password || !!v.code, {
+		message: "password or code is required",
+	});

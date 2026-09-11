@@ -18,6 +18,7 @@ import {
     Package,
     ShieldCheck,
     Info,
+    UserCircle,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
@@ -315,6 +316,12 @@ export default function AppSidebar() {
                                         </div>
                                     </DropdownMenuLabel>
                                     <DropdownMenuSeparator />
+                                    <DropdownMenuItem asChild>
+                                        <Link to="/profile">
+                                            <UserCircle className="h-4 w-4" />
+                                            {t('sidebar.myProfile')}
+                                        </Link>
+                                    </DropdownMenuItem>
                                     <PasswordChangeDialog
                                         trigger={(
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>

@@ -9,7 +9,8 @@
     "userManagement": "User Management",
     "settings": "Settings",
     "changelog": "Changelog",
-    "productDetails": "Product Details"
+    "productDetails": "Product Details",
+    "profile": "Profile"
   },
   "breadcrumb": {
     "home": "Home",
@@ -40,6 +41,7 @@
       "switchToSystem": "Switch to system mode",
       "switchToLight": "Switch to light mode"
     },
+    "myProfile": "My profile",
     "changePassword": "Change password",
     "logOut": "Log out",
     "logoutDialog": {

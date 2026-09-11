@@ -107,9 +107,15 @@ usersRouter.post("/", async (c) => {
 	return c.json(serializeUser(toAuthUser(newUser)), 201);
 });
 
-usersRouter.get("/me", (c) => {
+usersRouter.get("/me", async (c) => {
 	const currentUser = getCurrentUser(c);
-	return c.json(serializeUser(currentUser));
+	const mfa = await prisma.user_mfa.findUnique({
+		where: { user_id: currentUser.id },
+	});
+	return c.json({
+		...serializeUser(currentUser),
+		mfa_enabled: mfa?.enabled ?? false,
+	});
 });
 
 usersRouter.put("/me", async (c) => {
@@ -144,7 +150,13 @@ usersRouter.put("/me", async (c) => {
 		data,
 		include: userWithGroupsInclude,
 	});
-	return c.json(serializeUser(toAuthUser(updated)));
+	const mfa = await prisma.user_mfa.findUnique({
+		where: { user_id: currentUser.id },
+	});
+	return c.json({
+		...serializeUser(toAuthUser(updated)),
+		mfa_enabled: mfa?.enabled ?? false,
+	});
 });
 
 usersRouter.put("/me/password", async (c) => {

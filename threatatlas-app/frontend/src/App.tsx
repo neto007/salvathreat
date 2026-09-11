@@ -19,6 +19,7 @@ import Approvals from '@/pages/Approvals';
 import AcceptInvitation from '@/pages/AcceptInvitation';
 import UserManagement from '@/pages/UserManagement';
 import Settings from '@/pages/Settings';
+import Profile from '@/pages/Profile';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -55,6 +56,7 @@ function HeaderBreadcrumb() {
       case '/knowledge': return { title: t('pageTitles.knowledgeBase') };
       case '/users': return { title: t('pageTitles.userManagement') };
       case '/settings': return { title: t('pageTitles.settings') };
+      case '/profile': return { title: t('pageTitles.profile') };
       case '/changelog': return { title: t('pageTitles.changelog') };
       // "ThreatAtlas" is the brand name — intentionally not translated (see rule 4)
       default: return { title: 'ThreatAtlas' };
@@ -164,6 +166,7 @@ function AppContent() {
               <Route path="/component-library" element={<ComponentLibrary />} />
               <Route path="/users" element={<UserManagement />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/profile" element={<Profile />} />
               <Route path="/changelog" element={<Changelog />} />
               <Route path="/about" element={<About />} />
               <Route path="/approvals" element={<Approvals />} />

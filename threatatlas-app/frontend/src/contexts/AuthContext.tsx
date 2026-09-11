@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import i18n from '@/i18n';
-import { api } from '@/lib/api';
+import { api, authApi } from '@/lib/api';
 
 interface User {
   id: number;
@@ -11,19 +11,32 @@ interface User {
   role: 'admin' | 'standard' | 'read_only';
   locale: string;
   created_at: string;
+  mfa_enabled: boolean;
 }
+
+/** `login`'s outcome: either it completed (token+user are set) or the
+ *  account has MFA enabled and a `POST /auth/mfa/verify` with the returned
+ *  challenge is needed to finish — see `verifyMfa`. */
+export type LoginOutcome =
+  | { mfaRequired: false }
+  | { mfaRequired: true; challenge: string };
 
 interface AuthContextType {
   user: User | null;
   token: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<LoginOutcome>;
   loginWithToken: (accessToken: string) => Promise<void>;
+  verifyMfa: (challenge: string, code: string) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
   isAdmin: boolean;
   canWrite: boolean;
   setLocale: (locale: string) => Promise<void>;
+  /** Re-fetches `/auth/me` and replaces `user` — call after anything that
+   *  changes fields `/auth/me` returns but this context doesn't otherwise
+   *  update locally (e.g. MFA enable/disable). */
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -64,8 +77,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string): Promise<LoginOutcome> => {
     const response = await api.post('/auth/login', { email, password });
+    if (response.data.mfa_required) {
+      return { mfaRequired: true, challenge: response.data.mfa_challenge };
+    }
+
     const { access_token } = response.data;
     localStorage.setItem('token', access_token);
     setToken(access_token);
@@ -84,6 +101,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setToken(null);
       throw error;
     }
+    return { mfaRequired: false };
+  };
+
+  /** Completes a login that returned `{mfaRequired: true}` — the code may be a 6-digit TOTP or a recovery code. */
+  const verifyMfa = async (challenge: string, code: string) => {
+    const response = await authApi.mfaVerify(challenge, code);
+    if (response.status !== 200) {
+      const detail = (response.data as { detail?: unknown })?.detail;
+      throw new Error(typeof detail === 'string' ? detail : 'Invalid code');
+    }
+    await loginWithToken(response.data.access_token);
   };
 
   const loginWithToken = async (accessToken: string) => {
@@ -128,12 +156,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       token,
       login,
       loginWithToken,
+      verifyMfa,
       logout,
       isAuthenticated: !!user,
       isLoading,
       isAdmin,
       canWrite,
-      setLocale
+      setLocale,
+      refreshUser: fetchCurrentUser,
     }}>
       {children}
     </AuthContext.Provider>

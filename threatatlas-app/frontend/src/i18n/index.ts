@@ -22,6 +22,7 @@ import enKnowledge from './locales/en/knowledge.json';
 import enAiChat from './locales/en/aiChat.json';
 import enSettings from './locales/en/settings.json';
 import enUserManagement from './locales/en/userManagement.json';
+import enProfile from './locales/en/profile.json';
 import enMisc from './locales/en/misc.json';
 
 import ptCommon from './locales/pt/common.json';
@@ -41,6 +42,7 @@ import ptKnowledge from './locales/pt/knowledge.json';
 import ptAiChat from './locales/pt/aiChat.json';
 import ptSettings from './locales/pt/settings.json';
 import ptUserManagement from './locales/pt/userManagement.json';
+import ptProfile from './locales/pt/profile.json';
 import ptMisc from './locales/pt/misc.json';
 
 export const SUPPORTED_LANGUAGES = [
@@ -57,7 +59,7 @@ const NAMESPACES = [
   'common', 'auth', 'shell', 'dashboard', 'products', 'productDialogs',
   'diagrams', 'diagramEditorCore', 'diagramEditorTools', 'importDrawio',
   'diagramCollab', 'threats', 'mitigationsRisk', 'knowledge', 'aiChat',
-  'settings', 'userManagement', 'misc',
+  'settings', 'userManagement', 'profile', 'misc',
 ] as const;
 
 i18n
@@ -83,6 +85,7 @@ i18n
         aiChat: enAiChat,
         settings: enSettings,
         userManagement: enUserManagement,
+        profile: enProfile,
         misc: enMisc,
       },
       pt: {
@@ -103,6 +106,7 @@ i18n
         aiChat: ptAiChat,
         settings: ptSettings,
         userManagement: ptUserManagement,
+        profile: ptProfile,
         misc: ptMisc,
       },
     },
