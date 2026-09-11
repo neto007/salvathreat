@@ -119,12 +119,13 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:-http://localhost:8001}
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8002}
     container_name: threatatlas-frontend
     ports:
       - "${FRONTEND_PORT:-3001}:8080"
     depends_on:
-      - backend
+      backend-bun:
+        condition: service_healthy
     networks:
       - threatatlas-network
     restart: unless-stopped
