@@ -42,7 +42,7 @@ export default function LanguageSwitcher({ compact = false }: Props) {
           <SelectValue placeholder={t('language.label')} />
         )}
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent position="popper">
         {SUPPORTED_LANGUAGES.map((lang) => (
           <SelectItem key={lang.code} value={lang.code}>
             {lang.label}

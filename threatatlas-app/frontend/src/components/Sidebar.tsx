@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
+import { SUPPORTED_LANGUAGES } from '@/i18n';
 import {
     Box,
     ChevronsUpDown,
@@ -21,7 +22,6 @@ import {
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
 import PasswordChangeDialog from '@/components/PasswordChangeDialog';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
     AlertDialog,
@@ -38,7 +38,12 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
     DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -69,9 +74,9 @@ const navigation = [
 export default function AppSidebar() {
     const location = useLocation();
     const { state, isMobile } = useSidebar();
-    const { user, logout, isAdmin } = useAuth();
+    const { user, logout, isAdmin, setLocale } = useAuth();
     const { theme, setTheme } = useTheme();
-    const { t } = useTranslation('shell');
+    const { t, i18n } = useTranslation('shell');
 
     const [logoutOpen, setLogoutOpen] = useState(false);
     const [pendingApprovals, setPendingApprovals] = useState(0);
@@ -326,13 +331,23 @@ export default function AppSidebar() {
                                         {themeIcon}
                                         {themeLabel}
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                        onSelect={(e) => e.preventDefault()}
-                                        className="flex items-center justify-between gap-2"
-                                    >
-                                        <span>{t('common:language.label')}</span>
-                                        <LanguageSwitcher compact />
-                                    </DropdownMenuItem>
+                                    <DropdownMenuSub>
+                                        <DropdownMenuSubTrigger>
+                                            <span>{t('common:language.label')}</span>
+                                        </DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent>
+                                            <DropdownMenuRadioGroup
+                                                value={i18n.language}
+                                                onValueChange={(value) => setLocale(value)}
+                                            >
+                                                {SUPPORTED_LANGUAGES.map((lang) => (
+                                                    <DropdownMenuRadioItem key={lang.code} value={lang.code}>
+                                                        {lang.label}
+                                                    </DropdownMenuRadioItem>
+                                                ))}
+                                            </DropdownMenuRadioGroup>
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
                                         variant="destructive"
