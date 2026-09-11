@@ -460,10 +460,10 @@ export default function KnowledgeBase() {
               return (
                 <Card
                   key={framework.id}
-                  className={`cursor-pointer relative transition-all duration-200 rounded-xl group ${
+                  className={`cursor-pointer relative transition-all duration-200 rounded-xl border group ${
                     isSelected
                       ? 'border-primary/60 ring-2 ring-primary/40 ring-offset-1 shadow-sm bg-primary/5'
-                      : 'hover:border-primary/30 hover:shadow-sm'
+                      : 'border-transparent hover:border-primary'
                   }`}
                   onClick={() => setSelectedFramework(framework.id)}
                 >
@@ -471,7 +471,7 @@ export default function KnowledgeBase() {
                     <div className={`flex h-7 w-7 items-center justify-center rounded-lg shrink-0 transition-all duration-200 ${
                       isSelected
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-primary/10 text-primary group-hover:bg-primary/20'
+                        : 'bg-primary/10 text-primary'
                     }`}>
                       <Library className="h-3.5 w-3.5" />
                     </div>
