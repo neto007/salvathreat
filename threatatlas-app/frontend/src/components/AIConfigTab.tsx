@@ -303,7 +303,7 @@ export default function AIConfigTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-2 items-start">
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
             <Bot className="h-4 w-4 text-primary" />
             {t('aiConfigTab.title')}
@@ -501,7 +501,7 @@ export default function AIConfigTab() {
 
       {/* Token Consumption Card */}
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-sm font-bold">
               <Zap className="h-4 w-4 text-primary" />

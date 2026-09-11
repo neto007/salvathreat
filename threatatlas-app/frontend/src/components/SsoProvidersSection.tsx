@@ -170,7 +170,7 @@ export default function SsoProvidersSection() {
 
   return (
     <Card className="border-border/60 shadow-none">
-      <CardHeader className="border-b border-border/40 bg-muted/30 pb-3 flex flex-row items-center justify-between">
+      <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3 flex flex-row items-center justify-between">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
             <KeyRound className="h-4 w-4 text-primary" />

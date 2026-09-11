@@ -238,7 +238,7 @@ function ApiTokensSection() {
 
   return (
     <Card className="border-border/60 shadow-none">
-      <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
+      <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -437,7 +437,7 @@ function JiraConfigSection() {
 
   return (
     <Card className="border-border/60 shadow-none">
-      <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
+      <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -635,7 +635,7 @@ function CiCdDocsSection() {
     <div className="space-y-6">
       {/* Security Gate */}
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <div className="flex items-center gap-2">
             <CardTitle className="text-sm font-bold">{t('settings.cicd.gateTitle')}</CardTitle>
             <Badge variant="secondary" className="text-[10px] h-5 uppercase tracking-wide font-bold">GET</Badge>
@@ -781,7 +781,7 @@ function CiCdDocsSection() {
 
       {/* Markdown Report */}
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="pb-3 bg-muted/30 border-b border-border/40">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <div className="flex items-center gap-2">
             <CardTitle className="text-sm font-bold">{t('settings.cicd.markdownTitle')}</CardTitle>
             <Badge variant="secondary" className="text-[10px] h-5 uppercase tracking-wide font-bold">GET</Badge>

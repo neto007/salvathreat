@@ -545,7 +545,7 @@ export default function UserManagement() {
       </div>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="border-b border-border/40 bg-muted/30 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('userManagement.activeUsersCard.title')}</CardTitle>
           <CardDescription>{t('userManagement.activeUsersCard.description')}</CardDescription>
         </CardHeader>
@@ -629,7 +629,7 @@ export default function UserManagement() {
       </Card>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="border-b border-border/40 bg-muted/30 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('userManagement.pendingInvitationsCard.title')}</CardTitle>
           <CardDescription>
             {t('userManagement.pendingInvitationsCard.description')}

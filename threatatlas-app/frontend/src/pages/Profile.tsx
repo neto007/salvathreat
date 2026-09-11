@@ -149,7 +149,7 @@ function GeneralTab() {
       </Card>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('general.profileSection')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
@@ -244,7 +244,7 @@ function GeneralTab() {
       </Card>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('general.appearanceSection')}</CardTitle>
           <CardDescription>{t('general.appearanceHint')}</CardDescription>
         </CardHeader>
@@ -276,7 +276,7 @@ function GeneralTab() {
       </Card>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('general.languageSection')}</CardTitle>
           <CardDescription>{t('general.languageHint')}</CardDescription>
         </CardHeader>
@@ -333,7 +333,7 @@ function AccountTab() {
   return (
     <>
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('profile:account.accountSection')}</CardTitle>
           <CardDescription>{t('profile:account.accountHint')}</CardDescription>
         </CardHeader>
@@ -360,7 +360,7 @@ function AccountTab() {
       </Card>
 
       <Card className="border-border/60 shadow-none">
-        <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+        <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
           <CardTitle className="text-sm font-bold">{t('profile:account.passwordSection')}</CardTitle>
           <CardDescription>{t('profile:account.passwordHint')}</CardDescription>
         </CardHeader>
@@ -384,7 +384,7 @@ function MfaCard() {
 
   return (
     <Card className="border-border/60 shadow-none">
-      <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+      <CardHeader className="bg-muted/30 border-b border-border/40 -mt-4 -mb-4 pt-4 pb-3">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="text-sm font-bold flex items-center gap-2">
