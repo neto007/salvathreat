@@ -181,7 +181,7 @@ export default function LdapProvidersSection() {
       </CardHeader>
       <CardContent className="p-0">
         {loading ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div> : providers.length === 0 ? <p className="text-sm text-muted-foreground p-6">{t('ldapProvidersSection.empty')}</p> : (
-          <Table><TableHeader><TableRow><TableHead>{t('ldapProvidersSection.table.provider')}</TableHead><TableHead>{t('ldapProvidersSection.table.directory')}</TableHead><TableHead>{t('ldapProvidersSection.table.mode')}</TableHead><TableHead>{t('ldapProvidersSection.table.status')}</TableHead><TableHead className="text-right">{t('ldapProvidersSection.table.actions')}</TableHead></TableRow></TableHeader><TableBody>{providers.map((provider) => (
+          <Table className="[&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4"><TableHeader><TableRow><TableHead>{t('ldapProvidersSection.table.provider')}</TableHead><TableHead>{t('ldapProvidersSection.table.directory')}</TableHead><TableHead>{t('ldapProvidersSection.table.mode')}</TableHead><TableHead>{t('ldapProvidersSection.table.status')}</TableHead><TableHead className="text-right">{t('ldapProvidersSection.table.actions')}</TableHead></TableRow></TableHeader><TableBody>{providers.map((provider) => (
             <TableRow key={provider.id}>
               <TableCell><div className="font-medium">{provider.display_name}</div><code className="text-xs text-muted-foreground">{provider.name}</code></TableCell>
               <TableCell><code className="text-xs">{provider.host}:{provider.port}</code><div className="text-xs text-muted-foreground truncate max-w-64">{provider.user_base_dn}</div></TableCell>

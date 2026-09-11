@@ -559,7 +559,7 @@ export default function UserManagement() {
               <p className="text-sm text-muted-foreground">{t('userManagement.activeUsersCard.empty.description')}</p>
             </div>
           ) : (
-            <Table>
+            <Table className="[&_th:first-child]:pl-0 [&_td:first-child]:pl-0 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('userManagement.activeUsersCard.table.status')}</TableHead>
@@ -645,7 +645,7 @@ export default function UserManagement() {
               <p className="text-sm text-muted-foreground">{t('userManagement.pendingInvitationsCard.empty.description')}</p>
             </div>
           ) : (
-            <Table>
+            <Table className="[&_th:first-child]:pl-0 [&_td:first-child]:pl-0 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('userManagement.pendingInvitationsCard.table.email')}</TableHead>

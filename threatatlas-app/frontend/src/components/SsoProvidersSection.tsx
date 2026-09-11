@@ -337,7 +337,7 @@ export default function SsoProvidersSection() {
             {t('ssoProvidersSection.empty', { addProvider: t('ssoProvidersSection.addProvider') })}
           </p>
         ) : (
-          <Table>
+          <Table className="[&_th:first-child]:pl-0 [&_td:first-child]:pl-0 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0">
             <TableHeader>
               <TableRow>
                 <TableHead>{t('ssoProvidersSection.table.status')}</TableHead>
