@@ -3453,6 +3453,141 @@
       "id": 136,
       "name_pt": "Infrastructure as Code (Terraform)",
       "description_pt": "Provisionamento declarativo de infraestrutura em nuvem a partir de configuração versionada."
+    },
+    {
+      "id": 138,
+      "name_pt": "GitHub Actions",
+      "description_pt": "Serviço de automação CI/CD nativo do GitHub, executando workflows a partir de eventos no código."
+    },
+    {
+      "id": 139,
+      "name_pt": "GitLab CI/CD",
+      "description_pt": "Executor de pipelines de integração e entrega contínua nativo do GitLab."
+    },
+    {
+      "id": 140,
+      "name_pt": "Jenkins",
+      "description_pt": "Servidor de automação auto-hospedado e extensível por plugins para pipelines de build e deploy."
+    },
+    {
+      "id": 141,
+      "name_pt": "Azure DevOps Pipelines",
+      "description_pt": "Serviço de pipeline CI/CD gerenciado da Microsoft, integrado ao Azure Repos e Boards."
+    },
+    {
+      "id": 142,
+      "name_pt": "Amazon ECR (Elastic Container Registry)",
+      "description_pt": "Registro privado de imagens de contêiner Docker gerenciado pela AWS."
+    },
+    {
+      "id": 143,
+      "name_pt": "Azure Container Registry",
+      "description_pt": "Registro privado gerenciado pela Microsoft para imagens de contêiner Docker e OCI."
+    },
+    {
+      "id": 144,
+      "name_pt": "Google Artifact Registry",
+      "description_pt": "Registro gerenciado do Google para imagens de contêiner e pacotes de linguagens."
+    },
+    {
+      "id": 145,
+      "name_pt": "AWS Secrets Manager",
+      "description_pt": "Serviço gerenciado da AWS para armazenar, rotacionar e recuperar segredos de aplicações."
+    },
+    {
+      "id": 146,
+      "name_pt": "Azure Key Vault",
+      "description_pt": "Serviço gerenciado da Microsoft para armazenar segredos, chaves e certificados."
+    },
+    {
+      "id": 147,
+      "name_pt": "Google Secret Manager",
+      "description_pt": "Serviço gerenciado do Google para armazenar e acessar segredos de aplicações."
+    },
+    {
+      "id": 148,
+      "name_pt": "Amazon CloudWatch",
+      "description_pt": "Serviço de monitoramento nativo da AWS que coleta logs, métricas e alarmes."
+    },
+    {
+      "id": 149,
+      "name_pt": "Azure Monitor",
+      "description_pt": "Plataforma da Microsoft para coletar, analisar e alertar sobre dados de telemetria."
+    },
+    {
+      "id": 150,
+      "name_pt": "Google Cloud Logging",
+      "description_pt": "Serviço gerenciado do Google para armazenar, pesquisar e analisar dados de log."
+    },
+    {
+      "id": 151,
+      "name_pt": "Amazon CloudFront",
+      "description_pt": "Rede de distribuição de conteúdo gerenciada pela AWS, com cache em pontos de presença na borda."
+    },
+    {
+      "id": 152,
+      "name_pt": "Azure Front Door",
+      "description_pt": "CDN global e rede de entrega de aplicações da Microsoft, com roteamento na borda."
+    },
+    {
+      "id": 153,
+      "name_pt": "Google Cloud CDN",
+      "description_pt": "Rede de distribuição de conteúdo gerenciada do Google, construída sobre sua infraestrutura global de borda."
+    },
+    {
+      "id": 154,
+      "name_pt": "AWS Step Functions",
+      "description_pt": "Orquestrador de workflows serverless gerenciado pela AWS, coordenando processos em múltiplas etapas."
+    },
+    {
+      "id": 155,
+      "name_pt": "Azure Logic Apps",
+      "description_pt": "Serviço gerenciado da Microsoft para automação de workflows, conectando aplicações e serviços."
+    },
+    {
+      "id": 156,
+      "name_pt": "AWS EventBridge",
+      "description_pt": "Barramento de eventos serverless gerenciado pela AWS, roteando eventos entre aplicações e serviços."
+    },
+    {
+      "id": 157,
+      "name_pt": "Azure Event Grid",
+      "description_pt": "Serviço gerenciado da Microsoft para roteamento de eventos em arquiteturas reativas orientadas a eventos."
+    },
+    {
+      "id": 158,
+      "name_pt": "AWS Elastic Load Balancing (ALB/NLB)",
+      "description_pt": "Balanceador de carga gerenciado pela AWS que distribui tráfego entre alvos de computação (ALB/NLB)."
+    },
+    {
+      "id": 159,
+      "name_pt": "Azure Load Balancer",
+      "description_pt": "Serviço gerenciado de balanceamento de carga de camada 4 da Microsoft para recursos do Azure."
+    },
+    {
+      "id": 160,
+      "name_pt": "Google Cloud Load Balancing",
+      "description_pt": "Serviço gerenciado de balanceamento de carga globalmente distribuído do Google."
+    },
+    {
+      "id": 161,
+      "name_pt": "Amazon Route 53",
+      "description_pt": "Serviço de DNS autoritativo e registro de domínios gerenciado pela AWS."
+    },
+    {
+      "id": 162,
+      "name_pt": "Azure DNS",
+      "description_pt": "Serviço gerenciado de hospedagem de DNS autoritativo da Microsoft no Azure."
+    },
+    {
+      "id": 163,
+      "name_pt": "Google Cloud DNS",
+      "description_pt": "Serviço de DNS autoritativo gerenciado e altamente disponível do Google."
+    },
+    {
+      "id": 164,
+      "name_pt": "Package / Dependency Registry (npm, PyPI, Maven)",
+      "description_pt": "Registro privado que hospeda dependências da aplicação, alvo de typosquatting e dependency confusion."
     }
   ]
 }
