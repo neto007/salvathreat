@@ -38,11 +38,15 @@ export const UserCreateByAdminSchema = z.object({
 	role: RoleSchema.default("standard"),
 });
 
-/** Port of `schemas/user.py::UserUpdate` — self-service profile update. */
+/** UI/AI response language. Bun-only, not present in the Python schema this file otherwise ports. */
+export const LocaleSchema = z.enum(["en", "pt"]);
+
+/** Port of `schemas/user.py::UserUpdate` — self-service profile update, plus `locale` (Bun-only). */
 export const UserUpdateSchema = z.object({
 	email: z.string().email().nullable().optional(),
 	full_name: z.string().nullable().optional(),
 	password: PasswordSchema.nullable().optional(),
+	locale: LocaleSchema.optional(),
 });
 
 /** Port of `schemas/user.py::AdminUserUpdate` — admin updating any user. */
@@ -72,6 +76,7 @@ export function serializeUser(user: AuthUser) {
 		role: user.role,
 		effective_role: user.effectiveRole,
 		ldap_provider: user.ldapProvider,
+		locale: user.locale,
 		created_at: user.createdAt.toISOString(),
 	};
 }

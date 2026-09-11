@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { productsApi, diagramsApi, frameworksApi, modelsApi, usersApi, type ProductStatus } from '@/lib/api';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -49,10 +50,14 @@ interface Props {
   onSuccess: () => void;
 }
 
-const STEPS = ['Product', 'Diagram', 'Model'];
-
 export default function CreateProductWizard({ open, onOpenChange, onSuccess }: Props) {
+  const { t } = useTranslation(['productDialogs', 'common']);
   const navigate = useNavigate();
+  const STEPS = [
+    t('createProductWizard.steps.product'),
+    t('createProductWizard.steps.diagram'),
+    t('createProductWizard.steps.model'),
+  ];
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
@@ -77,14 +82,14 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
   const [userList, setUserList] = useState<{ id: number; email: string; full_name: string | null; username: string }[]>([]);
 
   useEffect(() => {
-    usersApi.list().then(r => setUserList(r.data)).catch(() => toast.error('Failed to load user list'));
-  }, []);
+    usersApi.list().then(r => setUserList(r.data)).catch(() => toast.error(t('createProductWizard.toasts.loadUsersFailed')));
+  }, [t]);
 
   // Step 2
   const [diagramMode, setDiagramMode] = useState<'choose' | 'blank' | 'import'>('choose');
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [createdProductId, setCreatedProductId] = useState<number | null>(null);
-  const [diagramName, setDiagramName] = useState('Main Architecture');
+  const [diagramName, setDiagramName] = useState(t('createProductWizard.step2.defaultDiagramName'));
   const [diagramError, setDiagramError] = useState('');
 
   // Step 3
@@ -111,7 +116,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
     setDiagramMode('choose');
     setImportDialogOpen(false);
     setCreatedProductId(null);
-    setDiagramName('Main Architecture');
+    setDiagramName(t('createProductWizard.step2.defaultDiagramName'));
     setDiagramError('');
     setModelMode('choose');
     setSelectedFrameworks([]);
@@ -124,12 +129,12 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
       .then((res) => setFrameworks(res.data))
       .catch(() => setFrameworks([]))
       .finally(() => setLoadingFrameworks(false));
-  }, [open]);
+  }, [open, t]);
 
   const goNext = () => {
     if (step === 1) {
       if (!productName.trim()) {
-        setProductError('Product name is required.');
+        setProductError(t('createProductWizard.errors.productNameRequired'));
         return;
       }
       setProductError('');
@@ -137,7 +142,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
     } else if (step === 2) {
       if (diagramMode === 'blank') {
         if (!diagramName.trim()) {
-          setDiagramError('Diagram name is required.');
+          setDiagramError(t('createProductWizard.errors.diagramNameRequired'));
           return;
         }
         setDiagramError('');
@@ -174,7 +179,9 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
         return modelsApi.create({
           diagram_id: diagramId,
           framework_id: fwId,
-          name: fw ? `${fw.name} Analysis` : 'Analysis',
+          name: fw
+            ? t('createProductWizard.step3.defaultAnalysisName', { name: fw.name })
+            : t('createProductWizard.step3.defaultAnalysisNameFallback'),
         });
       })
     );
@@ -210,19 +217,19 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
 
         onSuccess();
         onOpenChange(false);
-        toast.success('Product created successfully');
+        toast.success(t('createProductWizard.toasts.productCreated'));
         navigate(`/diagrams?product=${newProductId}&diagram=${diagramId}`);
       } else {
         // Import mode: open import dialog; frameworks are applied inside onImportSuccess
         setCreatedProductId(newProductId);
         onSuccess();
         onOpenChange(false);
-        toast.success('Product created — import your diagram below');
+        toast.success(t('createProductWizard.toasts.productCreatedImport'));
         setImportDialogOpen(true);
       }
     } catch (err) {
       console.error('Wizard submit error:', err);
-      toast.error('Failed to create product');
+      toast.error(t('createProductWizard.toasts.createProductFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -274,16 +281,16 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
         {/* ── Header ── */}
         <DialogHeader>
           <DialogTitle>
-            {step === 1 && 'New Product'}
-            {step === 2 && (diagramMode === 'choose' ? 'Set Up a Diagram' : 'Name Your Diagram')}
-            {step === 3 && (modelMode === 'choose' ? 'Set Up a Model' : 'Select Frameworks')}
+            {step === 1 && t('createProductWizard.header.step1Title')}
+            {step === 2 && (diagramMode === 'choose' ? t('createProductWizard.header.step2TitleChoose') : t('createProductWizard.header.step2TitleName'))}
+            {step === 3 && (modelMode === 'choose' ? t('createProductWizard.header.step3TitleChoose') : t('createProductWizard.header.step3TitleFrameworks'))}
           </DialogTitle>
           <DialogDescription>
-            {step === 1 && 'Give your product a name and optional description.'}
-            {step === 2 && diagramMode === 'choose' && 'Start with a blank canvas or import an existing file.'}
-            {step === 2 && diagramMode === 'blank' && 'Give your diagram a name. You can add more diagrams later.'}
-            {step === 3 && modelMode === 'choose' && 'Would you like to add a threat model to this diagram?'}
-            {step === 3 && modelMode === 'frameworks' && 'Choose the threat modeling frameworks to apply to this diagram.'}
+            {step === 1 && t('createProductWizard.header.step1Description')}
+            {step === 2 && diagramMode === 'choose' && t('createProductWizard.header.step2DescriptionChoose')}
+            {step === 2 && diagramMode === 'blank' && t('createProductWizard.header.step2DescriptionName')}
+            {step === 3 && modelMode === 'choose' && t('createProductWizard.header.step3DescriptionChoose')}
+            {step === 3 && modelMode === 'frameworks' && t('createProductWizard.header.step3DescriptionFrameworks')}
           </DialogDescription>
         </DialogHeader>
 
@@ -296,12 +303,12 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
               <Field>
                 <FieldLabel htmlFor="wiz-product-name">
                   <Package className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                  Product Name
+                  {t('createProductWizard.step1.productNameLabel')}
                   <span className="text-destructive ml-1">*</span>
                 </FieldLabel>
                 <Input
                   id="wiz-product-name"
-                  placeholder="e.g. Payment API, Mobile App"
+                  placeholder={t('createProductWizard.step1.productNamePlaceholder')}
                   value={productName}
                   onChange={(e) => {
                     setProductName(e.target.value);
@@ -315,23 +322,23 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
 
               <Field>
                 <FieldLabel htmlFor="wiz-product-desc">
-                  Description
-                  <span className="text-muted-foreground font-normal ml-1">(optional)</span>
+                  {t('createProductWizard.step1.descriptionLabel')}
+                  <span className="text-muted-foreground font-normal ml-1">{t('createProductWizard.step1.optional')}</span>
                 </FieldLabel>
                 <Textarea
                   id="wiz-product-desc"
-                  placeholder="What does this product do?"
+                  placeholder={t('createProductWizard.step1.descriptionPlaceholder')}
                   value={productDescription}
                   onChange={(e) => setProductDescription(e.target.value)}
                   rows={3}
                 />
                 <FieldDescription>
-                  Briefly describe the purpose of this product.
+                  {t('createProductWizard.step1.descriptionHelp')}
                 </FieldDescription>
               </Field>
 
               <Field>
-                <FieldLabel>Visibility</FieldLabel>
+                <FieldLabel>{t('createProductWizard.step1.visibilityLabel')}</FieldLabel>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -344,8 +351,8 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                   >
                     <Lock className="h-4 w-4 shrink-0" />
                     <div className="text-left">
-                      <div className="font-medium">Private</div>
-                      <div className="text-xs text-muted-foreground">Only shared users</div>
+                      <div className="font-medium">{t('createProductWizard.step1.privateTitle')}</div>
+                      <div className="text-xs text-muted-foreground">{t('createProductWizard.step1.privateDescription')}</div>
                     </div>
                   </button>
                   <button
@@ -359,8 +366,8 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                   >
                     <Globe className="h-4 w-4 shrink-0" />
                     <div className="text-left">
-                      <div className="font-medium">Public</div>
-                      <div className="text-xs text-muted-foreground">All users can view</div>
+                      <div className="font-medium">{t('createProductWizard.step1.publicTitle')}</div>
+                      <div className="text-xs text-muted-foreground">{t('createProductWizard.step1.publicDescription')}</div>
                     </div>
                   </button>
                 </div>
@@ -372,40 +379,40 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showMore ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                {showMore ? 'Hide additional details' : 'Show additional details (optional)'}
+                {showMore ? t('createProductWizard.step1.hideAdditionalDetails') : t('createProductWizard.step1.showAdditionalDetails')}
               </button>
 
               {showMore && (
                 <div className="space-y-3 pt-2 border-t border-border/40">
                   <Field>
-                    <FieldLabel htmlFor="wiz-status">Project status</FieldLabel>
+                    <FieldLabel htmlFor="wiz-status">{t('createProductWizard.step1.statusLabel')}</FieldLabel>
                     <Select value={status || 'none'} onValueChange={(v) => setStatus(v === 'none' ? '' : (v as ProductStatus))}>
                       <SelectTrigger id="wiz-status">
-                        <SelectValue placeholder="Not specified" />
+                        <SelectValue placeholder={t('createProductWizard.step1.statusPlaceholder')} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Not specified</SelectItem>
-                        <SelectItem value="design">Design</SelectItem>
-                        <SelectItem value="development">Development</SelectItem>
-                        <SelectItem value="testing">Testing</SelectItem>
-                        <SelectItem value="deployment">Deployment</SelectItem>
-                        <SelectItem value="production">Production</SelectItem>
+                        <SelectItem value="none">{t('createProductWizard.step1.statusOptions.none')}</SelectItem>
+                        <SelectItem value="design">{t('createProductWizard.step1.statusOptions.design')}</SelectItem>
+                        <SelectItem value="development">{t('createProductWizard.step1.statusOptions.development')}</SelectItem>
+                        <SelectItem value="testing">{t('createProductWizard.step1.statusOptions.testing')}</SelectItem>
+                        <SelectItem value="deployment">{t('createProductWizard.step1.statusOptions.deployment')}</SelectItem>
+                        <SelectItem value="production">{t('createProductWizard.step1.statusOptions.production')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-business-area">Business area</FieldLabel>
+                    <FieldLabel htmlFor="wiz-business-area">{t('createProductWizard.step1.businessAreaLabel')}</FieldLabel>
                     <Input
                       id="wiz-business-area"
-                      placeholder="e.g. Payments, Identity, Marketing"
+                      placeholder={t('createProductWizard.step1.businessAreaPlaceholder')}
                       value={businessArea}
                       onChange={(e) => setBusinessArea(e.target.value)}
                     />
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-owner">Product Owner</FieldLabel>
+                    <FieldLabel htmlFor="wiz-owner">{t('createProductWizard.step1.ownerLabel')}</FieldLabel>
                     <Select
                       value={ownerUserId}
                       onValueChange={v => {
@@ -417,7 +424,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                         }
                       }}
                     >
-                      <SelectTrigger id="wiz-owner"><SelectValue placeholder="Select a user…" /></SelectTrigger>
+                      <SelectTrigger id="wiz-owner"><SelectValue placeholder={t('createProductWizard.step1.ownerPlaceholder')} /></SelectTrigger>
                       <SelectContent>
                         {userList.map(u => (
                           <SelectItem key={u.id} value={u.id.toString()}>
@@ -426,59 +433,59 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                         ))}
                       </SelectContent>
                     </Select>
-                    <FieldDescription>The user responsible for this product.</FieldDescription>
+                    <FieldDescription>{t('createProductWizard.step1.ownerHelp')}</FieldDescription>
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-repo-url">Repository URL</FieldLabel>
+                    <FieldLabel htmlFor="wiz-repo-url">{t('createProductWizard.step1.repositoryUrlLabel')}</FieldLabel>
                     <Input
                       id="wiz-repo-url"
-                      placeholder="https://github.com/org/repo"
+                      placeholder={t('createProductWizard.step1.repositoryUrlPlaceholder')}
                       value={repositoryUrl}
                       onChange={(e) => setRepositoryUrl(e.target.value)}
                     />
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-confluence-url">Confluence URL</FieldLabel>
+                    <FieldLabel htmlFor="wiz-confluence-url">{t('createProductWizard.step1.confluenceUrlLabel')}</FieldLabel>
                     <Input
                       id="wiz-confluence-url"
-                      placeholder="https://company.atlassian.net/wiki/..."
+                      placeholder={t('createProductWizard.step1.confluenceUrlPlaceholder')}
                       value={confluenceUrl}
                       onChange={(e) => setConfluenceUrl(e.target.value)}
                     />
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-app-url">Application URL</FieldLabel>
+                    <FieldLabel htmlFor="wiz-app-url">{t('createProductWizard.step1.applicationUrlLabel')}</FieldLabel>
                     <Input
                       id="wiz-app-url"
-                      placeholder="https://app.example.com"
+                      placeholder={t('createProductWizard.step1.applicationUrlPlaceholder')}
                       value={applicationUrl}
                       onChange={(e) => setApplicationUrl(e.target.value)}
                     />
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-reviewer">Reviewer</FieldLabel>
+                    <FieldLabel htmlFor="wiz-reviewer">{t('createProductWizard.step1.reviewerLabel')}</FieldLabel>
                     <Input
                       id="wiz-reviewer"
-                      placeholder="e.g. Jane Smith, Security Lead"
+                      placeholder={t('createProductWizard.step1.reviewerPlaceholder')}
                       value={reviewer}
                       onChange={(e) => setReviewer(e.target.value)}
                     />
-                    <FieldDescription>Person who reviewed and approved this threat model.</FieldDescription>
+                    <FieldDescription>{t('createProductWizard.step1.reviewerHelp')}</FieldDescription>
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="wiz-contributors">Contributors</FieldLabel>
+                    <FieldLabel htmlFor="wiz-contributors">{t('createProductWizard.step1.contributorsLabel')}</FieldLabel>
                     <Input
                       id="wiz-contributors"
-                      placeholder="e.g. Alice, Bob, Charlie"
+                      placeholder={t('createProductWizard.step1.contributorsPlaceholder')}
                       value={contributors}
                       onChange={(e) => setContributors(e.target.value)}
                     />
-                    <FieldDescription>Team members who contributed to this threat model (comma-separated).</FieldDescription>
+                    <FieldDescription>{t('createProductWizard.step1.contributorsHelp')}</FieldDescription>
                   </Field>
                 </div>
               )}
@@ -488,7 +495,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
           {/* Step 2: Diagram — choose type */}
           {step === 2 && diagramMode === 'choose' && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Start with a blank canvas or import an existing Draw.io/JSON file.</p>
+              <p className="text-xs text-muted-foreground">{t('createProductWizard.step2.chooseDescription')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -499,22 +506,22 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                     <Grid3x3 className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Blank Canvas</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">Start from scratch</p>
+                    <p className="font-semibold text-sm text-center">{t('createProductWizard.step2.blankCanvasTitle')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('createProductWizard.step2.blankCanvasDescription')}</p>
                   </div>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => { setDiagramMode('import'); setDiagramName('Imported Diagram'); setStep(3); }}
+                  onClick={() => { setDiagramMode('import'); setDiagramName(t('createProductWizard.step2.defaultImportedDiagramName')); setStep(3); }}
                   className="flex flex-col items-center gap-3 rounded-xl border-2 border-border/60 bg-muted/30 p-5 hover:border-primary/50 hover:bg-primary/5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10">
                     <Upload className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Import Draw.io or JSON</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">.drawio, .xml or .json file</p>
+                    <p className="font-semibold text-sm text-center">{t('createProductWizard.step2.importTitle')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('createProductWizard.step2.importDescription')}</p>
                   </div>
                 </button>
               </div>
@@ -527,7 +534,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
               <Field>
                 <FieldLabel htmlFor="wiz-diagram-name">
                   <FileText className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                  Diagram Name
+                  {t('createProductWizard.step2.diagramNameLabel')}
                   <span className="text-destructive ml-1">*</span>
                 </FieldLabel>
                 <Input
@@ -539,7 +546,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                 />
                 <FieldError>{diagramError}</FieldError>
                 <FieldDescription>
-                  A data flow diagram lets you visually map your system and attach threats to specific components.
+                  {t('createProductWizard.step2.diagramNameHelp')}
                 </FieldDescription>
               </Field>
             </div>
@@ -548,7 +555,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
           {/* Step 3: Model — choose */}
           {step === 3 && modelMode === 'choose' && (
             <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">Threat models help you identify risks and attack surfaces. You can always add one later.</p>
+              <p className="text-xs text-muted-foreground">{t('createProductWizard.step3.chooseDescription')}</p>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -559,8 +566,8 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                     <FileText className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Create Model</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">Pick a framework</p>
+                    <p className="font-semibold text-sm text-center">{t('createProductWizard.step3.createModelTitle')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('createProductWizard.step3.createModelDescription')}</p>
                   </div>
                 </button>
 
@@ -578,8 +585,8 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                     )}
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Skip for Now</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">Add models later</p>
+                    <p className="font-semibold text-sm text-center">{t('createProductWizard.step3.skipTitle')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('createProductWizard.step3.skipDescription')}</p>
                   </div>
                 </button>
               </div>
@@ -598,7 +605,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                   {frameworks.length > 0 && (
                     <div className="flex items-center justify-between px-1 pb-2">
                       <span className="text-xs text-muted-foreground">
-                        {selectedFrameworks.length} of {frameworks.length} selected
+                        {t('createProductWizard.step3.selectedCount', { selected: selectedFrameworks.length, total: frameworks.length })}
                       </span>
                       <button
                         type="button"
@@ -610,7 +617,7 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
                         }}
                         className="text-xs font-semibold text-primary hover:underline"
                       >
-                        {selectedFrameworks.length === frameworks.length ? 'Deselect all' : 'Select all'}
+                        {selectedFrameworks.length === frameworks.length ? t('createProductWizard.step3.deselectAll') : t('createProductWizard.step3.selectAll')}
                       </button>
                     </div>
                   )}
@@ -666,19 +673,19 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
             disabled={submitting}
             className="mr-auto"
           >
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
 
           {step > 1 && (
             <Button variant="outline" onClick={goBack} disabled={submitting}>
               <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Back
+              {t('common:actions.back')}
             </Button>
           )}
 
           {step < 3 && !(step === 2 && diagramMode === 'choose') && (
             <Button onClick={goNext}>
-              Next
+              {t('common:actions.next')}
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           )}
@@ -687,16 +694,16 @@ export default function CreateProductWizard({ open, onOpenChange, onSuccess }: P
               {submitting ? (
                 <>
                   <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                  Creating…
+                  {t('createProductWizard.footer.creating')}
                 </>
               ) : diagramMode === 'import' ? (
                 <>
-                  Create &amp; Import
+                  {t('createProductWizard.footer.createAndImport')}
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </>
               ) : (
                 <>
-                  Create &amp; Open
+                  {t('createProductWizard.footer.createAndOpen')}
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </>
               )}

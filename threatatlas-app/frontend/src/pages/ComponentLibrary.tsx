@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslation, type TFunction } from 'react-i18next';
 import { componentTemplatesApi, type ComponentTemplateDetail, type ComponentTemplateGroup } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const NODE_TYPE_LABEL: Record<string, string> = {
-  process: 'Process', datastore: 'Data Store', external: 'External Entity',
-};
+function nodeTypeLabel(t: TFunction, type: string): string {
+  return t(`componentLibrary.nodeType.${type}` as const, { defaultValue: type });
+}
 
 const NODE_TYPE_COLOR: Record<string, string> = {
   process: 'var(--primary)', datastore: 'var(--element-datastore)', external: 'var(--element-external)',
@@ -53,6 +54,7 @@ const SEVERITY_COLOR: Record<string, string> = {
 function ComponentDetailDialog({
   component, open, onClose,
 }: { component: ComponentTemplateDetail | null; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation('knowledge');
   const [expandedThreats, setExpandedThreats] = useState<Set<number>>(new Set());
   const toggleThreat = (id: number) => setExpandedThreats(prev => {
     const next = new Set(prev);
@@ -158,11 +160,11 @@ function ComponentDetailDialog({
             )}
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Badge variant="outline" className="text-[10px]">{NODE_TYPE_LABEL[component.node_type]}</Badge>
+            <Badge variant="outline" className="text-[10px]">{nodeTypeLabel(t, component.node_type)}</Badge>
             <div className="flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/40 rounded-lg px-2 py-1">
-              <span className="font-semibold text-destructive">{totalThreats}T</span>
+              <span className="font-semibold text-destructive">{t('componentLibrary.abbrev.threats', { count: totalThreats })}</span>
               <span className="text-border">·</span>
-              <span className="font-semibold text-emerald-600">{totalMits}M</span>
+              <span className="font-semibold text-emerald-600">{t('componentLibrary.abbrev.mitigations', { count: totalMits })}</span>
             </div>
           </div>
         </div>
@@ -178,7 +180,7 @@ function ComponentDetailDialog({
                 {/* Framework section header */}
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{fwNames[fwId]}</span>
-                  <span className="text-[10px] text-muted-foreground/60">{fwThreats.length} threats · {fwMitCount} mitigations</span>
+                  <span className="text-[10px] text-muted-foreground/60">{t('componentLibrary.detailDialog.frameworkStats', { threatCount: fwThreats.length, mitigationCount: fwMitCount })}</span>
                   <div className="h-px flex-1 bg-border/40" />
                 </div>
 
@@ -208,7 +210,7 @@ function ComponentDetailDialog({
                             <Badge variant="outline" className="text-[9px] h-4 px-1.5">{threat.category}</Badge>
                             {relatedMits.length > 0 && (
                               <span className="text-[9px] font-medium text-emerald-600 bg-emerald-500/10 rounded px-1.5 py-0.5">
-                                {relatedMits.length}M
+                                {t('componentLibrary.abbrev.mitigations', { count: relatedMits.length })}
                               </span>
                             )}
                             <ChevronDown className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', isExpanded && 'rotate-180')} />
@@ -246,7 +248,7 @@ function ComponentDetailDialog({
                               ))
                             ) : (
                               <div className="px-10 py-2 text-[11px] text-muted-foreground/50 italic">
-                                No mitigations mapped for this threat
+                                {t('componentLibrary.detailDialog.noMitigationsForThreat')}
                               </div>
                             )}
                           </div>
@@ -263,7 +265,7 @@ function ComponentDetailDialog({
           {unmatchedMits.length > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">General Controls</span>
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{t('componentLibrary.detailDialog.generalControls')}</span>
                 <div className="h-px flex-1 bg-border/40" />
               </div>
               {unmatchedMits.map(m => (
@@ -286,7 +288,7 @@ function ComponentDetailDialog({
           {totalThreats === 0 && totalMits === 0 && (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
               <Shield className="h-8 w-8 mb-2 opacity-30" />
-              <p className="text-sm">No threats or mitigations linked yet.</p>
+              <p className="text-sm">{t('componentLibrary.detailDialog.noLinkedItems')}</p>
             </div>
           )}
         </div>
@@ -306,6 +308,7 @@ function KBPicker({
   selectedIds: number[];
   onChange: (ids: number[]) => void;
 }) {
+  const { t } = useTranslation('knowledge');
   const [items, setItems] = useState<{ id: number; name: string; category: string; description: string }[]>([]);
   const [query, setQuery] = useState('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -316,7 +319,7 @@ function KBPicker({
       const fn = type === 'threats'
         ? componentTemplatesApi.listKbThreats(frameworkId, q)
         : componentTemplatesApi.listKbMitigations(frameworkId, q);
-      fn.then(r => setItems(r.data)).catch(() => toast.error('Failed to load knowledge base items'));
+      fn.then(r => setItems(r.data)).catch(() => toast.error(t('componentLibrary.toasts.loadKbItemsError')));
     };
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => load(query), 300);
@@ -339,19 +342,19 @@ function KBPicker({
       <div className="flex items-center justify-between">
         <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</Label>
         {selectedIds.length > 0 && (
-          <span className="text-[10px] text-primary">{selectedIds.length} selected</span>
+          <span className="text-[10px] text-primary">{t('componentLibrary.selectedCount', { count: selectedIds.length })}</span>
         )}
       </div>
 
       {!frameworkId ? (
-        <div className="p-4 text-[11px] text-muted-foreground/60 italic text-center">Select a framework</div>
+        <div className="p-4 text-[11px] text-muted-foreground/60 italic text-center">{t('componentLibrary.kbPicker.selectFrameworkPrompt')}</div>
       ) : (
         <div className="flex flex-col h-full">
           {/* Search */}
           <div className="px-2 py-2 border-b border-border/40 shrink-0">
             <div className="relative">
               <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 text-muted-foreground pointer-events-none" />
-              <Input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search…" className="h-7 pl-7 text-xs" />
+              <Input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('componentLibrary.kbPicker.searchPlaceholder')} className="h-7 pl-7 text-xs" />
             </div>
           </div>
           {/* Selected chips */}
@@ -383,7 +386,7 @@ function KBPicker({
               </div>
             ))}
             {items.length === 0 && query && (
-              <p className="px-3 py-6 text-[11px] text-muted-foreground text-center">No results for "{query}"</p>
+              <p className="px-3 py-6 text-[11px] text-muted-foreground text-center">{t('componentLibrary.kbPicker.noResults', { query })}</p>
             )}
           </div>
         </div>
@@ -401,6 +404,7 @@ function ComponentFormDialog({
   initial?: ComponentTemplateDetail | null;
   categories: string[];
 }) {
+  const { t } = useTranslation(['knowledge', 'common']);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [category, setCategory] = useState('');
@@ -416,7 +420,7 @@ function ComponentFormDialog({
     componentTemplatesApi.listFrameworks().then(r => {
       setFrameworks(r.data);
       if (r.data.length > 0 && !activeFw) setActiveFw(r.data[0].id);
-    }).catch(() => toast.error('Failed to load frameworks'));
+    }).catch(() => toast.error(t('componentLibrary.toasts.loadFrameworksError')));
   }, []);
 
   useEffect(() => {
@@ -433,13 +437,13 @@ function ComponentFormDialog({
   }, [initial, open]);
 
   const handleSave = async () => {
-    if (!name || !slug || !category) { toast.error('Name, slug, and category are required'); return; }
+    if (!name || !slug || !category) { toast.error(t('componentLibrary.toasts.nameSlugCategoryRequired')); return; }
     setSaving(true);
     try {
       await onSave({ name, slug, category, node_type: nodeType, description, threat_ids: selectedThreatIds, mitigation_ids: selectedMitIds });
       onClose();
     } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'Failed to save component');
+      toast.error(err?.response?.data?.detail || t('componentLibrary.toasts.saveError'));
     } finally { setSaving(false); }
   };
 
@@ -450,14 +454,14 @@ function ComponentFormDialog({
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
           <div>
-            <h2 className="text-base font-semibold">{initial ? 'Edit Component' : 'New Component'}</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Threats and mitigations are linked directly from the Knowledge Base</p>
+            <h2 className="text-base font-semibold">{initial ? t('componentLibrary.formDialog.editTitle') : t('componentLibrary.formDialog.createTitle')}</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">{t('componentLibrary.formDialog.subtitle')}</p>
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/40 rounded-lg px-3 py-1.5">
-            <span className="font-semibold text-destructive">{selectedThreatIds.length}T</span>
+            <span className="font-semibold text-destructive">{t('componentLibrary.abbrev.threats', { count: selectedThreatIds.length })}</span>
             <span>·</span>
-            <span className="font-semibold text-emerald-600">{selectedMitIds.length}M</span>
-            <span className="text-muted-foreground/50">selected</span>
+            <span className="font-semibold text-emerald-600">{t('componentLibrary.abbrev.mitigations', { count: selectedMitIds.length })}</span>
+            <span className="text-muted-foreground/50">{t('componentLibrary.abbrev.selectedLabel')}</span>
           </div>
         </div>
 
@@ -467,37 +471,37 @@ function ComponentFormDialog({
           {/* Left: basic info (fixed) */}
           <div className="w-64 shrink-0 border-r border-border/50 flex flex-col">
             <div className="px-4 py-3 border-b border-border/40 bg-muted/20">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Component Info</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('componentLibrary.formDialog.infoSectionTitle')}</p>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
               <div className="space-y-1">
-                <Label className="text-[11px]">Name *</Label>
-                <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. AWS RDS" className="h-8 text-sm"
+                <Label className="text-[11px]">{t('componentLibrary.formDialog.nameLabel')}</Label>
+                <Input value={name} onChange={e => setName(e.target.value)} placeholder={t('componentLibrary.formDialog.namePlaceholder')} className="h-8 text-sm"
                   onBlur={() => !slug && setSlug(name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))} />
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px]">Slug *</Label>
-                <Input value={slug} onChange={e => setSlug(e.target.value)} placeholder="aws-rds" className="h-8 text-xs font-mono" />
+                <Label className="text-[11px]">{t('componentLibrary.formDialog.slugLabel')}</Label>
+                <Input value={slug} onChange={e => setSlug(e.target.value)} placeholder={t('componentLibrary.formDialog.slugPlaceholder')} className="h-8 text-xs font-mono" />
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px]">Category *</Label>
-                <Input value={category} onChange={e => setCategory(e.target.value)} list="cat-list2" placeholder="e.g. Databases" className="h-8 text-sm" />
+                <Label className="text-[11px]">{t('componentLibrary.formDialog.categoryLabel')}</Label>
+                <Input value={category} onChange={e => setCategory(e.target.value)} list="cat-list2" placeholder={t('componentLibrary.formDialog.categoryPlaceholder')} className="h-8 text-sm" />
                 <datalist id="cat-list2">{categories.map(c => <option key={c} value={c} />)}</datalist>
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px]">Node Type *</Label>
+                <Label className="text-[11px]">{t('componentLibrary.formDialog.nodeTypeLabel')}</Label>
                 <Select value={nodeType} onValueChange={setNodeType}>
                   <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="process">Process</SelectItem>
-                    <SelectItem value="datastore">Data Store</SelectItem>
-                    <SelectItem value="external">External Entity</SelectItem>
+                    <SelectItem value="process">{t('componentLibrary.nodeType.process')}</SelectItem>
+                    <SelectItem value="datastore">{t('componentLibrary.nodeType.datastore')}</SelectItem>
+                    <SelectItem value="external">{t('componentLibrary.nodeType.external')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-[11px]">Description</Label>
-                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder="Short description" className="h-8 text-sm" />
+                <Label className="text-[11px]">{t('componentLibrary.formDialog.descriptionLabel')}</Label>
+                <Input value={description} onChange={e => setDescription(e.target.value)} placeholder={t('componentLibrary.formDialog.descriptionPlaceholder')} className="h-8 text-sm" />
               </div>
             </div>
           </div>
@@ -527,8 +531,8 @@ function ComponentFormDialog({
             <div className="flex flex-1 min-h-0 divide-x divide-border/50">
               <div className="flex-1 min-w-0 flex flex-col">
                 <div className="px-3 py-2 border-b border-border/40 bg-muted/10 flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-destructive/80">Threats</span>
-                  {selectedThreatIds.length > 0 && <span className="text-[10px] text-destructive font-semibold">{selectedThreatIds.length} selected</span>}
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-destructive/80">{t('componentLibrary.formDialog.threatsSectionTitle')}</span>
+                  {selectedThreatIds.length > 0 && <span className="text-[10px] text-destructive font-semibold">{t('componentLibrary.selectedCount', { count: selectedThreatIds.length })}</span>}
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <KBPicker label="" frameworkId={activeFw} type="threats" selectedIds={selectedThreatIds} onChange={setSelectedThreatIds} />
@@ -536,8 +540,8 @@ function ComponentFormDialog({
               </div>
               <div className="flex-1 min-w-0 flex flex-col">
                 <div className="px-3 py-2 border-b border-border/40 bg-muted/10 flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Mitigations</span>
-                  {selectedMitIds.length > 0 && <span className="text-[10px] text-emerald-700 font-semibold">{selectedMitIds.length} selected</span>}
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">{t('componentLibrary.formDialog.mitigationsSectionTitle')}</span>
+                  {selectedMitIds.length > 0 && <span className="text-[10px] text-emerald-700 font-semibold">{t('componentLibrary.selectedCount', { count: selectedMitIds.length })}</span>}
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <KBPicker label="" frameworkId={activeFw} type="mitigations" selectedIds={selectedMitIds} onChange={setSelectedMitIds} />
@@ -550,11 +554,11 @@ function ComponentFormDialog({
         {/* Footer */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-border/50 shrink-0 bg-muted/10">
           <p className="text-[11px] text-muted-foreground">
-            Switch frameworks to add T&M from multiple frameworks. Selections accumulate across frameworks.
+            {t('componentLibrary.formDialog.footerHint')}
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-            <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : initial ? 'Save Changes' : 'Create'}</Button>
+            <Button variant="outline" size="sm" onClick={onClose}>{t('common:actions.cancel')}</Button>
+            <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('common:status.saving') : initial ? t('componentLibrary.formDialog.saveChanges') : t('common:actions.create')}</Button>
           </div>
         </div>
       </DialogContent>
@@ -564,6 +568,7 @@ function ComponentFormDialog({
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ComponentLibrary() {
+  const { t } = useTranslation(['knowledge', 'common']);
   const { isAdmin } = useAuth();
   const [groups, setGroups] = useState<ComponentTemplateGroup[]>([]);
   const [loading, setLoading] = useState(true);
@@ -585,7 +590,7 @@ export default function ComponentLibrary() {
         r.data.forEach(g => { initial[g.category] = true; });
         setExpandedGroups(initial);
       })
-      .catch(() => toast.error('Failed to load component library'))
+      .catch(() => toast.error(t('componentLibrary.toasts.loadLibraryError')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -596,7 +601,7 @@ export default function ComponentLibrary() {
       const r = await componentTemplatesApi.get(id);
       setDetailComponent(r.data);
       setShowDetail(true);
-    } catch { toast.error('Failed to load component'); }
+    } catch { toast.error(t('componentLibrary.toasts.loadComponentError')); }
   };
 
   const handleEdit = async (id: number) => {
@@ -604,40 +609,40 @@ export default function ComponentLibrary() {
       const r = await componentTemplatesApi.get(id);
       setEditComponent(r.data);
       setShowForm(true);
-    } catch { toast.error('Failed to load component'); }
+    } catch { toast.error(t('componentLibrary.toasts.loadComponentError')); }
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
       await componentTemplatesApi.remove(deleteTarget.id);
-      toast.success(`"${deleteTarget.name}" deleted`);
+      toast.success(t('componentLibrary.toasts.deleted', { name: deleteTarget.name }));
       setDeleteTarget(null);
       loadGroups();
-    } catch { toast.error('Failed to delete component'); }
+    } catch { toast.error(t('componentLibrary.toasts.deleteError')); }
   };
 
   const handleRevert = async (id: number, name: string) => {
     try {
       await componentTemplatesApi.revert(id);
-      toast.success(`"${name}" restored to original`);
+      toast.success(t('componentLibrary.toasts.reverted', { name }));
       loadGroups();
-    } catch { toast.error('Failed to revert component'); }
+    } catch { toast.error(t('componentLibrary.toasts.revertError')); }
   };
 
   const handleSave = async (data: { name: string; slug: string; category: string; node_type: string; icon?: string; description?: string; threat_ids: number[]; mitigation_ids: number[] }) => {
     try {
       if (editComponent) {
         await componentTemplatesApi.update(editComponent.id, data);
-        toast.success('Component updated');
+        toast.success(t('componentLibrary.toasts.updated'));
       } else {
         await componentTemplatesApi.create(data);
-        toast.success('Component created');
+        toast.success(t('componentLibrary.toasts.created'));
       }
       setEditComponent(null);
       loadGroups();
     } catch (e: any) {
-      toast.error(e?.response?.data?.detail || 'Failed to save component');
+      toast.error(e?.response?.data?.detail || t('componentLibrary.toasts.saveError'));
       throw e;
     }
   };
@@ -664,20 +669,20 @@ export default function ComponentLibrary() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <Package className="h-6 w-6 text-primary" />
-            Component Library
+            {t('componentLibrary.pageTitle')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Pre-built components with known threats and mitigations. Drag them from the diagram editor sidebar.
+            {t('componentLibrary.pageDescription')}
           </p>
           <div className="flex items-center gap-3 mt-2">
-            <span className="text-xs text-muted-foreground">{totalComponents} components across {groups.length} categories</span>
-            {customCount > 0 && <Badge variant="secondary" className="text-[10px] h-4">{customCount} custom</Badge>}
+            <span className="text-xs text-muted-foreground">{t('componentLibrary.summary', { count: totalComponents, categories: groups.length })}</span>
+            {customCount > 0 && <Badge variant="secondary" className="text-[10px] h-4">{t('componentLibrary.customCount', { count: customCount })}</Badge>}
           </div>
         </div>
         {isAdmin && (
           <Button size="sm" onClick={() => { setEditComponent(null); setShowForm(true); }} className="gap-1.5 shrink-0">
             <Plus className="h-4 w-4" />
-            New Component
+            {t('componentLibrary.newComponent')}
           </Button>
         )}
       </div>
@@ -688,7 +693,7 @@ export default function ComponentLibrary() {
         <Input
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Search components…"
+          placeholder={t('componentLibrary.searchPlaceholder')}
           className="pl-9 h-9"
         />
       </div>
@@ -720,9 +725,9 @@ export default function ComponentLibrary() {
                     <Table>
                       <TableHeader>
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="text-xs">Component</TableHead>
-                          <TableHead className="text-xs w-[110px]">Node Type</TableHead>
-                          <TableHead className="text-xs text-center w-[70px]">Threats</TableHead>
+                          <TableHead className="text-xs">{t('componentLibrary.table.component')}</TableHead>
+                          <TableHead className="text-xs w-[110px]">{t('componentLibrary.table.nodeType')}</TableHead>
+                          <TableHead className="text-xs text-center w-[70px]">{t('componentLibrary.table.threats')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -756,7 +761,7 @@ export default function ComponentLibrary() {
                                         onClick={e => e.stopPropagation()}
                                       >
                                         <button
-                                          title="Edit"
+                                          title={t('common:actions.edit')}
                                           onClick={() => handleEdit(comp.id)}
                                           className="h-5 w-5 flex items-center justify-center rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
                                         >
@@ -764,7 +769,7 @@ export default function ComponentLibrary() {
                                         </button>
                                         {!comp.is_custom && comp.is_modified && (
                                           <button
-                                            title="Revert to original"
+                                            title={t('componentLibrary.actionTitles.revert')}
                                             onClick={() => handleRevert(comp.id, comp.name)}
                                             className="h-5 w-5 flex items-center justify-center rounded hover:bg-amber-500/10 transition-colors text-muted-foreground hover:text-amber-600"
                                           >
@@ -775,7 +780,7 @@ export default function ComponentLibrary() {
                                         )}
                                         {comp.is_custom && (
                                           <button
-                                            title="Delete"
+                                            title={t('common:actions.delete')}
                                             onClick={() => setDeleteTarget({ id: comp.id, name: comp.name })}
                                             className="h-5 w-5 flex items-center justify-center rounded hover:bg-destructive/10 transition-colors text-muted-foreground hover:text-destructive"
                                           >
@@ -788,17 +793,17 @@ export default function ComponentLibrary() {
 
                                   {/* Status badge — right side */}
                                   {comp.is_custom ? (
-                                    <Badge variant="default" className="text-[9px] h-4 px-1.5 shrink-0">Custom</Badge>
+                                    <Badge variant="default" className="text-[9px] h-4 px-1.5 shrink-0">{t('componentLibrary.badges.custom')}</Badge>
                                   ) : comp.is_modified ? (
                                     <Badge variant="outline" className="text-[9px] h-4 px-1.5 shrink-0 gap-1" style={{ borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)', color: 'var(--risk-medium)' }}>
-                                      <Pencil className="h-2.5 w-2.5" />Modified
+                                      <Pencil className="h-2.5 w-2.5" />{t('componentLibrary.badges.modified')}
                                     </Badge>
                                   ) : null}
                                 </div>
                               </TableCell>
 
                               <TableCell onClick={e => e.stopPropagation()}>
-                                <Badge variant="outline" className="text-[10px]">{NODE_TYPE_LABEL[comp.node_type] ?? comp.node_type}</Badge>
+                                <Badge variant="outline" className="text-[10px]">{nodeTypeLabel(t, comp.node_type)}</Badge>
                               </TableCell>
 
                               <TableCell className="text-center" onClick={e => e.stopPropagation()}>
@@ -830,12 +835,12 @@ export default function ComponentLibrary() {
       <AlertDialog open={!!deleteTarget} onOpenChange={v => !v && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
-            <AlertDialogDescription>This cannot be undone. The component will be removed from the library.</AlertDialogDescription>
+            <AlertDialogTitle>{t('componentLibrary.deleteDialog.title', { name: deleteTarget?.name })}</AlertDialogTitle>
+            <AlertDialogDescription>{t('componentLibrary.deleteDialog.description')}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">{t('common:actions.delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

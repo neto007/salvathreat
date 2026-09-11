@@ -42,6 +42,7 @@ type UserRow = {
 	role: Role;
 	ldap_provider: string | null;
 	created_at: Date;
+	locale: string;
 	user_groups: { groups: { role: Role } }[];
 };
 
@@ -58,6 +59,7 @@ function toAuthUser(row: UserRow): AuthUser {
 		effectiveRole: computeEffectiveRole(row.role, groupRoles),
 		ldapProvider: row.ldap_provider,
 		createdAt: row.created_at,
+		locale: row.locale,
 	};
 }
 

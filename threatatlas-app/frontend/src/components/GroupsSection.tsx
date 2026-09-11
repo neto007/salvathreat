@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -54,6 +55,7 @@ const roleBadge = (role: UserRole): 'destructive' | 'default' | 'secondary' => {
 const emptyForm = { name: '', description: '', role: 'standard' as UserRole };
 
 export default function GroupsSection() {
+  const { t } = useTranslation(['userManagement', 'common']);
   const [groups, setGroups] = useState<Group[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -102,7 +104,7 @@ export default function GroupsSection() {
     if (Array.isArray(detail)) {
       return detail.map((d: any) => `${d.loc?.[d.loc.length - 1] ?? ''}: ${d.msg}`).join(' | ');
     }
-    return 'An unexpected error occurred';
+    return t('groupsSection.errors.unexpected');
   };
 
   const handleSubmit = async () => {
@@ -132,7 +134,7 @@ export default function GroupsSection() {
   };
 
   const handleDelete = async (g: Group) => {
-    if (!confirm(`Delete group "${g.name}"? Members won't be deleted — they just lose this group's role grant.`)) return;
+    if (!confirm(t('groupsSection.confirmDelete', { name: g.name }))) return;
     try {
       await groupsApi.delete(g.id);
       await load();
@@ -168,51 +170,49 @@ export default function GroupsSection() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5" />
-            Groups
+            {t('groupsSection.cardTitle')}
           </CardTitle>
           <CardDescription>
-            Grant roles to users via group membership. A user's effective role is the most permissive
-            between their direct role and any group they belong to.
+            {t('groupsSection.cardDescription')}
           </CardDescription>
         </div>
         <Dialog open={editorOpen} onOpenChange={setEditorOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4 mr-2" />
-              New Group
+              {t('groupsSection.newGroup')}
             </Button>
           </DialogTrigger>
           <DialogContent className="!max-w-xl">
             <DialogHeader>
-              <DialogTitle>{editingId === null ? 'Create Group' : 'Edit Group'}</DialogTitle>
+              <DialogTitle>{editingId === null ? t('groupsSection.dialog.createTitle') : t('groupsSection.dialog.editTitle')}</DialogTitle>
               <DialogDescription>
-                A group is a named bucket of users sharing a role. SCIM sync populates groups
-                automatically from your IdP.
+                {t('groupsSection.dialog.description')}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="g-name">Name *</Label>
+                <Label htmlFor="g-name">{t('groupsSection.dialog.nameLabel')}</Label>
                 <Input
                   id="g-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Threat Modelers"
+                  placeholder={t('groupsSection.dialog.namePlaceholder')}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="g-desc">Description</Label>
+                <Label htmlFor="g-desc">{t('groupsSection.dialog.descriptionLabel')}</Label>
                 <Input
                   id="g-desc"
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Optional description"
+                  placeholder={t('groupsSection.dialog.descriptionPlaceholder')}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="g-role">Role granted *</Label>
+                <Label htmlFor="g-role">{t('groupsSection.dialog.roleLabel')}</Label>
                 <Select
                   value={form.role}
                   onValueChange={(v) => setForm({ ...form, role: v as UserRole })}
@@ -222,9 +222,9 @@ export default function GroupsSection() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="admin">Admin — full access</SelectItem>
-                    <SelectItem value="standard">Standard — create & edit own resources</SelectItem>
-                    <SelectItem value="read_only">Read-only — view only</SelectItem>
+                    <SelectItem value="admin">{t('groupsSection.dialog.roleOptions.admin', { role: t('common:roles.admin') })}</SelectItem>
+                    <SelectItem value="standard">{t('groupsSection.dialog.roleOptions.standard', { role: t('common:roles.standard') })}</SelectItem>
+                    <SelectItem value="read_only">{t('groupsSection.dialog.roleOptions.readOnly', { role: t('common:roles.read_only') })}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -236,11 +236,11 @@ export default function GroupsSection() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setEditorOpen(false)} disabled={saving}>
-                Cancel
+                {t('groupsSection.dialog.cancel')}
               </Button>
               <Button onClick={handleSubmit} disabled={saving || !form.name}>
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                {editingId === null ? 'Create' : 'Save'}
+                {editingId === null ? t('groupsSection.dialog.create') : t('groupsSection.dialog.save')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -253,17 +253,17 @@ export default function GroupsSection() {
           </div>
         ) : groups.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">
-            No groups yet. Create one above or let SCIM sync populate them from your IdP.
+            {t('groupsSection.empty')}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('groupsSection.table.name')}</TableHead>
+                <TableHead>{t('groupsSection.table.description')}</TableHead>
+                <TableHead>{t('groupsSection.table.role')}</TableHead>
+                <TableHead>{t('groupsSection.table.source')}</TableHead>
+                <TableHead className="text-right">{t('groupsSection.table.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -274,24 +274,24 @@ export default function GroupsSection() {
                     {g.description || '—'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={roleBadge(g.role)}>{g.role}</Badge>
+                    <Badge variant={roleBadge(g.role)}>{t(`common:roles.${g.role}`)}</Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {g.scim_external_id ? (
-                      <Badge variant="outline">SCIM</Badge>
+                      <Badge variant="outline">{t('groupsSection.source.scim')}</Badge>
                     ) : (
-                      <span>local</span>
+                      <span>{t('groupsSection.source.local')}</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" size="sm" onClick={() => openMembers(g)}>
                         <Users className="h-4 w-4 mr-2" />
-                        Members
+                        {t('groupsSection.members')}
                       </Button>
                       <Button variant="ghost" size="sm" onClick={() => openEdit(g)}>
                         <Pencil className="h-4 w-4 mr-2" />
-                        Edit
+                        {t('groupsSection.edit')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -300,7 +300,7 @@ export default function GroupsSection() {
                         onClick={() => handleDelete(g)}
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
-                        Delete
+                        {t('groupsSection.delete')}
                       </Button>
                     </div>
                   </TableCell>
@@ -314,9 +314,9 @@ export default function GroupsSection() {
       <Dialog open={membersOpen} onOpenChange={setMembersOpen}>
         <DialogContent className="!max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Members of {membersGroup?.name}</DialogTitle>
+            <DialogTitle>{t('groupsSection.membersDialog.title', { groupName: membersGroup?.name })}</DialogTitle>
             <DialogDescription>
-              Click a user to add or remove them from this group. Changes apply immediately.
+              {t('groupsSection.membersDialog.description')}
             </DialogDescription>
           </DialogHeader>
           {membersGroup && (
@@ -342,12 +342,12 @@ export default function GroupsSection() {
                     {isMember ? (
                       <span className="flex items-center text-sm text-primary">
                         <UserMinus className="h-4 w-4 mr-1" />
-                        Member
+                        {t('groupsSection.membersDialog.member')}
                       </span>
                     ) : (
                       <span className="flex items-center text-sm text-muted-foreground">
                         <UserPlus2 className="h-4 w-4 mr-1" />
-                        Add
+                        {t('groupsSection.membersDialog.add')}
                       </span>
                     )}
                   </button>
@@ -356,7 +356,7 @@ export default function GroupsSection() {
             </div>
           )}
           <DialogFooter>
-            <Button onClick={() => setMembersOpen(false)}>Close</Button>
+            <Button onClick={() => setMembersOpen(false)}>{t('groupsSection.membersDialog.close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,0 +1,290 @@
+{
+  "dashboard": {
+    "greeting": {
+      "morning": "Bom dia",
+      "afternoon": "Boa tarde",
+      "evening": "Boa noite",
+      "fallbackName": "por aí",
+      "header": "{{greeting}}, {{name}}"
+    },
+    "summary_one": "{{count}} produto · {{threats}} ameaças · {{mitigations}} mitigações",
+    "summary_other": "{{count}} produtos · {{threats}} ameaças · {{mitigations}} mitigações",
+    "actions": {
+      "products": "Produtos",
+      "newDiagram": "Novo Diagrama"
+    },
+    "unknown": "Desconhecido",
+    "kpi": {
+      "totalThreats": {
+        "label": "Total de Ameaças",
+        "sub": "{{count}} ativas"
+      },
+      "critical": {
+        "label": "Críticas",
+        "subActive": "Ação imediata",
+        "subNone": "Nenhuma pendente"
+      },
+      "highRisk": {
+        "label": "Alto Risco",
+        "subActive": "Atenção prioritária",
+        "subNone": "Nenhuma pendente"
+      },
+      "mitigated": {
+        "label": "Mitigadas",
+        "sub": "{{percent}}% de cobertura"
+      },
+      "atRisk": {
+        "label": "Em Risco",
+        "allClear": "Tudo certo",
+        "criticalBadge": "{{count}}C",
+        "highBadge": "{{count}}A",
+        "more": "+{{count}} mais"
+      }
+    },
+    "stats": {
+      "totalThreats": {
+        "title": "Total de Ameaças",
+        "description": "Em todos os diagramas",
+        "trendActive": "{{count}} ativas",
+        "trendNone": "Nenhuma ameaça ativa"
+      },
+      "criticalRisk": {
+        "title": "Risco Crítico",
+        "description": "Prioridade máxima",
+        "trendActive": "Ação imediata",
+        "trendNone": "Nenhuma"
+      },
+      "highRisk": {
+        "title": "Alto Risco",
+        "description": "Requer atenção",
+        "trendActive": "Ação prioritária",
+        "trendNone": "Nenhuma"
+      },
+      "mitigated": {
+        "title": "Mitigadas",
+        "description": "Ameaças tratadas",
+        "trend": "{{percent}}% de cobertura"
+      }
+    },
+    "threatsList": {
+      "title": "Todas as Ameaças",
+      "searchPlaceholder": "Buscar ameaças…",
+      "statusFilter": {
+        "all": "Todos os Status",
+        "identified": "Identificada",
+        "mitigated": "Mitigada",
+        "accepted": "Aceita"
+      },
+      "severityFilter": {
+        "all": "Todas",
+        "label": "{{abbr}} ({{count}})"
+      }
+    },
+    "severity": {
+      "critical": "Crítica",
+      "high": "Alta",
+      "medium": "Média",
+      "low": "Baixa"
+    },
+    "statusLabels": {
+      "identified": "Identificada",
+      "mitigated": "Mitigada",
+      "accepted": "Aceita"
+    },
+    "empty": {
+      "title": "Nenhuma ameaça encontrada",
+      "filtered": "Tente ajustar seus filtros.",
+      "noData": "Nenhuma ameaça foi modelada ainda. Abra um diagrama e execute uma análise de IA."
+    },
+    "toast": {
+      "loadError": "Falha ao carregar dados do painel",
+      "updateCommentsError": "Falha ao atualizar comentários",
+      "updateStatusSuccess": "Status atualizado para {{status}}",
+      "updateStatusError": "Falha ao atualizar status",
+      "updateRiskError": "Falha ao atualizar avaliação de risco"
+    }
+  },
+  "analytics": {
+    "toast": {
+      "loadError": "Falha ao carregar dados de análise"
+    },
+    "kpi": {
+      "totalThreats": {
+        "title": "Total de Ameaças",
+        "sub": "Em {{count}} produtos"
+      },
+      "mitigationRatio": {
+        "title": "Taxa de Mitigação",
+        "sub": "{{count}} totalmente mitigadas"
+      },
+      "criticalAssets": {
+        "title": "Ativos Críticos em Risco",
+        "sub": "{{count}} alta/crítica sem mitigação"
+      },
+      "riskReduction": {
+        "title": "Redução de Risco",
+        "sub": "{{count}} controles ativos ({{percent}}%)"
+      }
+    },
+    "charts": {
+      "severity": {
+        "title": "Severidades de Risco",
+        "description": "Ameaças identificadas por nível de risco em todos os modelos"
+      },
+      "mitigationTrajectory": {
+        "title": "Trajetória de Mitigação",
+        "description": "Acompanhamento das implementações de mitigação da organização",
+        "centerLabel": "Controles",
+        "empty": "Nenhuma mitigação registrada ainda."
+      },
+      "topCategories": {
+        "title": "Principais Taxonomias de Ameaças",
+        "description": "Categorizações mais frequentes observadas em todo o sistema"
+      },
+      "threatStatus": {
+        "title": "Postura de Resolução",
+        "description": "Mapeamento de status de todas as ameaças modeladas"
+      }
+    },
+    "config": {
+      "threatStatus": {
+        "identified": "Identificada",
+        "mitigated": "Mitigada",
+        "accepted": "Aceita"
+      },
+      "mitigationStatus": {
+        "proposed": "Proposta",
+        "implemented": "Implementada",
+        "verified": "Verificada"
+      },
+      "severity": {
+        "critical": "Crítica",
+        "high": "Alta",
+        "medium": "Média",
+        "low": "Baixa"
+      },
+      "category": {
+        "count": "Ameaças",
+        "chart1": "Gráfico 1",
+        "chart2": "Gráfico 2",
+        "chart3": "Gráfico 3",
+        "chart4": "Gráfico 4",
+        "chart5": "Gráfico 5"
+      }
+    },
+    "topRiskProducts": {
+      "title": "Produtos de Maior Risco",
+      "description": "Mais ameaças altas/críticas em aberto sem mitigação ativa",
+      "empty": "Nenhum produto com ameaças de alto risco sem mitigação.",
+      "openBadge": "{{count}} em aberto"
+    },
+    "staleDiagrams": {
+      "title": "Modelos Desatualizados",
+      "description": "Diagramas não atualizados recentemente — podem precisar de revisão",
+      "empty": "Todos os modelos estão atualizados."
+    },
+    "riskMatrix": {
+      "title": "Matriz de Risco",
+      "description": "Mapa de calor de Probabilidade x Impacto ({{count}} ameaças com pontuação de risco)",
+      "impactHeader": "IMPACTO",
+      "likelihoodHeader": "PROBABILIDADE",
+      "levels": {
+        "veryLow": "Muito Baixa",
+        "low": "Baixa",
+        "medium": "Média",
+        "high": "Alta",
+        "veryHigh": "Muito Alta"
+      },
+      "empty": {
+        "title": "Nenhuma ameaça com avaliação de risco ainda.",
+        "hint": "Atribua probabilidade e impacto às ameaças para preencher a matriz."
+      },
+      "tooltip": {
+        "likelihoodImpact": "Probabilidade: {{likelihood}} / Impacto: {{impact}}",
+        "riskScore_one": "Pontuação de risco {{score}} · {{count}} ameaça",
+        "riskScore_other": "Pontuação de risco {{score}} · {{count}} ameaças"
+      },
+      "legend": {
+        "low": "Baixa (1–5)",
+        "medium": "Média (6–11)",
+        "high": "Alta (12–19)",
+        "critical": "Crítica (20–25)"
+      }
+    },
+    "riskTrend": {
+      "title": "Tendência de Risco ao Longo do Tempo",
+      "description": "Contagem de ameaças e mitigações entre as versões do diagrama",
+      "selectPlaceholder": "Selecionar diagrama",
+      "loadError": "Falha ao carregar histórico de versões",
+      "notEnough": {
+        "title": "Versões insuficientes para mostrar uma tendência.",
+        "hint": "Salve pelo menos 2 versões do diagrama para acompanhar o progresso ao longo do tempo."
+      },
+      "config": {
+        "threats": "Ameaças",
+        "mitigations": "Mitigações"
+      },
+      "tooltip": {
+        "riskScore": "Pontuação de risco: {{score}}"
+      }
+    },
+    "crossProduct": {
+      "title": "Panorama de Risco entre Produtos",
+      "description": "Distribuição da severidade das ameaças em todos os produtos",
+      "unscored": "Sem pontuação",
+      "tooltipTotal": "Total: {{total}}"
+    }
+  },
+  "approvals": {
+    "page": {
+      "title": "Minhas Aprovações",
+      "subtitle": "Aceites de risco atribuídos a você para revisão formal"
+    },
+    "toast": {
+      "loadError": "Falha ao carregar aprovações.",
+      "approveSuccess": "Aceite de risco aprovado.",
+      "rejectSuccess": "Aceite de risco rejeitado.",
+      "submitError": "Falha ao enviar a revisão. Tente novamente."
+    },
+    "kpi": {
+      "pendingReview": "Aguardando Revisão",
+      "overdue": "Atrasadas",
+      "reviewed": "Revisadas"
+    },
+    "columns": {
+      "pending": "Aguardando Revisão",
+      "approved": "Aprovadas",
+      "rejected": "Rejeitadas"
+    },
+    "empty": {
+      "pending": { "title": "Nenhum item pendente", "sub": "Tudo em dia!" },
+      "approved": { "title": "Nenhuma aprovação ainda", "sub": "Os itens aprovados aparecem aqui." },
+      "rejected": { "title": "Nenhuma rejeição ainda", "sub": "Os itens rejeitados aparecem aqui." }
+    },
+    "statusBadge": {
+      "approved": "Aprovado",
+      "rejected": "Rejeitado",
+      "pending": "Aguardando revisão"
+    },
+    "card": {
+      "justification": "Justificativa",
+      "acceptedBy": "Aceito por <bold>{{name}}</bold>",
+      "acceptedOn": "em <bold>{{date}}</bold>",
+      "reviewBy": "Revisar até <bold>{{date}}</bold>",
+      "overdue": "Atrasada",
+      "reviewedOn": "Revisado em {{date}}",
+      "approve": "Aprovar",
+      "reject": "Rejeitar",
+      "confirmApproval": "Confirmar aprovação",
+      "optionalNotePlaceholder": "Observação opcional…",
+      "approving": "Aprovando…",
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "rejectionNoteLabel": "Observação da rejeição",
+      "required": "(obrigatório)",
+      "rejectionNotePlaceholder": "Explique por que este aceite está sendo rejeitado…",
+      "rejecting": "Rejeitando…",
+      "confirmRejection": "Confirmar Rejeição"
+    }
+  }
+}

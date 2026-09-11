@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import i18n from '@/i18n';
 import { api } from '@/lib/api';
 
 interface User {
@@ -8,6 +9,7 @@ interface User {
   full_name: string | null;
   is_active: boolean;
   role: 'admin' | 'standard' | 'read_only';
+  locale: string;
   created_at: string;
 }
 
@@ -21,9 +23,18 @@ interface AuthContextType {
   isLoading: boolean;
   isAdmin: boolean;
   canWrite: boolean;
+  setLocale: (locale: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/** Applies a resolved locale to the running app and remembers it for the
+ * pre-login screens (i18next's own localStorage cache handles that part). */
+function applyLocale(locale: string | null | undefined) {
+  if (locale && i18n.language !== locale) {
+    i18n.changeLanguage(locale);
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -44,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUser(response.data);
+      applyLocale(response.data.locale);
     } catch (error) {
       console.error('Failed to fetch user:', error);
       logout();
@@ -64,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { Authorization: `Bearer ${access_token}` }
       });
       setUser(userResponse.data);
+      applyLocale(userResponse.data.locale);
     } catch (error) {
       console.error('Failed to fetch user after login:', error);
       // Clean up on failure
@@ -82,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setUser(userResponse.data);
+      applyLocale(userResponse.data.locale);
     } catch (error) {
       localStorage.removeItem('token');
       setToken(null);
@@ -93,6 +107,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('token');
     setToken(null);
     setUser(null);
+  };
+
+  /** Persists the chosen language to the user's profile (so it follows them
+   * across devices) and switches the running app immediately. */
+  const setLocale = async (locale: string) => {
+    i18n.changeLanguage(locale);
+    if (user) {
+      const response = await api.put('/users/me', { locale });
+      setUser(response.data);
+    }
   };
 
   const isAdmin = user?.role === 'admin';
@@ -108,7 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       isLoading,
       isAdmin,
-      canWrite
+      canWrite,
+      setLocale
     }}>
       {children}
     </AuthContext.Provider>

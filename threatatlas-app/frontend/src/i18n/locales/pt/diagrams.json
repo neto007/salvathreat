@@ -1,0 +1,131 @@
+{
+  "title": "Diagramas de Fluxo de Dados",
+  "subtitle": "Crie e visualize diagramas de fluxo de dados para seus produtos",
+  "selectProduct": {
+    "title": "Selecione um produto para começar",
+    "description": "Escolha um produto para visualizar e criar diagramas",
+    "placeholder": "Selecione um produto"
+  },
+  "list": {
+    "newDiagram": "Novo Diagrama",
+    "createDiagram": "Criar Diagrama",
+    "empty": {
+      "title": "Nenhum diagrama ainda",
+      "descriptionWrite": "Crie seu primeiro diagrama para começar a modelagem de ameaças",
+      "descriptionReadOnly": "Nenhum diagrama disponível para este produto"
+    },
+    "elementsCount_one": "{{count}} elemento",
+    "elementsCount_other": "{{count}} elementos"
+  },
+  "breadcrumb": {
+    "products": "Produtos"
+  },
+  "defaultDiagramName": "Novo Diagrama",
+  "toast": {
+    "loadProductsFailed": "Falha ao carregar produtos.",
+    "loadDiagramsFailed": "Falha ao carregar diagramas.",
+    "loadDiagramFailed": "Falha ao carregar diagrama.",
+    "diagramCreated": "Diagrama criado com sucesso.",
+    "createDiagramFailed": "Falha ao criar diagrama.",
+    "diagramSaved": "Diagrama salvo com sucesso.",
+    "saveDiagramFailed": "Falha ao salvar diagrama.",
+    "diagramDeleted": "Diagrama excluído com sucesso.",
+    "deleteDiagramFailed": "Falha ao excluir diagrama.",
+    "exportNotFound": "Não foi possível exportar — diagrama não encontrado.",
+    "exporting": "Exportando diagrama...",
+    "exportJpgFailed": "Falha ao exportar em JPG.",
+    "savedBy": "Salvo por {{name}}"
+  },
+  "importDialog": {
+    "title": "Importar Draw.io ou JSON",
+    "descriptionEmpty": "O diagrama atual está vazio — ele será substituído pela sua importação.",
+    "descriptionChoice": "Como você gostaria de importar o arquivo?",
+    "importIntoThis": {
+      "title": "Importar para este diagrama",
+      "description": "Substituir a tela vazia pelo seu arquivo"
+    },
+    "createNewSeparate": {
+      "title": "Criar um novo diagrama separado",
+      "description": "Manter este diagrama e adicionar outro"
+    },
+    "newDiagram": {
+      "title": "Novo Diagrama",
+      "description": "Criar um diagrama separado"
+    },
+    "replaceCurrent": {
+      "title": "Substituir Atual",
+      "description": "Sobrescrever este diagrama"
+    }
+  },
+  "toolbar": {
+    "autoSaved": "Salvo automaticamente",
+    "unsaved": "Não salvo",
+    "newModel": "Novo Modelo",
+    "editModel": "Editar Modelo",
+    "deleteModel": "Excluir Modelo",
+    "revisionNote": "Nota de Revisão",
+    "downloadJson": "Baixar (JSON)",
+    "downloadJpg": "Baixar (JPG)",
+    "versionHistory": "Histórico de Versões",
+    "aiThreatAnalysis": "Análise de Ameaças com IA",
+    "fitView": "Ajustar Visualização",
+    "riskHeatMap": "Mapa de Calor de Risco",
+    "importDrawio": "Importar Draw.io ou JSON",
+    "exitFullScreen": "Sair da Tela Cheia",
+    "fullScreen": "Tela Cheia",
+    "hideOverview": "Ocultar Visão Geral",
+    "showOverview": "Mostrar Visão Geral",
+    "hideZoomControls": "Ocultar Controles de Zoom",
+    "showZoomControls": "Mostrar Controles de Zoom",
+    "collapsePanel": "Recolher Painel",
+    "expandPanel": "Expandir Painel",
+    "saving": "Salvando…",
+    "save": "Salvar"
+  },
+  "versionNote": {
+    "label": "Nota de Versão",
+    "closeAriaLabel": "Fechar nota de versão",
+    "placeholder": "O que mudou nesta versão?"
+  },
+  "contextMenu": {
+    "addProcess": "Adicionar Processo",
+    "addDataStore": "Adicionar Armazenamento de Dados",
+    "addExternalEntity": "Adicionar Entidade Externa",
+    "addTrustBoundary": "Adicionar Limite de Confiança",
+    "paste": "Colar",
+    "selectAll": "Selecionar Tudo",
+    "duplicate": "Duplicar",
+    "removeAiFocus": "Remover Foco da IA",
+    "setAiFocus": "Definir como Foco da IA",
+    "shortcuts": {
+      "paste": "Ctrl+V",
+      "selectAll": "Ctrl+A",
+      "copy": "Ctrl+C",
+      "duplicate": "Ctrl+D",
+      "delete": "Del"
+    }
+  },
+  "canvas": {
+    "defaultEdgeLabel": "Fluxo de Dados"
+  },
+  "deleteElementDialog": {
+    "title": "Excluir Elemento",
+    "description": "Tem certeza de que deseja excluir \"{{label}}\"? Esta ação não pode ser desfeita e também removerá todas as ameaças e mitigações associadas."
+  },
+  "deleteDiagramDialog": {
+    "title": "Excluir Diagrama",
+    "description": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita e excluirá todos os elementos, ameaças e mitigações deste diagrama."
+  },
+  "tools": {
+    "process": "Processo",
+    "datastore": "Armazenamento de Dados",
+    "external": "Entidade Externa",
+    "boundary": "Limite de Confiança"
+  },
+  "toolPanel": {
+    "collapse": "Recolher painel",
+    "expand": "Expandir painel",
+    "components": "Componentes",
+    "kbBadge": "KB"
+  }
+}

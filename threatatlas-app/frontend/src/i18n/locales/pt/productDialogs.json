@@ -1,0 +1,178 @@
+{
+  "createProductWizard": {
+    "steps": {
+      "product": "Produto",
+      "diagram": "Diagrama",
+      "model": "Modelo"
+    },
+    "toasts": {
+      "loadUsersFailed": "Falha ao carregar a lista de usuários",
+      "productCreated": "Produto criado com sucesso",
+      "productCreatedImport": "Produto criado — importe seu diagrama abaixo",
+      "createProductFailed": "Falha ao criar o produto"
+    },
+    "errors": {
+      "productNameRequired": "O nome do produto é obrigatório.",
+      "diagramNameRequired": "O nome do diagrama é obrigatório."
+    },
+    "header": {
+      "step1Title": "Novo Produto",
+      "step2TitleChoose": "Configurar um Diagrama",
+      "step2TitleName": "Nomeie seu Diagrama",
+      "step3TitleChoose": "Configurar um Modelo",
+      "step3TitleFrameworks": "Selecionar Frameworks",
+      "step1Description": "Dê um nome ao seu produto e, se quiser, uma descrição.",
+      "step2DescriptionChoose": "Comece com uma tela em branco ou importe um arquivo existente.",
+      "step2DescriptionName": "Dê um nome ao seu diagrama. Você pode adicionar mais diagramas depois.",
+      "step3DescriptionChoose": "Você quer adicionar um modelo de ameaças a este diagrama?",
+      "step3DescriptionFrameworks": "Escolha os frameworks de modelagem de ameaças para aplicar a este diagrama."
+    },
+    "step1": {
+      "productNameLabel": "Nome do Produto",
+      "productNamePlaceholder": "ex.: API de Pagamentos, App Mobile",
+      "descriptionLabel": "Descrição",
+      "optional": "(opcional)",
+      "descriptionPlaceholder": "O que este produto faz?",
+      "descriptionHelp": "Descreva brevemente a finalidade deste produto.",
+      "visibilityLabel": "Visibilidade",
+      "privateTitle": "Privado",
+      "privateDescription": "Apenas usuários compartilhados",
+      "publicTitle": "Público",
+      "publicDescription": "Todos os usuários podem visualizar",
+      "hideAdditionalDetails": "Ocultar detalhes adicionais",
+      "showAdditionalDetails": "Mostrar detalhes adicionais (opcional)",
+      "statusLabel": "Status do projeto",
+      "statusPlaceholder": "Não especificado",
+      "statusOptions": {
+        "none": "Não especificado",
+        "design": "Design",
+        "development": "Desenvolvimento",
+        "testing": "Testes",
+        "deployment": "Implantação",
+        "production": "Produção"
+      },
+      "businessAreaLabel": "Área de negócio",
+      "businessAreaPlaceholder": "ex.: Pagamentos, Identidade, Marketing",
+      "ownerLabel": "Responsável pelo Produto",
+      "ownerPlaceholder": "Selecione um usuário…",
+      "ownerHelp": "O usuário responsável por este produto.",
+      "repositoryUrlLabel": "URL do Repositório",
+      "repositoryUrlPlaceholder": "https://github.com/org/repo",
+      "confluenceUrlLabel": "URL do Confluence",
+      "confluenceUrlPlaceholder": "https://empresa.atlassian.net/wiki/...",
+      "applicationUrlLabel": "URL da Aplicação",
+      "applicationUrlPlaceholder": "https://app.exemplo.com",
+      "reviewerLabel": "Revisor",
+      "reviewerPlaceholder": "ex.: Jane Smith, Líder de Segurança",
+      "reviewerHelp": "Pessoa que revisou e aprovou este modelo de ameaças.",
+      "contributorsLabel": "Contribuidores",
+      "contributorsPlaceholder": "ex.: Alice, Bob, Charlie",
+      "contributorsHelp": "Membros da equipe que contribuíram com este modelo de ameaças (separados por vírgula)."
+    },
+    "step2": {
+      "chooseDescription": "Comece com uma tela em branco ou importe um arquivo Draw.io/JSON existente.",
+      "blankCanvasTitle": "Tela em Branco",
+      "blankCanvasDescription": "Comece do zero",
+      "importTitle": "Importar Draw.io ou JSON",
+      "importDescription": "Arquivo .drawio, .xml ou .json",
+      "diagramNameLabel": "Nome do Diagrama",
+      "diagramNameHelp": "Um diagrama de fluxo de dados permite mapear visualmente seu sistema e associar ameaças a componentes específicos.",
+      "defaultDiagramName": "Arquitetura Principal",
+      "defaultImportedDiagramName": "Diagrama Importado"
+    },
+    "step3": {
+      "chooseDescription": "Modelos de ameaças ajudam você a identificar riscos e superfícies de ataque. Você pode adicionar um depois, se preferir.",
+      "createModelTitle": "Criar Modelo",
+      "createModelDescription": "Escolha um framework",
+      "skipTitle": "Pular por Agora",
+      "skipDescription": "Adicione modelos depois",
+      "selectedCount": "{{selected}} de {{total}} selecionados",
+      "selectAll": "Selecionar todos",
+      "deselectAll": "Desmarcar todos",
+      "defaultAnalysisName": "Análise {{name}}",
+      "defaultAnalysisNameFallback": "Análise"
+    },
+    "footer": {
+      "creating": "Criando…",
+      "createAndImport": "Criar e Importar",
+      "createAndOpen": "Criar e Abrir"
+    }
+  },
+  "shareProductDialog": {
+    "trigger": "Compartilhar",
+    "title": "Compartilhar Produto",
+    "description": "Gerencie quem pode acessar e editar \"{{productName}}\"",
+    "visibility": {
+      "heading": "Visibilidade",
+      "privateTitle": "Privado",
+      "privateDescription": "Apenas usuários compartilhados",
+      "publicTitle": "Público",
+      "publicDescription": "Todos os usuários podem visualizar"
+    },
+    "toasts": {
+      "visibilityPublic": "O produto agora é público",
+      "visibilityPrivate": "O produto agora é privado",
+      "visibilityUpdateFailed": "Falha ao atualizar a visibilidade",
+      "loadCollaboratorsFailed": "Falha ao carregar os colaboradores",
+      "collaboratorAdded": "Colaborador adicionado com sucesso",
+      "addCollaboratorFailed": "Falha ao adicionar colaborador",
+      "roleUpdated": "Função atualizada com sucesso",
+      "roleUpdateFailed": "Falha ao atualizar a função",
+      "collaboratorRemoved": "Colaborador removido",
+      "removeCollaboratorFailed": "Falha ao remover colaborador"
+    },
+    "addForm": {
+      "heading": "Adicionar Colaborador",
+      "userLabel": "Usuário",
+      "userPlaceholder": "Selecione um usuário",
+      "noAvailableUsers": "Nenhum usuário disponível",
+      "roleLabel": "Função",
+      "roleOptions": {
+        "owner": "Proprietário - Pode gerenciar colaboradores e editar",
+        "editor": "Editor - Pode editar o produto e os diagramas",
+        "viewer": "Visualizador - Acesso somente leitura"
+      },
+      "selectUserRequired": "Selecione um usuário",
+      "submit": "Adicionar Colaborador",
+      "submitting": "Adicionando..."
+    },
+    "list": {
+      "heading": "Colaboradores ({{count}})",
+      "empty": "Ainda não há colaboradores. Adicione alguém para compartilhar este produto.",
+      "columns": {
+        "user": "Usuário",
+        "email": "E-mail",
+        "role": "Função"
+      },
+      "roleOptions": {
+        "owner": "Proprietário",
+        "editor": "Editor",
+        "viewer": "Visualizador"
+      }
+    },
+    "removeDialog": {
+      "title": "Remover Colaborador",
+      "description": "Tem certeza de que deseja remover <strong>{{name}}</strong> deste produto? O acesso será perdido imediatamente.",
+      "confirm": "Remover"
+    }
+  },
+  "jiraIssuePreviewDialog": {
+    "title": "Criar Issue no Jira",
+    "description": "Revise e edite os detalhes abaixo antes de enviar ao Jira.",
+    "typeLabel": "Tipo:",
+    "priorityLabel": "Prioridade:",
+    "projectLabel": "Projeto / Board",
+    "loadingProjects": "Carregando projetos…",
+    "projectPlaceholder": "Selecione um projeto…",
+    "projectManualPlaceholder": "ex.: SEC",
+    "projectsError": "Não foi possível carregar os projetos. Você pode digitar a chave manualmente.",
+    "summaryLabel": "Resumo",
+    "summaryPlaceholder": "Resumo da issue…",
+    "descriptionLabel": "Descrição",
+    "descriptionPlaceholder": "Descrição da issue…",
+    "summaryRequired": "O resumo é obrigatório.",
+    "projectRequired": "O projeto é obrigatório.",
+    "creating": "Criando…",
+    "submit": "Criar Issue"
+  }
+}

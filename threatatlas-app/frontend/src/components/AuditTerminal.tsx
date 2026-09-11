@@ -10,6 +10,7 @@ import { Search, X, RefreshCw, ChevronDown } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 interface AuditEvent {
   id: number;
@@ -77,6 +78,7 @@ interface AuditTerminalProps {
 }
 
 export default function AuditTerminal({ productId, height = 480, className }: AuditTerminalProps) {
+  const { t } = useTranslation('misc');
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -102,7 +104,7 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
       setHasMore(data.length === LIMIT);
       setOffset(off + data.length);
     } catch {
-      toast.error('Failed to load audit log');
+      toast.error(t('auditTerminal.loadError'));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -144,7 +146,7 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
             <Input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="filter…"
+              placeholder={t('auditTerminal.filterPlaceholder')}
               className="h-6 pl-6 pr-5 text-[10px] font-mono w-32"
             />
             {search && (
@@ -160,7 +162,7 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
           <button
             onClick={() => setAutoScroll(v => !v)}
             className={cn('h-6 w-6 flex items-center justify-center rounded text-[10px] font-mono transition-colors', autoScroll ? 'text-green-600 dark:text-green-400 bg-green-500/10' : 'text-muted-foreground hover:text-foreground')}
-            title="Auto-scroll"
+            title={t('auditTerminal.autoScrollTitle')}
           >
             <ChevronDown className="h-3 w-3" />
           </button>
@@ -175,28 +177,28 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
         {loading ? (
           <div className="flex items-center gap-2 px-4 py-3 text-muted-foreground">
             <span className="animate-pulse">●</span>
-            <span>Loading audit log…</span>
+            <span>{t('auditTerminal.loading')}</span>
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-6 text-muted-foreground text-center">
-            {search ? `No events matching "${search}"` : 'No audit events yet.'}
+            {search ? t('auditTerminal.noMatch', { search }) : t('auditTerminal.noEvents')}
           </div>
         ) : (
           <>
             {/* Header line */}
             <div className="px-4 py-1.5 text-muted-foreground border-b border-border/50 dark:border-zinc-700/50 flex items-center gap-4 sticky top-0 bg-gray-50 dark:bg-zinc-950 z-10 text-[10px] font-bold uppercase tracking-wider">
-              <span className="w-36">Timestamp</span>
-              <span className="w-36">Action</span>
-              <span className="w-28">Actor</span>
-              <span>Detail</span>
-              {!productId && <span className="ml-auto">Product</span>}
+              <span className="w-36">{t('auditTerminal.columns.timestamp')}</span>
+              <span className="w-36">{t('auditTerminal.columns.action')}</span>
+              <span className="w-28">{t('auditTerminal.columns.actor')}</span>
+              <span>{t('auditTerminal.columns.detail')}</span>
+              {!productId && <span className="ml-auto">{t('auditTerminal.columns.product')}</span>}
             </div>
 
             {filtered.map((ev, i) => {
               const color = getActionColor(ev.action);
               const label = getActionLabel(ev.action);
               const detail = buildEventLine(ev);
-              const actor = ev.user_name || ev.user_email || 'system';
+              const actor = ev.user_name || ev.user_email || t('auditTerminal.systemActor');
               const ts = format(new Date(ev.created_at), 'yyyy-MM-dd HH:mm:ss');
               return (
                 <div
@@ -227,7 +229,7 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
                 disabled={loadingMore}
                 onClick={() => { setLoadingMore(true); fetchEvents(offset); }}
               >
-                {loadingMore ? '…loading more…' : '▼ load more'}
+                {loadingMore ? t('auditTerminal.loadingMore') : t('auditTerminal.loadMore')}
               </button>
             )}
             <div ref={endRef} />
@@ -237,8 +239,8 @@ export default function AuditTerminal({ productId, height = 480, className }: Au
 
       {/* Status bar */}
       <div className="flex items-center justify-between px-3 py-1 bg-muted/60 dark:bg-zinc-900 border-t border-border/50 dark:border-zinc-800 text-[10px] text-muted-foreground font-mono shrink-0">
-        <span>{filtered.length} event{filtered.length !== 1 ? 's' : ''}{search ? ' (filtered)' : ''}</span>
-        <span>ThreatAtlas Audit</span>
+        <span>{t('auditTerminal.eventCount', { count: filtered.length })}{search ? t('auditTerminal.filteredSuffix') : ''}</span>
+        <span>{t('auditTerminal.statusBarBrand')}</span>
       </div>
     </div>
   );

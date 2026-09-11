@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   ReactFlow,
@@ -124,6 +125,7 @@ const edgeTypes = {
 };
 
 export function DiagramsContent() {
+  const { t } = useTranslation(['diagrams', 'common']);
   const { canWrite } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -159,7 +161,7 @@ export function DiagramsContent() {
         if (selectedDiagramRef.current) {
           loadElementCounts(selectedDiagramRef.current, activeModelIdRef.current);
         }
-        toast(`Saved by ${userName}`, { duration: 2000 });
+        toast(t('toast.savedBy', { name: userName }), { duration: 2000 });
       },
     });
 
@@ -229,10 +231,10 @@ export function DiagramsContent() {
 
   const handleExportJpg = useCallback(async () => {
     const rfEl = document.querySelector('.react-flow') as HTMLElement | null;
-    if (!rfEl) { toast.error('Cannot export — diagram not found.'); return; }
+    if (!rfEl) { toast.error(t('toast.exportNotFound')); return; }
 
     try {
-      toast.info('Exporting diagram...');
+      toast.info(t('toast.exporting'));
 
       // Temporarily inline SVG styles on edge paths (html-to-image doesn't read CSS for SVG)
       const edgePaths = rfEl.querySelectorAll('.react-flow__edge path, .react-flow__edge line');
@@ -291,9 +293,9 @@ export function DiagramsContent() {
       document.body.removeChild(link);
     } catch (err) {
       console.error('JPG export error:', err);
-      toast.error('JPG export failed.');
+      toast.error(t('toast.exportJpgFailed'));
     }
-  }, [diagramName]);
+  }, [diagramName, t]);
 
   // ── Create-diagram wizard state ────────────────────────────────────────────
   // The wizard UI/creation logic lives in the shared <NewDiagramWizard/>.
@@ -476,7 +478,7 @@ export function DiagramsContent() {
       setProducts(response.data);
     } catch (error) {
       console.error('Error loading products:', error);
-      toast.error('Failed to load products.');
+      toast.error(t('toast.loadProductsFailed'));
     }
   };
 
@@ -486,7 +488,7 @@ export function DiagramsContent() {
       setDiagrams(response.data);
     } catch (error) {
       console.error('Error loading diagrams:', error);
-      toast.error('Failed to load diagrams.');
+      toast.error(t('toast.loadDiagramsFailed'));
     }
   };
 
@@ -513,7 +515,7 @@ export function DiagramsContent() {
       loadElementCounts(diagId, activeModelId);
     } catch (error) {
       console.error('Error loading diagram:', error);
-      toast.error('Failed to load diagram.');
+      toast.error(t('toast.loadDiagramFailed'));
     }
   };
 
@@ -523,16 +525,16 @@ export function DiagramsContent() {
     try {
       const response = await diagramsApi.create({
         product_id: selectedProduct,
-        name: 'New Diagram',
+        name: t('defaultDiagramName'),
         diagram_data: { nodes: [], edges: [] },
       });
 
       navigate(`/diagrams?product=${selectedProduct}&diagram=${response.data.id}`);
       loadDiagrams(selectedProduct);
-      toast.success('Diagram created successfully.');
+      toast.success(t('toast.diagramCreated'));
     } catch (error) {
       console.error('Error creating diagram:', error);
-      toast.error('Failed to create diagram.');
+      toast.error(t('toast.createDiagramFailed'));
     }
   };
 
@@ -615,11 +617,11 @@ export function DiagramsContent() {
       await loadDiagram(selectedDiagram);
       // Notify collaborators that the diagram was saved
       notifyDiagramSaved();
-      if (!silent) toast.success('Diagram saved successfully.');
+      if (!silent) toast.success(t('toast.diagramSaved'));
     } catch (error) {
       console.error('Error saving diagram:', error);
       setAutoSaveStatus('idle');
-      if (!silent) toast.error('Failed to save diagram.');
+      if (!silent) toast.error(t('toast.saveDiagramFailed'));
     } finally {
       setSaving(false);
     }
@@ -635,11 +637,11 @@ export function DiagramsContent() {
         targetHandle: params.targetHandle,
         type: 'custom',
         animated: true,
-        label: 'Data Flow',
+        label: t('canvas.defaultEdgeLabel'),
       };
       return [...eds, newEdge];
     }),
-    [setEdges]
+    [setEdges, t]
   );
 
   const onReconnect = useCallback(
@@ -708,13 +710,21 @@ export function DiagramsContent() {
 
   const componentNotifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Display labels for element types (used for default names when a new element is added)
+  const nodeTypeLabels: Record<string, string> = {
+    process: t('tools.process'),
+    datastore: t('tools.datastore'),
+    external: t('tools.external'),
+    boundary: t('tools.boundary'),
+  };
+
   const addNode = (type: string, label?: string): string => {
     const nodeId = `${type}-${Date.now()}`;
     const newNode: Node = {
       id: nodeId,
       type: 'custom',
       position: { x: Math.random() * 300 + 100, y: Math.random() * 300 + 100 },
-      data: { label: label ?? `New ${type}`, type },
+      data: { label: label ?? nodeTypeLabels[type] ?? type, type },
       zIndex: type === 'boundary' ? -1 : 10,
     };
     setNodes((nds) => {
@@ -750,7 +760,7 @@ export function DiagramsContent() {
     setSelectedElement({
       id: edge.id,
       type: 'edge',
-      label: (edge.label as string) || 'Data Flow'
+      label: (edge.label as string) || t('canvas.defaultEdgeLabel')
     });
     setRightPanelTab('inspector');
   };
@@ -783,10 +793,10 @@ export function DiagramsContent() {
       }
 
       loadDiagrams(selectedProduct);
-      toast.success('Diagram deleted successfully.');
+      toast.success(t('toast.diagramDeleted'));
     } catch (error) {
       console.error('Error deleting diagram:', error);
-      toast.error('Failed to delete diagram.');
+      toast.error(t('toast.deleteDiagramFailed'));
     }
   };
 
@@ -855,7 +865,7 @@ export function DiagramsContent() {
       id: nodeId,
       type: 'custom',
       position: position ?? { x: Math.random() * 300 + 100, y: Math.random() * 300 + 100 },
-      data: { label: `New ${type}`, type },
+      data: { label: nodeTypeLabels[type] ?? type, type },
       zIndex: type === 'boundary' ? -1 : 10,
     };
     setNodes(nds => {
@@ -863,7 +873,7 @@ export function DiagramsContent() {
       return next.sort((a, b) => (a.zIndex || 0) - (b.zIndex || 0));
     });
     setIsDirty(true);
-  }, [setNodes]);
+  }, [setNodes, nodeTypeLabels]);
 
   const handleSetAIFocus = useCallback((nodeId: string) => {
     setAiFocusNodeIds(prev =>
@@ -1002,7 +1012,7 @@ export function DiagramsContent() {
     if (!selectedProductData) { clearExtra(); return; }
     setExtra([
       {
-        label: 'Products',
+        label: t('breadcrumb.products'),
         href: '/products',
       },
       {
@@ -1025,21 +1035,21 @@ export function DiagramsContent() {
       <div className="flex-1 p-4 md:p-6 lg:p-8">
         <div className="max-w-2xl mx-auto space-y-6">
           <div>
-            <h1 className="text-3xl font-medium tracking-tight">Data Flow Diagrams</h1>
+            <h1 className="text-3xl font-medium tracking-tight">{t('title')}</h1>
             <p className="text-muted-foreground mt-1">
-              Create and visualize data flow diagrams for your products
+              {t('subtitle')}
             </p>
           </div>
           <Card>
             <CardContent className="flex flex-col items-center justify-center p-12">
               <Grid3x3 className="h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-lg font-medium mb-2">Select a product to get started</p>
+              <p className="text-lg font-medium mb-2">{t('selectProduct.title')}</p>
               <p className="text-sm text-muted-foreground mb-6 text-center">
-                Choose a product to view and create diagrams
+                {t('selectProduct.description')}
               </p>
               <Select value={selectedProduct?.toString()} onValueChange={(val) => navigate(`/diagrams?product=${val}`)}>
                 <SelectTrigger className="w-full max-w-64">
-                  <SelectValue placeholder="Select a product" />
+                  <SelectValue placeholder={t('selectProduct.placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {products.map((product) => (
@@ -1074,11 +1084,11 @@ export function DiagramsContent() {
       <Dialog open={showImportChoice} onOpenChange={setShowImportChoice}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Import Draw.io or JSON</DialogTitle>
+            <DialogTitle>{t('importDialog.title')}</DialogTitle>
             <DialogDescription>
               {nodes.length === 0
-                ? 'The current diagram is empty — it will be replaced with your import.'
-                : 'How would you like to import the file?'}
+                ? t('importDialog.descriptionEmpty')
+                : t('importDialog.descriptionChoice')}
             </DialogDescription>
           </DialogHeader>
           {nodes.length === 0 ? (
@@ -1094,8 +1104,8 @@ export function DiagramsContent() {
                   <Upload className="h-5 w-5 text-primary" />
                 </div>
                 <div className="text-left">
-                  <p className="font-semibold text-sm">Import into this diagram</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Replace the empty canvas with your file</p>
+                  <p className="font-semibold text-sm">{t('importDialog.importIntoThis.title')}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('importDialog.importIntoThis.description')}</p>
                 </div>
               </button>
               <button
@@ -1107,8 +1117,8 @@ export function DiagramsContent() {
                   <Plus className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <div className="text-left">
-                  <p className="font-semibold text-sm text-muted-foreground">Create a new separate diagram</p>
-                  <p className="text-xs text-muted-foreground/70 mt-0.5">Keep this diagram and add another</p>
+                  <p className="font-semibold text-sm text-muted-foreground">{t('importDialog.createNewSeparate.title')}</p>
+                  <p className="text-xs text-muted-foreground/70 mt-0.5">{t('importDialog.createNewSeparate.description')}</p>
                 </div>
               </button>
             </div>
@@ -1123,8 +1133,8 @@ export function DiagramsContent() {
                   <Plus className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm text-center">New Diagram</p>
-                  <p className="text-xs text-muted-foreground text-center mt-0.5">Create a separate diagram</p>
+                  <p className="font-semibold text-sm text-center">{t('importDialog.newDiagram.title')}</p>
+                  <p className="text-xs text-muted-foreground text-center mt-0.5">{t('importDialog.newDiagram.description')}</p>
                 </div>
               </button>
               <button
@@ -1136,8 +1146,8 @@ export function DiagramsContent() {
                   <Upload className="h-5 w-5 text-orange-500" />
                 </div>
                 <div>
-                  <p className="font-semibold text-sm text-center">Replace Current</p>
-                  <p className="text-xs text-muted-foreground text-center mt-0.5">Overwrite this diagram</p>
+                  <p className="font-semibold text-sm text-center">{t('importDialog.replaceCurrent.title')}</p>
+                  <p className="text-xs text-muted-foreground text-center mt-0.5">{t('importDialog.replaceCurrent.description')}</p>
                 </div>
               </button>
             </div>
@@ -1166,7 +1176,7 @@ export function DiagramsContent() {
         <div className="flex-1 space-y-6 mx-auto">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-3xl font-medium tracking-tight">Data Flow Diagrams</h1>
+              <h1 className="text-3xl font-medium tracking-tight">{t('title')}</h1>
               <p className="text-muted-foreground mt-1">
                 <Package className="inline-block mr-2 h-4 w-4 text-muted-foreground" />
                 {selectedProductData?.name}
@@ -1188,7 +1198,7 @@ export function DiagramsContent() {
               {canWrite && (
                 <Button onClick={openCreateWizard}>
                   <Plus className="mr-2 h-4 w-4" />
-                  New Diagram
+                  {t('list.newDiagram')}
                 </Button>
               )}
             </div>
@@ -1198,14 +1208,14 @@ export function DiagramsContent() {
             <Card>
               <CardContent className="flex flex-col items-center justify-center p-12">
                 <Grid3x3 className="h-12 w-12 text-muted-foreground mb-4" />
-                <p className="text-lg font-medium mb-2">No diagrams yet</p>
+                <p className="text-lg font-medium mb-2">{t('list.empty.title')}</p>
                 <p className="text-sm text-muted-foreground mb-6">
-                  {canWrite ? 'Create your first diagram to start threat modeling' : 'No diagrams available for this product'}
+                  {canWrite ? t('list.empty.descriptionWrite') : t('list.empty.descriptionReadOnly')}
                 </p>
                 {canWrite && (
                   <Button onClick={openCreateWizard}>
                     <Plus className="mr-2 h-4 w-4" />
-                    Create Diagram
+                    {t('list.createDiagram')}
                   </Button>
                 )}
               </CardContent>
@@ -1229,7 +1239,7 @@ export function DiagramsContent() {
                         <div>
                           <h3 className="font-semibold">{diagram.name}</h3>
                           <p className="text-sm text-muted-foreground">
-                            {diagram.diagram_data?.nodes?.length || 0} elements
+                            {t('list.elementsCount', { count: diagram.diagram_data?.nodes?.length || 0 })}
                           </p>
                         </div>
                       </div>
@@ -1257,13 +1267,13 @@ export function DiagramsContent() {
           {autoSaveStatus === 'saved' && !saving && (
             <span className="text-[11px] text-emerald-500 font-medium flex items-center gap-1 shrink-0">
               <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              Auto-saved
+              {t('toolbar.autoSaved')}
             </span>
           )}
           {autoSaveStatus === 'pending' && !saving && (
             <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse inline-block" />
-              Unsaved
+              {t('toolbar.unsaved')}
             </span>
           )}
         </div>
@@ -1301,7 +1311,7 @@ export function DiagramsContent() {
                       <Plus className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>New Model</TooltipContent>
+                  <TooltipContent>{t('toolbar.newModel')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1311,7 +1321,7 @@ export function DiagramsContent() {
                       <Pencil className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Edit Model</TooltipContent>
+                  <TooltipContent>{t('toolbar.editModel')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1321,7 +1331,7 @@ export function DiagramsContent() {
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Delete Model</TooltipContent>
+                  <TooltipContent>{t('toolbar.deleteModel')}</TooltipContent>
                 </Tooltip>
 
                 <div className="h-4 w-px bg-border/60 mx-0.5" />
@@ -1334,7 +1344,7 @@ export function DiagramsContent() {
                       <MessageSquare className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Revision Note</TooltipContent>
+                  <TooltipContent>{t('toolbar.revisionNote')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1343,7 +1353,7 @@ export function DiagramsContent() {
                       <Download className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Download (JSON)</TooltipContent>
+                  <TooltipContent>{t('toolbar.downloadJson')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1352,7 +1362,7 @@ export function DiagramsContent() {
                       <ImageIcon className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Download (JPG)</TooltipContent>
+                  <TooltipContent>{t('toolbar.downloadJpg')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1361,7 +1371,7 @@ export function DiagramsContent() {
                       <History className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Version History</TooltipContent>
+                  <TooltipContent>{t('toolbar.versionHistory')}</TooltipContent>
                 </Tooltip>
 
                 <div className="h-4 w-px bg-border/60 mx-0.5" />
@@ -1378,7 +1388,7 @@ export function DiagramsContent() {
                       <Sparkles className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>AI Threat Analysis</TooltipContent>
+                  <TooltipContent>{t('toolbar.aiThreatAnalysis')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1387,7 +1397,7 @@ export function DiagramsContent() {
                       <Grid3x3 className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Fit View</TooltipContent>
+                  <TooltipContent>{t('toolbar.fitView')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1401,7 +1411,7 @@ export function DiagramsContent() {
                       <Flame className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Risk Heat Map</TooltipContent>
+                  <TooltipContent>{t('toolbar.riskHeatMap')}</TooltipContent>
                 </Tooltip>
 
                 {/* Import Draw.io */}
@@ -1419,7 +1429,7 @@ export function DiagramsContent() {
                       <Upload className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Import Draw.io or JSON</TooltipContent>
+                  <TooltipContent>{t('toolbar.importDrawio')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1428,7 +1438,7 @@ export function DiagramsContent() {
                       {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{isFullscreen ? 'Exit Full Screen' : 'Full Screen'}</TooltipContent>
+                  <TooltipContent>{isFullscreen ? t('toolbar.exitFullScreen') : t('toolbar.fullScreen')}</TooltipContent>
                 </Tooltip>
 
                 <div className="h-4 w-px bg-border/60 mx-0.5" />
@@ -1445,7 +1455,7 @@ export function DiagramsContent() {
                       <Map className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{showMiniMap ? 'Hide Overview' : 'Show Overview'}</TooltipContent>
+                  <TooltipContent>{showMiniMap ? t('toolbar.hideOverview') : t('toolbar.showOverview')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1459,7 +1469,7 @@ export function DiagramsContent() {
                       <ZoomIn className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{showZoomControls ? 'Hide Zoom Controls' : 'Show Zoom Controls'}</TooltipContent>
+                  <TooltipContent>{showZoomControls ? t('toolbar.hideZoomControls') : t('toolbar.showZoomControls')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -1473,7 +1483,7 @@ export function DiagramsContent() {
                       <PanelRight className="h-4 w-4" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{rightPanelOpen ? 'Collapse Panel' : 'Expand Panel'}</TooltipContent>
+                  <TooltipContent>{rightPanelOpen ? t('toolbar.collapsePanel') : t('toolbar.expandPanel')}</TooltipContent>
                 </Tooltip>
               </div>
 
@@ -1486,7 +1496,7 @@ export function DiagramsContent() {
                 className="h-8 px-4 font-semibold shadow-sm bg-primary hover:bg-primary/90 transition-all active:scale-95"
               >
                 <Save className="mr-1.5 h-3.5 w-3.5" />
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('toolbar.saving') : t('toolbar.save')}
               </Button>
             </TooltipProvider>
           )}
@@ -1499,15 +1509,15 @@ export function DiagramsContent() {
           <Card className="border-primary/20 bg-background/95 backdrop-blur">
             <CardContent className="p-3">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Version Note</span>
-                <Button variant="ghost" size="icon" className="h-5 w-5" aria-label="Close version note" onClick={() => setShowVersionComment(false)}>
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('versionNote.label')}</span>
+                <Button variant="ghost" size="icon" className="h-5 w-5" aria-label={t('versionNote.closeAriaLabel')} onClick={() => setShowVersionComment(false)}>
                   <Plus className="h-3 w-3 rotate-45" />
                 </Button>
               </div>
               <Textarea
                 value={versionComment}
                 onChange={(e) => setVersionComment(e.target.value)}
-                placeholder="What changed in this version?"
+                placeholder={t('versionNote.placeholder')}
                 className="text-sm min-h-[100px] resize-none focus-visible:ring-1"
                 autoFocus
               />
@@ -1600,22 +1610,22 @@ export function DiagramsContent() {
             >
               {contextMenu.type === 'pane' && (
                 <>
-                  {(['process', 'datastore', 'external', 'boundary'] as const).map((t) => (
-                    <button key={t} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
-                      onClick={() => { handleAddFromContext(t, contextMenu.position); setContextMenu(null); }}>
-                      {t === 'process' ? 'Add Process' : t === 'datastore' ? 'Add Data Store' : t === 'external' ? 'Add External Entity' : 'Add Trust Boundary'}
+                  {(['process', 'datastore', 'external', 'boundary'] as const).map((elType) => (
+                    <button key={elType} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
+                      onClick={() => { handleAddFromContext(elType, contextMenu.position); setContextMenu(null); }}>
+                      {elType === 'process' ? t('contextMenu.addProcess') : elType === 'datastore' ? t('contextMenu.addDataStore') : elType === 'external' ? t('contextMenu.addExternalEntity') : t('contextMenu.addTrustBoundary')}
                     </button>
                   ))}
                   <div className="my-1 h-px bg-border" />
                   {clipboardRef.current.length > 0 && (
                     <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
                       onClick={() => { handlePaste(); setContextMenu(null); }}>
-                      <span>Paste</span><span className="text-[11px] text-muted-foreground">Ctrl+V</span>
+                      <span>{t('contextMenu.paste')}</span><span className="text-[11px] text-muted-foreground">{t('contextMenu.shortcuts.paste')}</span>
                     </button>
                   )}
                   <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
                     onClick={() => { handleSelectAll(); setContextMenu(null); }}>
-                    <span>Select All</span><span className="text-[11px] text-muted-foreground">Ctrl+A</span>
+                    <span>{t('contextMenu.selectAll')}</span><span className="text-[11px] text-muted-foreground">{t('contextMenu.shortcuts.selectAll')}</span>
                   </button>
                 </>
               )}
@@ -1623,29 +1633,29 @@ export function DiagramsContent() {
                 <>
                   <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
                     onClick={() => { handleCopy(contextMenu.nodeId!); setContextMenu(null); }}>
-                    <span>Copy</span><span className="text-[11px] text-muted-foreground">Ctrl+C</span>
+                    <span>{t('common:actions.copy')}</span><span className="text-[11px] text-muted-foreground">{t('contextMenu.shortcuts.copy')}</span>
                   </button>
                   <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors text-left"
                     onClick={() => { handleDuplicate(contextMenu.nodeId!); setContextMenu(null); }}>
-                    <span>Duplicate</span><span className="text-[11px] text-muted-foreground">Ctrl+D</span>
+                    <span>{t('contextMenu.duplicate')}</span><span className="text-[11px] text-muted-foreground">{t('contextMenu.shortcuts.duplicate')}</span>
                   </button>
                   <div className="my-1 h-px bg-border" />
                   <button className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-primary/10 hover:text-primary transition-colors text-left text-primary/80"
                     onClick={() => { handleSetAIFocus(contextMenu.nodeId!); setContextMenu(null); }}>
                     <span>✦</span>
-                    <span>{aiFocusNodeIds.includes(contextMenu.nodeId!) ? 'Remove AI Focus' : 'Set as AI Focus'}</span>
+                    <span>{aiFocusNodeIds.includes(contextMenu.nodeId!) ? t('contextMenu.removeAiFocus') : t('contextMenu.setAiFocus')}</span>
                   </button>
                   <div className="my-1 h-px bg-border" />
                   <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-destructive/10 hover:text-destructive transition-colors text-left text-destructive/80"
                     onClick={() => { handleDeleteFromContext(contextMenu.nodeId); setContextMenu(null); }}>
-                    <span>Delete</span><span className="text-[11px]">Del</span>
+                    <span>{t('common:actions.delete')}</span><span className="text-[11px]">{t('contextMenu.shortcuts.delete')}</span>
                   </button>
                 </>
               )}
               {contextMenu.type === 'edge' && contextMenu.edgeId && (
                 <button className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-destructive/10 hover:text-destructive transition-colors text-left text-destructive/80"
                   onClick={() => { handleDeleteFromContext(undefined, contextMenu.edgeId); setContextMenu(null); }}>
-                  <span>Delete</span><span className="text-[11px]">Del</span>
+                  <span>{t('common:actions.delete')}</span><span className="text-[11px]">{t('contextMenu.shortcuts.delete')}</span>
                 </button>
               )}
             </div>
@@ -1747,13 +1757,13 @@ export function DiagramsContent() {
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Element</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteElementDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{selectedElement?.label}"? This action cannot be undone and will also remove all associated threats and mitigations.
+              {t('deleteElementDialog.description', { label: selectedElement?.label })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 handleDeleteElement();
@@ -1761,7 +1771,7 @@ export function DiagramsContent() {
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1771,18 +1781,18 @@ export function DiagramsContent() {
       <AlertDialog open={!!diagramToDelete} onOpenChange={() => setDiagramToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Diagram</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteDiagramDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{diagramToDelete?.name}"? This action cannot be undone and will delete all elements, threats, and mitigations in this diagram.
+              {t('deleteDiagramDialog.description', { name: diagramToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteDiagram}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1836,10 +1846,10 @@ export function DiagramsContent() {
 
 // ── Diagram Tool Panel (icon-only by default, expands on toggle) ──────────────
 const TOOLS = [
-  { type: 'process',  Icon: Cpu,      label: 'Process',        color: 'var(--primary)',          hoverBg: 'color-mix(in srgb, var(--primary) 12%, transparent)' },
-  { type: 'datastore',Icon: Database, label: 'Data Store',     color: 'var(--element-datastore)', hoverBg: 'color-mix(in srgb, var(--element-datastore) 12%, transparent)' },
-  { type: 'external', Icon: Users,    label: 'External Entity',color: 'var(--element-external)',  hoverBg: 'color-mix(in srgb, var(--element-external) 12%, transparent)' },
-  { type: 'boundary', Icon: BoxIcon,  label: 'Trust Boundary', color: 'var(--element-boundary)',  hoverBg: 'color-mix(in srgb, var(--element-boundary) 15%, transparent)' },
+  { type: 'process',  Icon: Cpu,      labelKey: 'tools.process',  color: 'var(--primary)',          hoverBg: 'color-mix(in srgb, var(--primary) 12%, transparent)' },
+  { type: 'datastore',Icon: Database, labelKey: 'tools.datastore',color: 'var(--element-datastore)', hoverBg: 'color-mix(in srgb, var(--element-datastore) 12%, transparent)' },
+  { type: 'external', Icon: Users,    labelKey: 'tools.external', color: 'var(--element-external)',  hoverBg: 'color-mix(in srgb, var(--element-external) 12%, transparent)' },
+  { type: 'boundary', Icon: BoxIcon,  labelKey: 'tools.boundary', color: 'var(--element-boundary)',  hoverBg: 'color-mix(in srgb, var(--element-boundary) 15%, transparent)' },
 ] as const;
 
 function ToolPanel({
@@ -1851,6 +1861,7 @@ function ToolPanel({
   onAddComponent: (name: string, nodeType: string, id: number) => void;
   frameworkId?: number | null;
 }) {
+  const { t } = useTranslation('diagrams');
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -1862,26 +1873,29 @@ function ToolPanel({
       <button
         onClick={() => setExpanded(v => !v)}
         className="flex items-center justify-center h-10 w-full hover:bg-muted/40 transition-colors border-b border-border/40 shrink-0"
-        title={expanded ? 'Collapse panel' : 'Expand panel'}
+        title={expanded ? t('toolPanel.collapse') : t('toolPanel.expand')}
       >
         <ChevronRight className={`h-4 w-4 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
       </button>
 
       {/* Tool buttons + component library — scrollable */}
       <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-        {TOOLS.map(({ type, Icon, label, color, hoverBg }) => (
-          <button
-            key={type}
-            onClick={() => onAddNode(type)}
-            title={label}
-            className={`flex items-center gap-2.5 rounded-lg transition-all h-9 group ${expanded ? 'w-full px-2.5' : 'w-9 justify-center'}`}
-            onMouseEnter={e => (e.currentTarget.style.backgroundColor = hoverBg)}
-            onMouseLeave={e => (e.currentTarget.style.backgroundColor = '')}
-          >
-            <Icon className="h-4.5 w-4.5 shrink-0 group-hover:scale-110 transition-transform" style={{ color }} />
-            {expanded && <span className="text-sm font-medium text-left leading-none">{label}</span>}
-          </button>
-        ))}
+        {TOOLS.map(({ type, Icon, labelKey, color, hoverBg }) => {
+          const label = t(labelKey);
+          return (
+            <button
+              key={type}
+              onClick={() => onAddNode(type)}
+              title={label}
+              className={`flex items-center gap-2.5 rounded-lg transition-all h-9 group ${expanded ? 'w-full px-2.5' : 'w-9 justify-center'}`}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = hoverBg)}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = '')}
+            >
+              <Icon className="h-4.5 w-4.5 shrink-0 group-hover:scale-110 transition-transform" style={{ color }} />
+              {expanded && <span className="text-sm font-medium text-left leading-none">{label}</span>}
+            </button>
+          );
+        })}
 
         {/* Component Library — only shown when expanded */}
         {expanded && (
@@ -1889,8 +1903,8 @@ function ToolPanel({
             <div className="pt-1 pb-0.5">
               <div className="h-px bg-border/60 mx-0.5" />
               <div className="px-1 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                Components
-                <span className="text-[9px] font-normal text-primary bg-primary/10 rounded px-1">KB</span>
+                {t('toolPanel.components')}
+                <span className="text-[9px] font-normal text-primary bg-primary/10 rounded px-1">{t('toolPanel.kbBadge')}</span>
               </div>
             </div>
             <ComponentLibraryPanel onAddComponent={onAddComponent} frameworkId={frameworkId} />

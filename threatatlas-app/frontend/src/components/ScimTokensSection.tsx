@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +31,7 @@ import { Copy, KeyRound, Loader2, Plus, Trash2 } from 'lucide-react';
 import { scimTokensApi, type ScimToken } from '@/lib/api';
 
 export default function ScimTokensSection() {
+  const { t } = useTranslation('settings');
   const [tokens, setTokens] = useState<ScimToken[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,15 +66,15 @@ export default function ScimTokensSection() {
       setRevealOpen(true);
       await load();
     } catch (err: any) {
-      alert(err.response?.data?.detail ?? 'Failed to create token');
+      alert(err.response?.data?.detail ?? t('scimTokensSection.createError'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleRevoke = async (t: ScimToken) => {
-    if (!confirm(`Revoke token "${t.name}"? The IdP using it will stop syncing immediately.`)) return;
-    await scimTokensApi.revoke(t.id);
+  const handleRevoke = async (token: ScimToken) => {
+    if (!confirm(t('scimTokensSection.confirmRevoke', { name: token.name }))) return;
+    await scimTokensApi.revoke(token.id);
     await load();
   };
 
@@ -88,46 +90,45 @@ export default function ScimTokensSection() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <KeyRound className="h-5 w-5" />
-            SCIM Tokens
+            {t('scimTokensSection.title')}
           </CardTitle>
           <CardDescription>
-            Bearer tokens used by your IdP to push users/groups via SCIM 2.0.
+            {t('scimTokensSection.description')}
             <br />
-            Endpoint: <code className="text-xs">{scimBase}</code>
+            {t('scimTokensSection.endpointLabel')} <code className="text-xs">{scimBase}</code>
           </CardDescription>
         </div>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
-              New Token
+              {t('scimTokensSection.newToken')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Generate SCIM Token</DialogTitle>
+              <DialogTitle>{t('scimTokensSection.dialog.generateTitle')}</DialogTitle>
               <DialogDescription>
-                The plaintext token is shown exactly once. Save it in your IdP configuration
-                immediately — we only store a hash.
+                {t('scimTokensSection.dialog.generateDescription')}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2 py-4">
-              <Label htmlFor="token-name">Label *</Label>
+              <Label htmlFor="token-name">{t('scimTokensSection.fields.label')}</Label>
               <Input
                 id="token-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Keycloak SCIM, Okta production, ..."
+                placeholder={t('scimTokensSection.fields.labelPlaceholder')}
                 disabled={saving}
               />
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={saving}>
-                Cancel
+                {t('scimTokensSection.dialog.cancel')}
               </Button>
               <Button onClick={handleCreate} disabled={saving || !name}>
                 {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Generate
+                {t('scimTokensSection.dialog.generate')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -140,37 +141,37 @@ export default function ScimTokensSection() {
           </div>
         ) : tokens.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">
-            No SCIM tokens. Generate one to let an IdP push users/groups.
+            {t('scimTokensSection.empty')}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead>Last used</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('scimTokensSection.table.name')}</TableHead>
+                <TableHead>{t('scimTokensSection.table.created')}</TableHead>
+                <TableHead>{t('scimTokensSection.table.lastUsed')}</TableHead>
+                <TableHead className="text-right">{t('scimTokensSection.table.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {tokens.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell className="font-medium">{t.name}</TableCell>
+              {tokens.map((token) => (
+                <TableRow key={token.id}>
+                  <TableCell className="font-medium">{token.name}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {new Date(t.created_at).toLocaleString()}
+                    {new Date(token.created_at).toLocaleString()}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {t.last_used_at ? new Date(t.last_used_at).toLocaleString() : 'never'}
+                    {token.last_used_at ? new Date(token.last_used_at).toLocaleString() : t('scimTokensSection.never')}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
                       className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => handleRevoke(t)}
+                      onClick={() => handleRevoke(token)}
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
-                      Revoke
+                      {t('scimTokensSection.revoke')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -183,9 +184,9 @@ export default function ScimTokensSection() {
       <Dialog open={revealOpen} onOpenChange={setRevealOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Copy your SCIM token now</DialogTitle>
+            <DialogTitle>{t('scimTokensSection.reveal.title')}</DialogTitle>
             <DialogDescription>
-              This is the only time you'll see the plaintext. If you lose it, revoke and generate a new one.
+              {t('scimTokensSection.reveal.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-4">
@@ -199,7 +200,7 @@ export default function ScimTokensSection() {
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={() => setRevealOpen(false)}>Done</Button>
+            <Button onClick={() => setRevealOpen(false)}>{t('scimTokensSection.reveal.done')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

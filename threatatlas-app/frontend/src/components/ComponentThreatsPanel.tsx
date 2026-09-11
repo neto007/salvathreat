@@ -5,6 +5,7 @@
  * approve them directly — no AI call required.
  */
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Shield, X, CheckCheck, ChevronDown, ChevronRight, Loader2,
 } from 'lucide-react';
@@ -64,6 +65,7 @@ export default function ComponentThreatsPanel({
   diagramId, modelId, frameworkId, frameworkName,
   onClose, onApplied,
 }: ComponentThreatsPanelProps) {
+  const { t } = useTranslation('diagramEditorTools');
   const [threats, setThreats] = useState<KBThreatItem[]>([]);
   const [mitigations, setMitigations] = useState<KBMitigationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,9 +85,9 @@ export default function ComponentThreatsPanel({
         setSelectedMitIds(new Set(r.data.mitigations.map(m => m.id)));
         setExpandedThreats(new Set(r.data.threats.map(t => t.id)));
       })
-      .catch(() => toast.error('Failed to load component threats'))
+      .catch(() => toast.error(t('componentThreatsPanel.toast.loadFailed')))
       .finally(() => setLoading(false));
-  }, [componentId, frameworkId]);
+  }, [componentId, frameworkId, t]);
 
   const toggleThreat = (id: number) => {
     setSelectedThreatIds(prev => {
@@ -113,7 +115,7 @@ export default function ComponentThreatsPanel({
 
   const handleApply = async () => {
     if (!modelId) {
-      toast.error('No active model — create or select a threat model first');
+      toast.error(t('componentThreatsPanel.toast.noModel'));
       return;
     }
     setApplying(true);
@@ -130,10 +132,16 @@ export default function ComponentThreatsPanel({
       });
       const addedT = data.threats_added;
       const addedM = data.mitigations_added;
-      toast.success(`Added ${addedT} threat${addedT !== 1 ? 's' : ''} and ${addedM} mitigation${addedM !== 1 ? 's' : ''} for ${nodeName}`);
+      toast.success(t('componentThreatsPanel.toast.applied', {
+        threatCount: addedT,
+        threatWord: t('componentThreatsPanel.toast.threatWord', { count: addedT }),
+        mitigationCount: addedM,
+        mitigationWord: t('componentThreatsPanel.toast.mitigationWord', { count: addedM }),
+        nodeName,
+      }));
       onApplied();
     } catch (e) {
-      toast.error('Failed to apply threats/mitigations');
+      toast.error(t('componentThreatsPanel.toast.applyFailed'));
     } finally {
       setApplying(false);
     }
@@ -156,10 +164,10 @@ export default function ComponentThreatsPanel({
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold leading-tight truncate">{nodeName}</p>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {loading ? 'Loading KB threats…' : (
+            {loading ? t('componentThreatsPanel.loadingKb') : (
               frameworkName
-                ? `${threats.length} threats · ${mitigations.length} mitigations (${frameworkName})`
-                : `${threats.length} threats · ${mitigations.length} mitigations`
+                ? t('componentThreatsPanel.summaryWithFramework', { threatCount: threats.length, mitigationCount: mitigations.length, framework: frameworkName })
+                : t('componentThreatsPanel.summary', { threatCount: threats.length, mitigationCount: mitigations.length })
             )}
           </p>
         </div>
@@ -171,7 +179,7 @@ export default function ComponentThreatsPanel({
       {/* No model warning */}
       {noModel && !loading && threats.length > 0 && (
         <div className="px-4 py-2 bg-amber-500/8 border-b border-amber-500/20 text-[11px] text-amber-700 dark:text-amber-400">
-          No active model selected — create or select a threat model to add these to the diagram.
+          {t('componentThreatsPanel.noModelWarning')}
         </div>
       )}
 
@@ -183,7 +191,7 @@ export default function ComponentThreatsPanel({
           </div>
         ) : threats.length === 0 ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
-            No threats linked to this component for the active framework.
+            {t('componentThreatsPanel.emptyState')}
           </div>
         ) : (
           <div className="space-y-3">
@@ -218,7 +226,7 @@ export default function ComponentThreatsPanel({
                               onClick={() => toggleExpand(threat.id)}
                               className="flex items-center gap-0.5 text-[9px] text-emerald-600 font-semibold shrink-0 hover:text-emerald-700 transition-colors"
                             >
-                              <span>{relatedMits.length}M</span>
+                              <span>{t('componentThreatsPanel.mitigationsBadge', { count: relatedMits.length })}</span>
                               {isExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                             </button>
                           )}
@@ -260,13 +268,18 @@ export default function ComponentThreatsPanel({
       {!loading && threats.length > 0 && (
         <div className="flex items-center justify-between px-4 py-3 border-t border-border/50 shrink-0 bg-muted/20">
           <p className="text-[11px] text-muted-foreground">
-            <span className="font-semibold text-destructive">{selectedThreatIds.size}T</span>
-            {' · '}
-            <span className="font-semibold text-emerald-600">{selectedMitIds.size}M</span>
-            {' '}selected
+            <Trans
+              i18nKey="componentThreatsPanel.footer.selectionSummary"
+              t={t}
+              values={{ threatCount: selectedThreatIds.size, mitCount: selectedMitIds.size }}
+              components={{
+                t: <span className="font-semibold text-destructive" />,
+                m: <span className="font-semibold text-emerald-600" />,
+              }}
+            />
           </p>
           <div className="flex gap-2">
-            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onClose}>Skip</Button>
+            <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onClose}>{t('componentThreatsPanel.footer.skip')}</Button>
             <Button
               size="sm"
               className="h-7 text-xs gap-1.5"
@@ -274,7 +287,7 @@ export default function ComponentThreatsPanel({
               disabled={applying || noModel || (selectedThreatIds.size === 0 && selectedMitIds.size === 0)}
             >
               {applying ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCheck className="h-3 w-3" />}
-              {applying ? 'Adding…' : 'Add to diagram'}
+              {applying ? t('componentThreatsPanel.footer.adding') : t('componentThreatsPanel.footer.addToDiagram')}
             </Button>
           </div>
         </div>

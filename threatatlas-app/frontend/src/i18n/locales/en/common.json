@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "close": "Close",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "continue": "Continue",
+    "submit": "Submit",
+    "search": "Search",
+    "filter": "Filter",
+    "clear": "Clear",
+    "apply": "Apply",
+    "refresh": "Refresh",
+    "export": "Export",
+    "import": "Import",
+    "download": "Download",
+    "upload": "Upload",
+    "copy": "Copy",
+    "retry": "Retry",
+    "viewAll": "View all",
+    "loadMore": "Load more",
+    "signOut": "Sign out"
+  },
+  "status": {
+    "loading": "Loading...",
+    "saving": "Saving...",
+    "deleting": "Deleting...",
+    "success": "Success",
+    "error": "Error",
+    "warning": "Warning",
+    "noResults": "No results found",
+    "noData": "No data available"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "pt": "Português (Brasil)"
+  },
+  "roles": {
+    "admin": "Admin",
+    "standard": "Standard",
+    "read_only": "Read only"
+  }
+}

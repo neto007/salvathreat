@@ -1,0 +1,307 @@
+{
+  "settings": {
+    "sidebarTitle": "Configurações",
+    "nav": {
+      "team": { "label": "Equipe", "description": "Usuários e convites" },
+      "sso": { "label": "SSO e SCIM", "description": "Login único e provisionamento" },
+      "ai": { "label": "Modelo de IA", "description": "Configuração do LLM" },
+      "integrations": { "label": "Integrações", "description": "Tokens de API, JIRA, CI/CD" },
+      "audit": { "label": "Log de Auditoria", "description": "Registro de atividades do sistema" }
+    },
+    "sso": {
+      "title": "SSO e SCIM",
+      "description": "Configure provedores de Single Sign-On e o provisionamento de usuários via SCIM."
+    },
+    "audit": {
+      "title": "Log de Auditoria do Sistema",
+      "description": "Todas as ações relevantes de segurança em todos os produtos."
+    },
+    "language": {
+      "label": "Idioma",
+      "description": "Escolha o idioma da interface e das respostas do assistente de IA."
+    },
+    "copy": {
+      "title": "Copiar"
+    },
+    "apiTokens": {
+      "title": "Tokens de API",
+      "description": "Tokens de longa duração para pipelines de CI/CD e acesso máquina a máquina. Cada token é exibido apenas uma vez — copie-o imediatamente.",
+      "newToken": "Novo Token",
+      "namePlaceholder": "Nome do token (ex.: github-actions-prod)",
+      "creating": "Criando…",
+      "create": "Criar",
+      "cancel": "Cancelar",
+      "createdTitle": "Token criado — copie agora. Ele não será exibido novamente.",
+      "dismiss": "Já copiei — dispensar",
+      "loading": "Carregando…",
+      "empty": "Nenhum token de API ainda. Crie um para começar.",
+      "lastUsed": "Usado pela última vez em {{date}}",
+      "neverUsed": "Nunca usado",
+      "createdOn": "Criado em {{date}}",
+      "revokeTitle": "Revogar token",
+      "loadError": "Falha ao carregar os tokens de API",
+      "createError": "Falha ao criar o token",
+      "revokeSuccess": "Token \"{{name}}\" revogado",
+      "revokeError": "Falha ao revogar o token"
+    },
+    "jira": {
+      "title": "Integração com JIRA",
+      "description": "Conecte sua instância do JIRA para criar issues de segurança diretamente a partir dos cartões de ameaça.",
+      "connected": "Conectado",
+      "urlLabel": "URL do JIRA",
+      "urlPlaceholder": "https://suaempresa.atlassian.net",
+      "emailLabel": "E-mail",
+      "emailPlaceholder": "voce@empresa.com",
+      "apiTokenLabel": "Token de API",
+      "apiTokenKeepHint": "(deixe em branco para manter o token existente)",
+      "apiTokenPlaceholderConfigured": "••••••••••••••••",
+      "apiTokenPlaceholder": "Seu token de API do JIRA",
+      "getTokenTooltip": "Obter token de API na Atlassian",
+      "projectKeyLabel": "Chave de Projeto Padrão",
+      "projectKeyGlobalHint": "(padrão global)",
+      "projectKeyPlaceholder": "SEC",
+      "projectKeyHelp": "Usado quando nenhum padrão no nível do produto está definido. Os produtos podem sobrescrever isso em suas próprias configurações (ex.: SEC, INFRA, OPS).",
+      "save": "Salvar",
+      "saving": "Salvando…",
+      "testConnection": "Testar Conexão",
+      "testing": "Testando…",
+      "remove": "Remover",
+      "removing": "Removendo…",
+      "allFieldsRequired": "Todos os campos do JIRA são obrigatórios",
+      "saveSuccess": "Configuração do JIRA salva",
+      "saveError": "Falha ao salvar a configuração do JIRA",
+      "testSuccess": "Conectado como {{name}} ({{email}})",
+      "testError": "Falha no teste de conexão",
+      "removeSuccess": "Integração com o JIRA removida",
+      "removeError": "Falha ao remover a integração com o JIRA"
+    },
+    "cicd": {
+      "gateTitle": "Endpoint de Security Gate",
+      "gateDescription": "Chame este endpoint a partir do seu pipeline para verificar a postura de segurança. Retorna um JSON com um campo <code>pass</code> que pode ser usado como critério de aprovação do build.",
+      "endpointLabel": "Endpoint",
+      "queryParamsLabel": "Parâmetros de Consulta",
+      "curlLabel": "curl",
+      "ciIntegrationLabel": "Integração com CI/CD",
+      "exampleResponseLabel": "Exemplo de Resposta",
+      "defaultLabel": "padrão:",
+      "params": {
+        "failOnCritical": "Falha se existir qualquer ameaça de severidade crítica",
+        "failOnUnmitigatedHigh": "Falha se ameaças altas/críticas não tiverem mitigação ativa",
+        "minMitigationRatio": "Falha se a taxa de mitigação estiver abaixo deste limite (0.0–1.0)"
+      },
+      "markdownTitle": "Exportação de Relatório em Markdown",
+      "markdownDescription": "Baixe o relatório do modelo de ameaças em Markdown para PRs no GitHub, Confluence ou resumos de jobs de CI.",
+      "markdownFooter": "Também incluído no pacote ZIP na página do produto.",
+      "authTitle": "Autenticação",
+      "authDescription": "Gere um token de API de longa duração na aba <strong>Tokens de Acesso</strong> e armazene-o como <code>THREATATLAS_TOKEN</code> nos segredos do seu CI. O endpoint sempre retorna HTTP 200 — verifique o campo <code>pass</code>."
+    },
+    "integrations": {
+      "tabs": {
+        "tokens": "Tokens de Acesso",
+        "connections": "Conexões",
+        "cicd": "CI/CD"
+      }
+    }
+  },
+  "aiConfigTab": {
+    "title": "Configuração do Provedor de IA",
+    "description": "Configure o provedor de IA usado para a análise automatizada de modelagem de ameaças. Compatível com OpenAI, Anthropic e qualquer endpoint de API compatível com OpenAI. A chave de API é criptografada antes do armazenamento.",
+    "providerLabel": "Provedor",
+    "providers": {
+      "openai": { "description": "Modelos GPT via API da OpenAI" },
+      "anthropic": { "description": "Modelos Claude via API da Anthropic" },
+      "openai_compatible": { "description": "Endpoint personalizado (Ollama, LiteLLM, etc.)" }
+    },
+    "baseUrlLabel": "URL Base",
+    "baseUrlPlaceholder": "https://api.seuprovedor.com/v1",
+    "baseUrlHelp": "Deve ser compatível com OpenAI (ex.: Ollama, LiteLLM, Together AI, Mistral, etc.)",
+    "modelLabel": "Modelo",
+    "modelPlaceholder": "ex.: llama3.2, mistral-7b",
+    "apiKeyLabel": "Chave de API",
+    "apiKeyKeepHint": "(deixe em branco para manter a atual)",
+    "apiKeyPlaceholder": "sk-...",
+    "temperatureLabel": "Temperatura",
+    "temperatureHelp": "Menor = mais focado, Maior = mais criativo",
+    "maxTokensLabel": "Máximo de Tokens de Resposta",
+    "saveConfiguration": "Salvar Configuração",
+    "saving": "Salvando…",
+    "testConnection": "Testar Conexão",
+    "testing": "Testando…",
+    "enterApiKeyToTest": "Informe uma chave de API para testar",
+    "baseUrlRequired": "A URL base é obrigatória para provedores compatíveis com OpenAI",
+    "connectionSuccessful": "Conexão bem-sucedida",
+    "connectionFailed": "Falha na conexão",
+    "loadConfigError": "Falha ao carregar a configuração de IA",
+    "apiKeyRequired": "A chave de API é obrigatória",
+    "saveSuccess": "Configuração de IA salva",
+    "saveError": "Falha ao salvar a configuração",
+    "tokenConsumption": {
+      "title": "Consumo de Tokens",
+      "refresh": "Atualizar",
+      "description": "Uso total de tokens em todas as conversas de IA.",
+      "costEstimateNote": "Custo estimado com base nos preços de <bold>{{model}}</bold> (US$ {{input}}/1M de entrada · US$ {{output}}/1M de saída).",
+      "input": "Entrada",
+      "output": "Saída",
+      "tokens": "tokens",
+      "usage": "Uso",
+      "aiReplies": "{{count}} respostas de IA",
+      "estCost": "Custo Est.",
+      "usdLifetime": "USD total",
+      "pricingNA": "preço indisponível",
+      "inputOutputSplit": "Divisão de Entrada / Saída",
+      "total": "{{count}} no total",
+      "usageByModel": "Uso por Modelo",
+      "inTokensShort": "{{count}} de entrada",
+      "outTokensShort": "{{count}} de saída",
+      "messageCount_one": "{{count}} msg",
+      "messageCount_other": "{{count}} msgs",
+      "percentOfTotal": "{{percent}}% do total",
+      "estimated": "est.",
+      "noConversations": "Ainda não há conversas de IA — o uso de tokens aparecerá aqui após sua primeira análise.",
+      "noPricingData": "A estimativa de custo não está disponível para <badge>{{model}}</badge> — dados de preço não configurados para este modelo.",
+      "unableToLoad": "Não foi possível carregar as estatísticas de tokens."
+    }
+  },
+  "ldapProvidersSection": {
+    "title": "LDAP / Active Directory",
+    "description": "Autenticação direta em diretório. Use o SCIM separadamente para o provisionamento de grupos.",
+    "addButton": "Adicionar LDAP",
+    "dialog": {
+      "addTitle": "Adicionar Provedor LDAP",
+      "editTitle": "Editar Provedor LDAP",
+      "description": "Configure o bind de serviço usado para localizar um usuário antes de o ThreatAtlas verificar a senha do usuário com um bind separado.",
+      "cancel": "Cancelar",
+      "addProvider": "Adicionar Provedor",
+      "saveChanges": "Salvar Alterações"
+    },
+    "fields": {
+      "name": "Nome *",
+      "namePlaceholder": "corporate-ad",
+      "displayName": "Nome de exibição *",
+      "displayNamePlaceholder": "Active Directory Corporativo",
+      "host": "Host *",
+      "hostPlaceholder": "ad.exemplo.internal",
+      "port": "Porta *",
+      "encryption": "Criptografia",
+      "bindDn": "DN do bind de serviço *",
+      "bindDnPlaceholder": "CN=svc-threatatlas,OU=Service Accounts,DC=exemplo,DC=internal",
+      "bindPassword": "Senha do bind de serviço",
+      "bindPasswordPlaceholderKeep": "Deixe em branco para manter a senha atual",
+      "userBaseDn": "DN base de usuários *",
+      "userBaseDnPlaceholder": "OU=Users,DC=exemplo,DC=internal",
+      "userFilter": "Filtro de usuário *",
+      "userFilterPlaceholder": "(sAMAccountName={username})",
+      "userFilterHelp": "Deve conter exatamente um <code>{username}</code>; a entrada é escapada para filtro LDAP.",
+      "usernameAttribute": "Atributo de nome de usuário",
+      "emailAttribute": "Atributo de e-mail",
+      "displayNameAttribute": "Atributo de nome de exibição",
+      "activeDirectoryChecks": "Verificações de Active Directory",
+      "autoCreateUsers": "Criar usuários automaticamente",
+      "enabledOnLogin": "Habilitado no login",
+      "verifyTlsCertificate": "Verificar certificado TLS"
+    },
+    "encryptionOptions": {
+      "ldaps": "LDAPS",
+      "startTls": "STARTTLS",
+      "plain": "Sem criptografia (somente teste)"
+    },
+    "plainWarning": "O LDAP sem criptografia expõe credenciais na rede. Use apenas para um teste local isolado.",
+    "confirmDelete": "Excluir o provedor LDAP \"{{name}}\"? Provedores com usuários vinculados devem ser desabilitados em vez de excluídos.",
+    "errorGeneric": "Falha na operação LDAP",
+    "table": {
+      "provider": "Provedor",
+      "directory": "Diretório",
+      "mode": "Modo",
+      "status": "Status",
+      "actions": "Ações"
+    },
+    "empty": "Nenhum provedor LDAP configurado.",
+    "modeActiveDirectory": "Active Directory",
+    "modeLdap": "LDAP",
+    "statusEnabled": "Habilitado",
+    "statusDisabled": "Desabilitado",
+    "testButton": "Testar"
+  },
+  "ssoProvidersSection": {
+    "title": "Provedores SSO",
+    "description": "Provedores de identidade OIDC disponíveis na tela de login. URL de callback: <code>/api/auth/oidc/{name}/callback</code>",
+    "addProvider": "Adicionar Provedor",
+    "dialog": {
+      "addTitle": "Adicionar Provedor OIDC",
+      "editTitle": "Editar Provedor OIDC",
+      "addDescription": "Registre um novo provedor de identidade OIDC (EntraID, Okta, Keycloak, Ping, etc.)",
+      "editDescription": "Atualize a configuração do provedor. Deixe o client secret em branco para manter o valor atual.",
+      "cancel": "Cancelar",
+      "saving": "Salvando…",
+      "addProvider": "Adicionar Provedor",
+      "saveChanges": "Salvar Alterações"
+    },
+    "fields": {
+      "name": "Nome (slug) *",
+      "namePlaceholder": "entraid, okta, keycloak",
+      "nameHelp": "Usado na URL de callback. Letras minúsculas, dígitos, '-' e '_'. Imutável após a criação.",
+      "displayName": "Nome de exibição *",
+      "displayNamePlaceholder": "Microsoft Entra ID",
+      "issuer": "URL do Issuer *",
+      "issuerPlaceholder": "https://login.microsoftonline.com/<tenant-id>/v2.0",
+      "issuerHelp": "O documento de descoberta será obtido em <code>{issuer}/.well-known/openid-configuration</code>",
+      "metadataUrl": "URL de Descoberta (opcional)",
+      "metadataUrlPlaceholder": "Deixe em branco para derivar do issuer",
+      "metadataUrlHelp": "Sobrescreva a URL .well-known quando o IdP for acessível em um host diferente do backend em relação ao claim do issuer (ex.: nome de host interno da rede docker).",
+      "clientId": "Client ID *",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholderKeep": "Deixe em branco para manter o secret atual",
+      "scopes": "Escopos",
+      "status": "Status"
+    },
+    "statusOptions": {
+      "enabled": "Habilitado — exibido no login",
+      "disabled": "Desabilitado — oculto no login"
+    },
+    "confirmDelete": "Excluir o provedor OIDC \"{{name}}\"?",
+    "errorUnexpected": "Ocorreu um erro inesperado",
+    "table": {
+      "status": "Status",
+      "name": "Nome",
+      "displayName": "Nome de Exibição",
+      "issuer": "Issuer",
+      "clientId": "Client ID",
+      "actions": "Ações"
+    },
+    "empty": "Nenhum provedor SSO configurado. Clique em \"{{addProvider}}\" para conectar um provedor de identidade.",
+    "edit": "Editar",
+    "delete": "Excluir"
+  },
+  "scimTokensSection": {
+    "title": "Tokens SCIM",
+    "description": "Tokens Bearer usados pelo seu IdP para enviar usuários/grupos via SCIM 2.0.",
+    "endpointLabel": "Endpoint:",
+    "newToken": "Novo Token",
+    "dialog": {
+      "generateTitle": "Gerar Token SCIM",
+      "generateDescription": "O token em texto plano é exibido apenas uma vez. Salve-o na configuração do seu IdP imediatamente — armazenamos apenas um hash.",
+      "cancel": "Cancelar",
+      "generate": "Gerar"
+    },
+    "fields": {
+      "label": "Rótulo *",
+      "labelPlaceholder": "Keycloak SCIM, Okta produção, ..."
+    },
+    "empty": "Nenhum token SCIM. Gere um para permitir que um IdP envie usuários/grupos.",
+    "table": {
+      "name": "Nome",
+      "created": "Criado",
+      "lastUsed": "Usado pela última vez",
+      "actions": "Ações"
+    },
+    "never": "nunca",
+    "revoke": "Revogar",
+    "confirmRevoke": "Revogar o token \"{{name}}\"? O IdP que o utiliza deixará de sincronizar imediatamente.",
+    "createError": "Falha ao criar o token",
+    "reveal": {
+      "title": "Copie seu token SCIM agora",
+      "description": "Esta é a única vez que você verá o texto plano. Se perdê-lo, revogue e gere um novo.",
+      "done": "Concluído"
+    }
+  }
+}

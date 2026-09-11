@@ -1,14 +1,16 @@
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Bot, Webhook, Copy, Check, Plus, Trash2, Eye, EyeOff, KeyRound, Clock, Activity, FilePlus, FileX, ShieldCheck, ShieldOff, GitCommit, Loader2, ExternalLink, Terminal } from 'lucide-react';
+import { Users, Bot, Webhook, Copy, Check, Plus, Trash2, Eye, EyeOff, KeyRound, Clock, Activity, FilePlus, FileX, ShieldCheck, ShieldOff, GitCommit, Loader2, ExternalLink, Terminal, Languages } from 'lucide-react';
 import UserManagement from '@/pages/UserManagement';
 import AIConfigTab from '@/components/AIConfigTab';
 import AuditTerminal from '@/components/AuditTerminal';
 import SsoProvidersSection from '@/components/SsoProvidersSection';
 import LdapProvidersSection from '@/components/LdapProvidersSection';
 import ScimTokensSection from '@/components/ScimTokensSection';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,17 +29,18 @@ import { atomOneDark, atomOneLight } from 'react-syntax-highlighter/dist/esm/sty
 
 type SettingsSection = 'team' | 'sso' | 'ai' | 'audit' | 'integrations';
 
-interface NavItem { id: SettingsSection; label: string; icon: React.ElementType; adminOnly?: boolean; description?: string; }
+interface NavItem { id: SettingsSection; icon: React.ElementType; adminOnly?: boolean; }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'team',         label: 'Team',          icon: Users,    description: 'Users & invitations' },
-  { id: 'sso',          label: 'SSO & SCIM',    icon: ShieldCheck, adminOnly: true, description: 'Single sign-on & provisioning' },
-  { id: 'ai',           label: 'AI Model',      icon: Bot,     adminOnly: true, description: 'LLM configuration' },
-  { id: 'integrations', label: 'Integrations',  icon: Webhook,  description: 'API tokens, JIRA, CI/CD' },
-  { id: 'audit',        label: 'Audit Log',     icon: Terminal, adminOnly: true, description: 'System activity log' },
+  { id: 'team',         icon: Users },
+  { id: 'sso',          icon: ShieldCheck, adminOnly: true },
+  { id: 'ai',           icon: Bot,     adminOnly: true },
+  { id: 'integrations', icon: Webhook },
+  { id: 'audit',        icon: Terminal, adminOnly: true },
 ];
 
 export default function Settings() {
+  const { t } = useTranslation('settings');
   const { isAdmin } = useAuth();
   const [active, setActive] = useState<SettingsSection>('team');
 
@@ -49,7 +52,7 @@ export default function Settings() {
       {/* Left sidebar */}
       <aside className="w-52 shrink-0">
         <div className="sticky top-6">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 px-2">Settings</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-3 px-2">{t('settings.sidebarTitle')}</p>
           <nav className="space-y-0.5">
             {visibleNav.map(item => {
               const Icon = item.icon;
@@ -67,15 +70,21 @@ export default function Settings() {
                 >
                   <Icon className="h-4 w-4 shrink-0 mt-0.5" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium leading-snug">{item.label}</p>
-                    {item.description && (
-                      <p className="text-[10px] opacity-60 leading-tight">{item.description}</p>
-                    )}
+                    <p className="text-sm font-medium leading-snug">{t(`settings.nav.${item.id}.label`)}</p>
+                    <p className="text-[10px] opacity-60 leading-tight">{t(`settings.nav.${item.id}.description`)}</p>
                   </div>
                 </button>
               );
             })}
           </nav>
+          <div className="mt-6 px-2 space-y-2 border-t border-border/60 pt-4">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-1.5">
+              <Languages className="h-3 w-3" />
+              {t('settings.language.label')}
+            </p>
+            <LanguageSwitcher />
+            <p className="text-[10px] opacity-60 leading-tight">{t('settings.language.description')}</p>
+          </div>
         </div>
       </aside>
 
@@ -85,8 +94,8 @@ export default function Settings() {
         {active === 'sso' && isAdmin && (
           <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold">SSO & SCIM</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">Configure Single Sign-On providers and SCIM user provisioning.</p>
+              <h2 className="text-lg font-semibold">{t('settings.sso.title')}</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">{t('settings.sso.description')}</p>
             </div>
             <SsoProvidersSection />
             <LdapProvidersSection />
@@ -98,8 +107,8 @@ export default function Settings() {
         {active === 'audit' && isAdmin && (
           <div className="space-y-4">
             <div>
-              <h2 className="text-lg font-semibold">System Audit Log</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">All security-relevant actions across every product.</p>
+              <h2 className="text-lg font-semibold">{t('settings.audit.title')}</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">{t('settings.audit.description')}</p>
             </div>
             <AuditTerminal height={600} />
           </div>
@@ -111,6 +120,7 @@ export default function Settings() {
 
 // ── Copy-to-clipboard helper ──────────────────────────────────────────────────
 function CopyButton({ text }: { text: string }) {
+  const { t } = useTranslation('settings');
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
     navigator.clipboard.writeText(text).then(() => {
@@ -122,7 +132,7 @@ function CopyButton({ text }: { text: string }) {
     <button
       onClick={handleCopy}
       className="ml-2 p-1 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-      title="Copy"
+      title={t('settings.copy.title')}
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
     </button>
@@ -174,6 +184,7 @@ function CodeBlock({ code, language = '' }: { code: string; language?: string })
 
 // ── API Token management ──────────────────────────────────────────────────────
 function ApiTokensSection() {
+  const { t } = useTranslation('settings');
   const [tokens, setTokens] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -186,7 +197,7 @@ function ApiTokensSection() {
   const loadTokens = () => {
     apiTokensApi.list()
       .then(r => setTokens(r.data))
-      .catch(() => toast.error('Failed to load API tokens'))
+      .catch(() => toast.error(t('settings.apiTokens.loadError')))
       .finally(() => setLoading(false));
   };
 
@@ -203,7 +214,7 @@ function ApiTokensSection() {
       setShowCreate(false);
       loadTokens();
     } catch {
-      toast.error('Failed to create token');
+      toast.error(t('settings.apiTokens.createError'));
     } finally {
       setCreating(false);
     }
@@ -213,9 +224,9 @@ function ApiTokensSection() {
     try {
       await apiTokensApi.revoke(id);
       setTokens(prev => prev.filter(t => t.id !== id));
-      toast.success(`Token "${name}" revoked`);
+      toast.success(t('settings.apiTokens.revokeSuccess', { name }));
     } catch {
-      toast.error('Failed to revoke token');
+      toast.error(t('settings.apiTokens.revokeError'));
     }
   };
 
@@ -232,16 +243,16 @@ function ApiTokensSection() {
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-primary" />
-              API Tokens
+              {t('settings.apiTokens.title')}
             </CardTitle>
             <CardDescription className="mt-1">
-              Long-lived tokens for CI/CD pipelines and machine-to-machine access. Each token is shown only once — copy it immediately.
+              {t('settings.apiTokens.description')}
             </CardDescription>
           </div>
           {!showCreate && (
             <Button size="sm" variant="outline" className="h-8 gap-1.5 shrink-0" onClick={() => setShowCreate(true)}>
               <Plus className="h-3.5 w-3.5" />
-              New Token
+              {t('settings.apiTokens.newToken')}
             </Button>
           )}
         </div>
@@ -251,7 +262,7 @@ function ApiTokensSection() {
         {showCreate && (
           <div className="flex gap-2 items-center p-3 rounded-lg border border-primary/20 bg-primary/3">
             <Input
-              placeholder="Token name (e.g. github-actions-prod)"
+              placeholder={t('settings.apiTokens.namePlaceholder')}
               value={newName}
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && handleCreate()}
@@ -259,10 +270,10 @@ function ApiTokensSection() {
               autoFocus
             />
             <Button size="sm" className="h-8 shrink-0" onClick={handleCreate} disabled={creating || !newName.trim()}>
-              {creating ? 'Creating…' : 'Create'}
+              {creating ? t('settings.apiTokens.creating') : t('settings.apiTokens.create')}
             </Button>
             <Button size="sm" variant="ghost" className="h-8 shrink-0" onClick={() => { setShowCreate(false); setNewName(''); }}>
-              Cancel
+              {t('settings.apiTokens.cancel')}
             </Button>
           </div>
         )}
@@ -270,7 +281,7 @@ function ApiTokensSection() {
         {/* Newly created token — show once */}
         {revealedToken && (
           <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2">
-            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Token created — copy it now. It won't be shown again.</p>
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">{t('settings.apiTokens.createdTitle')}</p>
             <div className="flex items-center gap-2">
               <code className="flex-1 font-mono text-xs bg-background rounded px-2 py-1.5 border border-border/60 break-all">
                 {revealedVisible ? revealedToken : '••••••••••••••••••••••••••••••••••••••••'}
@@ -283,16 +294,16 @@ function ApiTokensSection() {
               </button>
             </div>
             <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => { setRevealedToken(null); setRevealedVisible(false); }}>
-              I've copied it — dismiss
+              {t('settings.apiTokens.dismiss')}
             </Button>
           </div>
         )}
 
         {/* Token list */}
         {loading ? (
-          <p className="text-xs text-muted-foreground py-2">Loading…</p>
+          <p className="text-xs text-muted-foreground py-2">{t('settings.apiTokens.loading')}</p>
         ) : tokens.length === 0 ? (
-          <p className="text-xs text-muted-foreground py-2">No API tokens yet. Create one to get started.</p>
+          <p className="text-xs text-muted-foreground py-2">{t('settings.apiTokens.empty')}</p>
         ) : (
           <div className="space-y-1.5">
             {tokens.map(token => (
@@ -306,14 +317,14 @@ function ApiTokensSection() {
                 </div>
                 <div className="text-xs text-muted-foreground shrink-0 text-right">
                   {token.last_used_at
-                    ? <span>Last used {format(new Date(token.last_used_at), 'MMM d')}</span>
-                    : <span className="italic">Never used</span>}
-                  <div>Created {format(new Date(token.created_at), 'MMM d, yyyy')}</div>
+                    ? <span>{t('settings.apiTokens.lastUsed', { date: format(new Date(token.last_used_at), 'MMM d') })}</span>
+                    : <span className="italic">{t('settings.apiTokens.neverUsed')}</span>}
+                  <div>{t('settings.apiTokens.createdOn', { date: format(new Date(token.created_at), 'MMM d, yyyy') })}</div>
                 </div>
                 <button
                   onClick={() => handleRevoke(token.id, token.name)}
                   className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors shrink-0"
-                  title="Revoke token"
+                  title={t('settings.apiTokens.revokeTitle')}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -328,6 +339,7 @@ function ApiTokensSection() {
 
 // ── JIRA Integration config section ──────────────────────────────────────────
 function JiraConfigSection() {
+  const { t } = useTranslation('settings');
   const [config, setConfig] = useState<{
     jira_url: string;
     jira_email: string;
@@ -367,7 +379,7 @@ function JiraConfigSection() {
 
   const handleSave = async () => {
     if (!config.jira_url || !config.jira_email || !config.jira_token || !config.jira_project_key) {
-      toast.error('All JIRA fields are required');
+      toast.error(t('settings.jira.allFieldsRequired'));
       return;
     }
     setSaving(true);
@@ -378,10 +390,10 @@ function JiraConfigSection() {
         jira_token: config.jira_token,
         jira_project_key: config.jira_project_key,
       });
-      toast.success('JIRA configuration saved');
+      toast.success(t('settings.jira.saveSuccess'));
       setConfig(prev => ({ ...prev, configured: true, jira_token: '' }));
     } catch {
-      toast.error('Failed to save JIRA configuration');
+      toast.error(t('settings.jira.saveError'));
     } finally {
       setSaving(false);
     }
@@ -391,9 +403,9 @@ function JiraConfigSection() {
     setTesting(true);
     try {
       const r = await jiraApi.test();
-      toast.success(`Connected as ${r.data.display_name} (${r.data.email})`);
+      toast.success(t('settings.jira.testSuccess', { name: r.data.display_name, email: r.data.email }));
     } catch (err: any) {
-      const msg = err?.response?.data?.detail || 'Connection test failed';
+      const msg = err?.response?.data?.detail || t('settings.jira.testError');
       toast.error(msg);
     } finally {
       setTesting(false);
@@ -405,9 +417,9 @@ function JiraConfigSection() {
     try {
       await jiraApi.remove();
       setConfig({ jira_url: '', jira_email: '', jira_token: '', jira_project_key: '', configured: false });
-      toast.success('JIRA integration removed');
+      toast.success(t('settings.jira.removeSuccess'));
     } catch {
-      toast.error('Failed to remove JIRA integration');
+      toast.error(t('settings.jira.removeError'));
     } finally {
       setRemoving(false);
     }
@@ -433,16 +445,16 @@ function JiraConfigSection() {
               <svg className="h-4 w-4 text-[#0052CC]" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M11.571 11.429 6.857 6.714A.571.571 0 0 1 7.27 5.77l4.3 4.3 4.3-4.3a.571.571 0 0 1 .414 1.072l-4.714 4.586zm0 5.714L6.857 12.43a.571.571 0 0 1 .413-.944l4.3 4.3 4.3-4.3a.571.571 0 1 1 .808.808l-4.714 4.848z" />
               </svg>
-              JIRA Integration
+              {t('settings.jira.title')}
             </CardTitle>
             <CardDescription className="mt-1">
-              Connect your JIRA instance to create security issues directly from threat cards.
+              {t('settings.jira.description')}
             </CardDescription>
           </div>
           {config.configured && (
             <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
               <Check className="h-3.5 w-3.5" />
-              Connected
+              {t('settings.jira.connected')}
             </span>
           )}
         </div>
@@ -451,10 +463,10 @@ function JiraConfigSection() {
         <div className="grid gap-3">
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              JIRA URL
+              {t('settings.jira.urlLabel')}
             </label>
             <Input
-              placeholder="https://yourcompany.atlassian.net"
+              placeholder={t('settings.jira.urlPlaceholder')}
               value={config.jira_url}
               onChange={e => setConfig(prev => ({ ...prev, jira_url: e.target.value }))}
               className="h-9 text-sm"
@@ -463,11 +475,11 @@ function JiraConfigSection() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Email
+              {t('settings.jira.emailLabel')}
             </label>
             <Input
               type="email"
-              placeholder="you@company.com"
+              placeholder={t('settings.jira.emailPlaceholder')}
               value={config.jira_email}
               onChange={e => setConfig(prev => ({ ...prev, jira_email: e.target.value }))}
               className="h-9 text-sm"
@@ -476,10 +488,10 @@ function JiraConfigSection() {
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              API Token
+              {t('settings.jira.apiTokenLabel')}
               {config.configured && (
                 <span className="ml-2 text-[10px] text-muted-foreground font-normal normal-case tracking-normal">
-                  (leave blank to keep existing token)
+                  {t('settings.jira.apiTokenKeepHint')}
                 </span>
               )}
             </label>
@@ -487,7 +499,7 @@ function JiraConfigSection() {
               <div className="relative flex-1">
                 <Input
                   type={showToken ? 'text' : 'password'}
-                  placeholder={config.configured ? '••••••••••••••••' : 'Your JIRA API token'}
+                  placeholder={config.configured ? t('settings.jira.apiTokenPlaceholderConfigured') : t('settings.jira.apiTokenPlaceholder')}
                   value={config.jira_token}
                   onChange={e => setConfig(prev => ({ ...prev, jira_token: e.target.value }))}
                   className="h-9 text-sm pr-9"
@@ -512,24 +524,24 @@ function JiraConfigSection() {
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </TooltipTrigger>
-                <TooltipContent>Get API token from Atlassian</TooltipContent>
+                <TooltipContent>{t('settings.jira.getTokenTooltip')}</TooltipContent>
               </Tooltip>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              Default Project Key <span className="normal-case tracking-normal font-normal">(global fallback)</span>
+              {t('settings.jira.projectKeyLabel')} <span className="normal-case tracking-normal font-normal">{t('settings.jira.projectKeyGlobalHint')}</span>
             </label>
             <Input
-              placeholder="SEC"
+              placeholder={t('settings.jira.projectKeyPlaceholder')}
               value={config.jira_project_key}
               onChange={e => setConfig(prev => ({ ...prev, jira_project_key: e.target.value.toUpperCase() }))}
               className="h-9 text-sm w-40 font-mono"
               maxLength={20}
             />
             <p className="text-[11px] text-muted-foreground">
-              Used when no product-level default is set. Products can override this in their settings (e.g. SEC, INFRA, OPS).
+              {t('settings.jira.projectKeyHelp')}
             </p>
           </div>
         </div>
@@ -541,7 +553,7 @@ function JiraConfigSection() {
             onClick={handleSave}
             disabled={saving || (!config.jira_token && !config.configured)}
           >
-            {saving ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />Saving…</> : 'Save'}
+            {saving ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />{t('settings.jira.saving')}</> : t('settings.jira.save')}
           </Button>
           {config.configured && (
             <>
@@ -552,7 +564,7 @@ function JiraConfigSection() {
                 onClick={handleTest}
                 disabled={testing}
               >
-                {testing ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />Testing…</> : 'Test Connection'}
+                {testing ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />{t('settings.jira.testing')}</> : t('settings.jira.testConnection')}
               </Button>
               <Button
                 size="sm"
@@ -561,7 +573,7 @@ function JiraConfigSection() {
                 onClick={handleRemove}
                 disabled={removing}
               >
-                {removing ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />Removing…</> : <><Trash2 className="h-3.5 w-3.5 mr-1.5" />Remove</>}
+                {removing ? <><Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />{t('settings.jira.removing')}</> : <><Trash2 className="h-3.5 w-3.5 mr-1.5" />{t('settings.jira.remove')}</>}
               </Button>
             </>
           )}
@@ -573,6 +585,7 @@ function JiraConfigSection() {
 
 // ── Integrations tab ──────────────────────────────────────────────────────────
 function CiCdDocsSection() {
+  const { t } = useTranslation('settings');
   const [vcs, setVcs] = useState<'github' | 'gitlab' | 'azure' | 'jenkins' | 'bitbucket'>('github');
   const base = API_BASE_URL;
   const exampleProductId = '{product_id}';
@@ -624,17 +637,20 @@ function CiCdDocsSection() {
       <Card className="border-border/60 shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Security Gate Endpoint</CardTitle>
+            <CardTitle className="text-base">{t('settings.cicd.gateTitle')}</CardTitle>
             <Badge variant="secondary" className="text-[10px] h-5">GET</Badge>
           </div>
           <CardDescription>
-            Call this from your pipeline to check security posture. Returns JSON with a{' '}
-            <code className="text-xs bg-muted px-1 rounded">pass</code> field you can use as a build gate.
+            <Trans
+              i18nKey="settings.cicd.gateDescription"
+              t={t}
+              components={{ code: <code className="text-xs bg-muted px-1 rounded" /> }}
+            />
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Endpoint</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t('settings.cicd.endpointLabel')}</p>
             <div className="flex items-center gap-1 font-mono text-sm bg-muted/50 px-3 py-2 rounded-lg border border-border/60 break-all">
               <span className="text-primary font-semibold mr-1">GET</span>
               <span className="flex-1">/api/products/{exampleProductId}/security-status</span>
@@ -642,28 +658,28 @@ function CiCdDocsSection() {
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Query Parameters</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t('settings.cicd.queryParamsLabel')}</p>
             <div className="rounded-lg border border-border/60 overflow-hidden text-xs">
               {[
-                { param: 'fail_on_critical', type: 'boolean', default: 'false', desc: 'Fail if any critical-severity threats exist' },
-                { param: 'fail_on_unmitigated_high', type: 'boolean', default: 'false', desc: 'Fail if high/critical threats have no active mitigation' },
-                { param: 'min_mitigation_ratio', type: 'float', default: 'null', desc: 'Fail if mitigation ratio is below this threshold (0.0–1.0)' },
+                { param: 'fail_on_critical', type: 'boolean', default: 'false', descKey: 'failOnCritical' },
+                { param: 'fail_on_unmitigated_high', type: 'boolean', default: 'false', descKey: 'failOnUnmitigatedHigh' },
+                { param: 'min_mitigation_ratio', type: 'float', default: 'null', descKey: 'minMitigationRatio' },
               ].map((row, i) => (
                 <div key={row.param} className={`flex items-start gap-3 px-3 py-2 ${i % 2 === 0 ? 'bg-muted/20' : ''}`}>
                   <code className="font-mono text-primary w-44 shrink-0">{row.param}</code>
                   <Badge variant="outline" className="text-[9px] h-4 px-1 shrink-0">{row.type}</Badge>
-                  <span className="text-muted-foreground flex-1">{row.desc}</span>
-                  <span className="text-muted-foreground/60 shrink-0">default: <code>{row.default}</code></span>
+                  <span className="text-muted-foreground flex-1">{t(`settings.cicd.params.${row.descKey}`)}</span>
+                  <span className="text-muted-foreground/60 shrink-0">{t('settings.cicd.defaultLabel')} <code>{row.default}</code></span>
                 </div>
               ))}
             </div>
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">curl</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t('settings.cicd.curlLabel')}</p>
             <CodeBlock code={curlExample} language="bash" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">CI/CD Integration</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t('settings.cicd.ciIntegrationLabel')}</p>
             {/* VCS platform tabs */}
             <div className="flex gap-1 mb-3 flex-wrap">
               {([
@@ -747,12 +763,18 @@ function CiCdDocsSection() {
             fi`} />}
           </div>
           <div>
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Example Response</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">{t('settings.cicd.exampleResponseLabel')}</p>
             <CodeBlock code={exampleResponse} language="json" />
           </div>
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-muted-foreground space-y-1">
-            <p className="font-semibold text-foreground">Authentication</p>
-            <p>Generate a long-lived API token in the <strong>Access Tokens</strong> tab, store it as <code>THREATATLAS_TOKEN</code> in your CI secrets. The endpoint always returns HTTP 200 — check the <code className="bg-muted px-1 rounded">pass</code> field.</p>
+            <p className="font-semibold text-foreground">{t('settings.cicd.authTitle')}</p>
+            <p>
+              <Trans
+                i18nKey="settings.cicd.authDescription"
+                t={t}
+                components={{ strong: <strong />, code: <code className="bg-muted px-1 rounded" /> }}
+              />
+            </p>
           </div>
         </CardContent>
       </Card>
@@ -761,11 +783,11 @@ function CiCdDocsSection() {
       <Card className="border-border/60 shadow-sm">
         <CardHeader className="pb-3">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Markdown Report Export</CardTitle>
+            <CardTitle className="text-base">{t('settings.cicd.markdownTitle')}</CardTitle>
             <Badge variant="secondary" className="text-[10px] h-5">GET</Badge>
           </div>
           <CardDescription>
-            Download the threat model report as Markdown for GitHub PRs, Confluence, or CI job summaries.
+            {t('settings.cicd.markdownDescription')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -778,7 +800,7 @@ function CiCdDocsSection() {
             language="bash"
             code={`# Post to GitHub Actions / GitLab CI job summary\ncurl -sf \\\n  -H "Authorization: Bearer $THREATATLAS_TOKEN" \\\n  "${base}/api/products/1/download/report.md" >> $GITHUB_STEP_SUMMARY\n\n# Azure DevOps — attach as artifact\ncurl -sf \\\n  -H "Authorization: Bearer $(THREATATLAS_TOKEN)" \\\n  "${base}/api/products/$(PRODUCT_ID)/download/report.md" > threat-model-report.md`}
           />
-          <p className="text-xs text-muted-foreground">Also included in the ZIP bundle on the product page.</p>
+          <p className="text-xs text-muted-foreground">{t('settings.cicd.markdownFooter')}</p>
         </CardContent>
       </Card>
     </div>
@@ -786,20 +808,21 @@ function CiCdDocsSection() {
 }
 
 function IntegrationsTab() {
+  const { t } = useTranslation('settings');
   return (
     <Tabs defaultValue="tokens" className="w-full">
       <TabsList className="mb-6 h-10 p-1 bg-muted/40">
         <TabsTrigger value="tokens" className="gap-2 px-4">
           <KeyRound className="h-3.5 w-3.5" />
-          Access Tokens
+          {t('settings.integrations.tabs.tokens')}
         </TabsTrigger>
         <TabsTrigger value="connections" className="gap-2 px-4">
           <Webhook className="h-3.5 w-3.5" />
-          Connections
+          {t('settings.integrations.tabs.connections')}
         </TabsTrigger>
         <TabsTrigger value="cicd" className="gap-2 px-4">
           <GitCommit className="h-3.5 w-3.5" />
-          CI/CD
+          {t('settings.integrations.tabs.cicd')}
         </TabsTrigger>
       </TabsList>
 

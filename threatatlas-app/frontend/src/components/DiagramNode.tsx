@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position, type NodeProps, NodeResizer } from '@xyflow/react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import {
   Database,
@@ -101,6 +102,7 @@ function getHeatmapGlow(heatmapEnabled: boolean, threatCount: number, maxSeverit
 }
 
 function DiagramNode({ data, selected }: NodeProps) {
+  const { t } = useTranslation('diagramEditorCore');
   const nodeType = (data.type as string) || 'process';
   const style = getNodeStyles(nodeType);
   const Icon = style.icon;
@@ -427,7 +429,7 @@ function DiagramNode({ data, selected }: NodeProps) {
           {isDropTarget && (
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
               <span className="text-[10px] font-semibold text-primary/70 bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-                Release to attach
+                {t('diagramNode.releaseToAttach')}
               </span>
             </div>
           )}
@@ -450,7 +452,7 @@ function DiagramNode({ data, selected }: NodeProps) {
                 )}
               </div>
             )}
-            <span className="text-xs text-muted-foreground/50 italic">Trust Boundary</span>
+            <span className="text-xs text-muted-foreground/50 italic">{t('diagramNode.trustBoundaryLabel')}</span>
           </div>
         </div>
         <NodeResizer

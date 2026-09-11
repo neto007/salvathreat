@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,6 +58,7 @@ const emptyForm = {
 };
 
 export default function SsoProvidersSection() {
+  const { t } = useTranslation('settings');
   const [providers, setProviders] = useState<SsoProvider[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -111,7 +113,7 @@ export default function SsoProvidersSection() {
     if (Array.isArray(detail)) {
       return detail.map((d: any) => `${d.loc?.[d.loc.length - 1] ?? ''}: ${d.msg}`).join(' | ');
     }
-    return 'An unexpected error occurred';
+    return t('ssoProvidersSection.errorUnexpected');
   };
 
   const handleSubmit = async () => {
@@ -150,7 +152,7 @@ export default function SsoProvidersSection() {
   };
 
   const handleDelete = async (provider: SsoProvider) => {
-    if (!confirm(`Delete OIDC provider "${provider.display_name}"?`)) return;
+    if (!confirm(t('ssoProvidersSection.confirmDelete', { name: provider.display_name }))) return;
     try {
       await ssoApi.delete(provider.id);
       await load();
@@ -172,83 +174,88 @@ export default function SsoProvidersSection() {
         <div>
           <CardTitle className="flex items-center gap-2">
             <KeyRound className="h-5 w-5" />
-            SSO Providers
+            {t('ssoProvidersSection.title')}
           </CardTitle>
           <CardDescription>
-            OIDC identity providers available on the login screen. Callback URL:{' '}
-            <code className="text-xs">/api/auth/oidc/&#123;name&#125;/callback</code>
+            <Trans
+              i18nKey="ssoProvidersSection.description"
+              t={t}
+              components={{ code: <code className="text-xs" /> }}
+            />
           </CardDescription>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4 mr-2" />
-              Add Provider
+              {t('ssoProvidersSection.addProvider')}
             </Button>
           </DialogTrigger>
           <DialogContent className="!max-w-xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{isCreate ? 'Add OIDC Provider' : 'Edit OIDC Provider'}</DialogTitle>
+              <DialogTitle>{isCreate ? t('ssoProvidersSection.dialog.addTitle') : t('ssoProvidersSection.dialog.editTitle')}</DialogTitle>
               <DialogDescription>
                 {isCreate
-                  ? 'Register a new OIDC identity provider (EntraID, Okta, Keycloak, Ping, etc.)'
-                  : 'Update provider configuration. Leave the client secret blank to keep the existing value.'}
+                  ? t('ssoProvidersSection.dialog.addDescription')
+                  : t('ssoProvidersSection.dialog.editDescription')}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="sso-name">Name (slug) *</Label>
+                <Label htmlFor="sso-name">{t('ssoProvidersSection.fields.name')}</Label>
                 <Input
                   id="sso-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="entraid, okta, keycloak"
+                  placeholder={t('ssoProvidersSection.fields.namePlaceholder')}
                   disabled={!isCreate || saving}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Used in the callback URL. Lowercase, digits, '-' and '_'. Immutable after creation.
+                  {t('ssoProvidersSection.fields.nameHelp')}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-display">Display name *</Label>
+                <Label htmlFor="sso-display">{t('ssoProvidersSection.fields.displayName')}</Label>
                 <Input
                   id="sso-display"
                   value={form.display_name}
                   onChange={(e) => setForm({ ...form, display_name: e.target.value })}
-                  placeholder="Microsoft Entra ID"
+                  placeholder={t('ssoProvidersSection.fields.displayNamePlaceholder')}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-issuer">Issuer URL *</Label>
+                <Label htmlFor="sso-issuer">{t('ssoProvidersSection.fields.issuer')}</Label>
                 <Input
                   id="sso-issuer"
                   value={form.issuer}
                   onChange={(e) => setForm({ ...form, issuer: e.target.value })}
-                  placeholder="https://login.microsoftonline.com/<tenant-id>/v2.0"
+                  placeholder={t('ssoProvidersSection.fields.issuerPlaceholder')}
                   disabled={saving}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Discovery document will be fetched from{' '}
-                  <code>&#123;issuer&#125;/.well-known/openid-configuration</code>
+                  <Trans
+                    i18nKey="ssoProvidersSection.fields.issuerHelp"
+                    t={t}
+                    components={{ code: <code /> }}
+                  />
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-metadata">Discovery URL (optional)</Label>
+                <Label htmlFor="sso-metadata">{t('ssoProvidersSection.fields.metadataUrl')}</Label>
                 <Input
                   id="sso-metadata"
                   value={form.metadata_url}
                   onChange={(e) => setForm({ ...form, metadata_url: e.target.value })}
-                  placeholder="Leave blank to derive from issuer"
+                  placeholder={t('ssoProvidersSection.fields.metadataUrlPlaceholder')}
                   disabled={saving}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Override the .well-known URL when the IdP is reachable at a different host
-                  from the backend than the issuer claim (e.g. docker-net internal hostname).
+                  {t('ssoProvidersSection.fields.metadataUrlHelp')}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-client-id">Client ID *</Label>
+                <Label htmlFor="sso-client-id">{t('ssoProvidersSection.fields.clientId')}</Label>
                 <Input
                   id="sso-client-id"
                   value={form.client_id}
@@ -258,19 +265,19 @@ export default function SsoProvidersSection() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="sso-client-secret">
-                  Client Secret {isCreate && '*'}
+                  {t('ssoProvidersSection.fields.clientSecret')} {isCreate && '*'}
                 </Label>
                 <Input
                   id="sso-client-secret"
                   type="password"
                   value={form.client_secret}
                   onChange={(e) => setForm({ ...form, client_secret: e.target.value })}
-                  placeholder={isCreate ? '' : 'Leave blank to keep current secret'}
+                  placeholder={isCreate ? '' : t('ssoProvidersSection.fields.clientSecretPlaceholderKeep')}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-scopes">Scopes</Label>
+                <Label htmlFor="sso-scopes">{t('ssoProvidersSection.fields.scopes')}</Label>
                 <Input
                   id="sso-scopes"
                   value={form.scopes}
@@ -279,7 +286,7 @@ export default function SsoProvidersSection() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="sso-enabled">Status</Label>
+                <Label htmlFor="sso-enabled">{t('ssoProvidersSection.fields.status')}</Label>
                 <Select
                   value={form.is_enabled ? 'enabled' : 'disabled'}
                   onValueChange={(v) => setForm({ ...form, is_enabled: v === 'enabled' })}
@@ -289,8 +296,8 @@ export default function SsoProvidersSection() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="enabled">Enabled — shown on login</SelectItem>
-                    <SelectItem value="disabled">Disabled — hidden from login</SelectItem>
+                    <SelectItem value="enabled">{t('ssoProvidersSection.statusOptions.enabled')}</SelectItem>
+                    <SelectItem value="disabled">{t('ssoProvidersSection.statusOptions.disabled')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -302,18 +309,18 @@ export default function SsoProvidersSection() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>
-                Cancel
+                {t('ssoProvidersSection.dialog.cancel')}
               </Button>
               <Button onClick={handleSubmit} disabled={saving || !canSubmit}>
                 {saving ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving…
+                    {t('ssoProvidersSection.dialog.saving')}
                   </>
                 ) : isCreate ? (
-                  'Add Provider'
+                  t('ssoProvidersSection.dialog.addProvider')
                 ) : (
-                  'Save Changes'
+                  t('ssoProvidersSection.dialog.saveChanges')
                 )}
               </Button>
             </DialogFooter>
@@ -327,18 +334,18 @@ export default function SsoProvidersSection() {
           </div>
         ) : providers.length === 0 ? (
           <p className="text-muted-foreground text-center py-8">
-            No SSO providers configured. Click "Add Provider" to connect an identity provider.
+            {t('ssoProvidersSection.empty', { addProvider: t('ssoProvidersSection.addProvider') })}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Status</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Display Name</TableHead>
-                <TableHead>Issuer</TableHead>
-                <TableHead>Client ID</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t('ssoProvidersSection.table.status')}</TableHead>
+                <TableHead>{t('ssoProvidersSection.table.name')}</TableHead>
+                <TableHead>{t('ssoProvidersSection.table.displayName')}</TableHead>
+                <TableHead>{t('ssoProvidersSection.table.issuer')}</TableHead>
+                <TableHead>{t('ssoProvidersSection.table.clientId')}</TableHead>
+                <TableHead className="text-right">{t('ssoProvidersSection.table.actions')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -365,7 +372,7 @@ export default function SsoProvidersSection() {
                     <div className="flex justify-end gap-2">
                       <Button variant="ghost" size="sm" onClick={() => openEdit(p)}>
                         <Pencil className="h-4 w-4 mr-2" />
-                        Edit
+                        {t('ssoProvidersSection.edit')}
                       </Button>
                       <Button
                         variant="ghost"
@@ -374,7 +381,7 @@ export default function SsoProvidersSection() {
                         onClick={() => handleDelete(p)}
                       >
                         <Trash2 className="h-4 w-4 mr-2" />
-                        Delete
+                        {t('ssoProvidersSection.delete')}
                       </Button>
                     </div>
                   </TableCell>

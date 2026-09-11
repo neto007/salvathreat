@@ -32,6 +32,7 @@ function user(role: Role): AuthUser {
 		effectiveRole: role, // no group roles in these fixtures — same as the Python builder
 		ldapProvider: null,
 		createdAt: new Date(),
+		locale: "en",
 	};
 }
 

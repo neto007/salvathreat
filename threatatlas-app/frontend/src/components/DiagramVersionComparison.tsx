@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -73,6 +74,7 @@ export default function DiagramVersionComparison({
   fromVersion,
   toVersion,
 }: DiagramVersionComparisonProps) {
+  const { t } = useTranslation('diagramCollab');
   const [comparison, setComparison] = useState<VersionComparison | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -89,7 +91,7 @@ export default function DiagramVersionComparison({
       setComparison(response.data);
     } catch (error) {
       console.error('Failed to load comparison:', error);
-      toast.error('Failed to load version comparison');
+      toast.error(t('diagramVersionComparison.toast.loadError'));
     } finally {
       setLoading(false);
     }
@@ -130,7 +132,7 @@ export default function DiagramVersionComparison({
 
     return (
       <Badge variant={variants[type] || 'outline'} className="capitalize">
-        {type}
+        {t(`diagramVersionComparison.changeType.${type}`)}
       </Badge>
     );
   };
@@ -151,7 +153,7 @@ export default function DiagramVersionComparison({
         </div>
       );
     }
-    return <span className="text-sm text-muted-foreground">No change</span>;
+    return <span className="text-sm text-muted-foreground">{t('diagramVersionComparison.noChange')}</span>;
   };
 
   const getElementDisplayName = (item: any, id: string) => {
@@ -182,22 +184,22 @@ export default function DiagramVersionComparison({
       <DialogContent className="!max-w-3xl !max-h-[80vh]">
         <DialogHeader>
           <DialogTitle>
-            Compare Versions {fromVersion} → {toVersion}
+            {t('diagramVersionComparison.dialogTitle', { from: fromVersion, to: toVersion })}
           </DialogTitle>
         </DialogHeader>
 
         {loading ? (
           <div className="flex items-center justify-center p-8">
-            <p className="text-sm text-muted-foreground">Loading comparison...</p>
+            <p className="text-sm text-muted-foreground">{t('diagramVersionComparison.loading')}</p>
           </div>
         ) : comparison ? (
           <Tabs defaultValue="summary" className="w-full">
             <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="summary">Summary</TabsTrigger>
-              <TabsTrigger value="visual">Visual</TabsTrigger>
-              <TabsTrigger value="structure">Structure</TabsTrigger>
+              <TabsTrigger value="summary">{t('diagramVersionComparison.tabs.summary')}</TabsTrigger>
+              <TabsTrigger value="visual">{t('diagramVersionComparison.tabs.visual')}</TabsTrigger>
+              <TabsTrigger value="structure">{t('diagramVersionComparison.tabs.structure')}</TabsTrigger>
               <TabsTrigger value="threats">
-                Threats
+                {t('diagramVersionComparison.tabs.threats')}
                 {(comparison.threats_added.length + comparison.threats_removed.length + comparison.threats_modified.length) > 0 && (
                   <span className="ml-1 text-[10px] rounded-full px-1.5 py-0.5 font-bold" style={{ backgroundColor: 'color-mix(in srgb, var(--element-threat) 15%, transparent)', color: 'var(--element-threat)' }}>
                     {comparison.threats_added.length + comparison.threats_removed.length + comparison.threats_modified.length}
@@ -205,7 +207,7 @@ export default function DiagramVersionComparison({
                 )}
               </TabsTrigger>
               <TabsTrigger value="mitigations">
-                Mitigations
+                {t('diagramVersionComparison.tabs.mitigations')}
                 {(comparison.mitigations_added.length + comparison.mitigations_removed.length + comparison.mitigations_modified.length) > 0 && (
                   <span className="ml-1 text-[10px] rounded-full px-1.5 py-0.5 font-bold" style={{ backgroundColor: 'color-mix(in srgb, var(--element-mitigation) 15%, transparent)', color: 'var(--element-mitigation)' }}>
                     {comparison.mitigations_added.length + comparison.mitigations_removed.length + comparison.mitigations_modified.length}
@@ -228,36 +230,36 @@ export default function DiagramVersionComparison({
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="border rounded-lg p-4">
-                      <h4 className="font-medium mb-2">Version {fromVersion}</h4>
+                      <h4 className="font-medium mb-2">{t('diagramVersionComparison.summary.versionHeading', { version: fromVersion })}</h4>
                       <div className="space-y-1 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Nodes:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.nodesLabel')}</span>
                           <span>{comparison.nodes_removed.length + comparison.nodes_modified.length + (comparison.nodes_added.length === 0 ? 0 : -comparison.nodes_added.length)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Edges:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.edgesLabel')}</span>
                           <span>{comparison.edges_removed.length + comparison.edges_modified.length + (comparison.edges_added.length === 0 ? 0 : -comparison.edges_added.length)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Risk Score:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.riskScoreLabel')}</span>
                           <span>{comparison.from_total_risk_score}</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="border rounded-lg p-4">
-                      <h4 className="font-medium mb-2">Version {toVersion}</h4>
+                      <h4 className="font-medium mb-2">{t('diagramVersionComparison.summary.versionHeading', { version: toVersion })}</h4>
                       <div className="space-y-1 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Nodes:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.nodesLabel')}</span>
                           <span>{comparison.nodes_added.length + comparison.nodes_modified.length + (comparison.nodes_removed.length === 0 ? 0 : -comparison.nodes_removed.length)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Edges:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.edgesLabel')}</span>
                           <span>{comparison.edges_added.length + comparison.edges_modified.length + (comparison.edges_removed.length === 0 ? 0 : -comparison.edges_removed.length)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-muted-foreground">Risk Score:</span>
+                          <span className="text-muted-foreground">{t('diagramVersionComparison.summary.riskScoreLabel')}</span>
                           <span>{comparison.to_total_risk_score}</span>
                         </div>
                       </div>
@@ -267,60 +269,60 @@ export default function DiagramVersionComparison({
                   <div className="border rounded-lg p-4 bg-accent/50">
                     <h4 className="font-medium mb-2 flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4" />
-                      Risk Score Change
+                      {t('diagramVersionComparison.summary.riskScoreChangeTitle')}
                     </h4>
                     <div className="flex items-center justify-between">
                       <span className="text-sm text-muted-foreground">
-                        Total Risk Score Delta:
+                        {t('diagramVersionComparison.summary.totalRiskScoreDelta')}
                       </span>
                       {renderRiskTrend(comparison.total_risk_score_delta)}
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="font-medium">Changes Overview</h4>
+                    <h4 className="font-medium">{t('diagramVersionComparison.summary.changesOverview')}</h4>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="flex items-center gap-2">
                         <Plus className="h-3 w-3" style={{ color: 'var(--risk-low)' }} />
-                        <span>{comparison.nodes_added.length} nodes added</span>
+                        <span>{t('diagramVersionComparison.summary.nodesAdded', { count: comparison.nodes_added.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Plus className="h-3 w-3" style={{ color: 'var(--risk-low)' }} />
-                        <span>{comparison.edges_added.length} edges added</span>
+                        <span>{t('diagramVersionComparison.summary.edgesAdded', { count: comparison.edges_added.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Minus className="h-3 w-3" style={{ color: 'var(--risk-critical)' }} />
-                        <span>{comparison.nodes_removed.length} nodes removed</span>
+                        <span>{t('diagramVersionComparison.summary.nodesRemoved', { count: comparison.nodes_removed.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Minus className="h-3 w-3" style={{ color: 'var(--risk-critical)' }} />
-                        <span>{comparison.edges_removed.length} edges removed</span>
+                        <span>{t('diagramVersionComparison.summary.edgesRemoved', { count: comparison.edges_removed.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Edit className="h-3 w-3" style={{ color: 'var(--risk-medium)' }} />
-                        <span>{comparison.nodes_modified.length} nodes modified</span>
+                        <span>{t('diagramVersionComparison.summary.nodesModified', { count: comparison.nodes_modified.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Edit className="h-3 w-3" style={{ color: 'var(--risk-medium)' }} />
-                        <span>{comparison.edges_modified.length} edges modified</span>
+                        <span>{t('diagramVersionComparison.summary.edgesModified', { count: comparison.edges_modified.length })}</span>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm pt-1 border-t border-border/40">
                       <div className="flex items-center gap-2">
                         <AlertTriangle className="h-3 w-3" style={{ color: 'var(--element-threat)' }} />
-                        <span>{comparison.threats_added.length} threats added</span>
+                        <span>{t('diagramVersionComparison.summary.threatsAdded', { count: comparison.threats_added.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Shield className="h-3 w-3" style={{ color: 'var(--element-mitigation)' }} />
-                        <span>{comparison.mitigations_added.length} mitigations added</span>
+                        <span>{t('diagramVersionComparison.summary.mitigationsAdded', { count: comparison.mitigations_added.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Minus className="h-3 w-3" style={{ color: 'var(--risk-critical)' }} />
-                        <span>{comparison.threats_removed.length} threats removed</span>
+                        <span>{t('diagramVersionComparison.summary.threatsRemoved', { count: comparison.threats_removed.length })}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Minus className="h-3 w-3" style={{ color: 'var(--risk-critical)' }} />
-                        <span>{comparison.mitigations_removed.length} mitigations removed</span>
+                        <span>{t('diagramVersionComparison.summary.mitigationsRemoved', { count: comparison.mitigations_removed.length })}</span>
                       </div>
                     </div>
                   </div>
@@ -333,7 +335,7 @@ export default function DiagramVersionComparison({
                 <div className="space-y-6">
                   {/* Nodes */}
                   <div>
-                    <h4 className="font-medium mb-3">Nodes</h4>
+                    <h4 className="font-medium mb-3">{t('diagramVersionComparison.structure.nodesHeading')}</h4>
                     <div className="space-y-2">
                       {comparison.nodes_added.map((change, idx) => (
                         <div key={`added-${idx}`} className="border rounded-lg p-3" style={{ borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)', backgroundColor: 'var(--risk-low-muted)' }}>
@@ -343,7 +345,7 @@ export default function DiagramVersionComparison({
                             {renderChangeBadge(change.change_type)}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Type: {change.after?.type || 'unknown'}
+                            {t('diagramVersionComparison.structure.typeLabel', { type: change.after?.type || t('diagramVersionComparison.structure.unknownType') })}
                           </p>
                         </div>
                       ))}
@@ -356,7 +358,7 @@ export default function DiagramVersionComparison({
                             {renderChangeBadge(change.change_type)}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Type: {change.before?.type || 'unknown'}
+                            {t('diagramVersionComparison.structure.typeLabel', { type: change.before?.type || t('diagramVersionComparison.structure.unknownType') })}
                           </p>
                         </div>
                       ))}
@@ -368,7 +370,7 @@ export default function DiagramVersionComparison({
                             <span className="font-medium text-sm">{getElementDisplayName(change.after || change.before, change.element_id)}</span>
                             {renderChangeBadge(change.change_type)}
                           </div>
-                          <p className="text-xs text-muted-foreground">Modified properties</p>
+                          <p className="text-xs text-muted-foreground">{t('diagramVersionComparison.structure.modifiedProperties')}</p>
                         </div>
                       ))}
 
@@ -376,7 +378,7 @@ export default function DiagramVersionComparison({
                         comparison.nodes_removed.length === 0 &&
                         comparison.nodes_modified.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
-                            No node changes
+                            {t('diagramVersionComparison.structure.noNodeChanges')}
                           </p>
                         )}
                     </div>
@@ -384,7 +386,7 @@ export default function DiagramVersionComparison({
 
                   {/* Edges */}
                   <div>
-                    <h4 className="font-medium mb-3">Edges</h4>
+                    <h4 className="font-medium mb-3">{t('diagramVersionComparison.structure.edgesHeading')}</h4>
                     <div className="space-y-2">
                       {comparison.edges_added.map((change, idx) => (
                         <div key={`added-${idx}`} className="border rounded-lg p-3" style={{ borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)', backgroundColor: 'var(--risk-low-muted)' }}>
@@ -420,7 +422,7 @@ export default function DiagramVersionComparison({
                         comparison.edges_removed.length === 0 &&
                         comparison.edges_modified.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
-                            No edge changes
+                            {t('diagramVersionComparison.structure.noEdgeChanges')}
                           </p>
                         )}
                     </div>
@@ -442,11 +444,11 @@ export default function DiagramVersionComparison({
                         </div>
                         {change.risk_score_delta !== undefined && renderRiskTrend(change.risk_score_delta)}
                       </div>
-                      <p className="text-xs text-muted-foreground">Element: {getThreatElementLabel(change)}</p>
+                      <p className="text-xs text-muted-foreground">{t('diagramVersionComparison.element', { element: getThreatElementLabel(change) })}</p>
                       {change.after && (
                         <div className="mt-2 text-xs">
-                          <div>Risk Score: {change.after.risk_score || 'N/A'}</div>
-                          <div>Severity: {change.after.severity || 'N/A'}</div>
+                          <div>{t('diagramVersionComparison.threats.riskScoreValue', { score: change.after.risk_score || t('diagramVersionComparison.notAvailable') })}</div>
+                          <div>{t('diagramVersionComparison.threats.severityValue', { severity: change.after.severity || t('diagramVersionComparison.notAvailable') })}</div>
                         </div>
                       )}
                     </div>
@@ -462,11 +464,11 @@ export default function DiagramVersionComparison({
                         </div>
                         {change.risk_score_delta !== undefined && renderRiskTrend(change.risk_score_delta)}
                       </div>
-                      <p className="text-xs text-muted-foreground">Element: {getThreatElementLabel(change)}</p>
+                      <p className="text-xs text-muted-foreground">{t('diagramVersionComparison.element', { element: getThreatElementLabel(change) })}</p>
                       {change.before && (
                         <div className="mt-2 text-xs">
-                          <div>Risk Score: {change.before.risk_score || 'N/A'}</div>
-                          <div>Severity: {change.before.severity || 'N/A'}</div>
+                          <div>{t('diagramVersionComparison.threats.riskScoreValue', { score: change.before.risk_score || t('diagramVersionComparison.notAvailable') })}</div>
+                          <div>{t('diagramVersionComparison.threats.severityValue', { severity: change.before.severity || t('diagramVersionComparison.notAvailable') })}</div>
                         </div>
                       )}
                     </div>
@@ -482,23 +484,23 @@ export default function DiagramVersionComparison({
                         </div>
                         {change.risk_score_delta !== undefined && renderRiskTrend(change.risk_score_delta)}
                       </div>
-                      <p className="text-xs text-muted-foreground mb-2">Element: {getThreatElementLabel(change)}</p>
+                      <p className="text-xs text-muted-foreground mb-2">{t('diagramVersionComparison.element', { element: getThreatElementLabel(change) })}</p>
                       <div className="grid grid-cols-2 gap-4 text-xs">
                         <div>
-                          <div className="font-medium mb-1">Before:</div>
+                          <div className="font-medium mb-1">{t('diagramVersionComparison.before')}</div>
                           {change.before && (
                             <>
-                              <div>Risk: {change.before.risk_score || 'N/A'}</div>
-                              <div>Severity: {change.before.severity || 'N/A'}</div>
+                              <div>{t('diagramVersionComparison.threats.riskValue', { score: change.before.risk_score || t('diagramVersionComparison.notAvailable') })}</div>
+                              <div>{t('diagramVersionComparison.threats.severityValue', { severity: change.before.severity || t('diagramVersionComparison.notAvailable') })}</div>
                             </>
                           )}
                         </div>
                         <div>
-                          <div className="font-medium mb-1">After:</div>
+                          <div className="font-medium mb-1">{t('diagramVersionComparison.after')}</div>
                           {change.after && (
                             <>
-                              <div>Risk: {change.after.risk_score || 'N/A'}</div>
-                              <div>Severity: {change.after.severity || 'N/A'}</div>
+                              <div>{t('diagramVersionComparison.threats.riskValue', { score: change.after.risk_score || t('diagramVersionComparison.notAvailable') })}</div>
+                              <div>{t('diagramVersionComparison.threats.severityValue', { severity: change.after.severity || t('diagramVersionComparison.notAvailable') })}</div>
                             </>
                           )}
                         </div>
@@ -510,7 +512,7 @@ export default function DiagramVersionComparison({
                     comparison.threats_removed.length === 0 &&
                     comparison.threats_modified.length === 0 && (
                       <p className="text-sm text-muted-foreground text-center py-4">
-                        No threat changes
+                        {t('diagramVersionComparison.threats.noChanges')}
                       </p>
                     )}
                 </div>
@@ -526,13 +528,13 @@ export default function DiagramVersionComparison({
                         <Shield className="h-3.5 w-3.5" style={{ color: 'var(--element-mitigation)' }} />
                         {renderChangeIcon(change.change_type)}
                         <span className="font-medium text-sm">
-                          {change.after?.mitigation_name || `Mitigation #${change.mitigation_id}`}
+                          {change.after?.mitigation_name || t('diagramVersionComparison.mitigations.fallbackName', { id: change.mitigation_id })}
                         </span>
                         {renderChangeBadge(change.change_type)}
                       </div>
-                      <p className="text-xs text-muted-foreground">Element: {change.after?.node_label || change.element_id}</p>
+                      <p className="text-xs text-muted-foreground">{t('diagramVersionComparison.element', { element: change.after?.node_label || change.element_id })}</p>
                       {change.after?.status && (
-                        <p className="text-xs mt-1">Status: <span className="font-medium capitalize">{change.after.status}</span></p>
+                        <p className="text-xs mt-1">{t('diagramVersionComparison.statusLabel')} <span className="font-medium capitalize">{change.after.status}</span></p>
                       )}
                     </div>
                   ))}
@@ -543,11 +545,11 @@ export default function DiagramVersionComparison({
                         <Shield className="h-3.5 w-3.5 text-muted-foreground" />
                         {renderChangeIcon(change.change_type)}
                         <span className="font-medium text-sm">
-                          {change.before?.mitigation_name || `Mitigation #${change.mitigation_id}`}
+                          {change.before?.mitigation_name || t('diagramVersionComparison.mitigations.fallbackName', { id: change.mitigation_id })}
                         </span>
                         {renderChangeBadge(change.change_type)}
                       </div>
-                      <p className="text-xs text-muted-foreground">Element: {change.before?.node_label || change.element_id}</p>
+                      <p className="text-xs text-muted-foreground">{t('diagramVersionComparison.element', { element: change.before?.node_label || change.element_id })}</p>
                     </div>
                   ))}
 
@@ -557,19 +559,19 @@ export default function DiagramVersionComparison({
                         <Shield className="h-3.5 w-3.5" style={{ color: 'var(--risk-medium)' }} />
                         {renderChangeIcon(change.change_type)}
                         <span className="font-medium text-sm">
-                          {(change.after || change.before)?.mitigation_name || `Mitigation #${change.mitigation_id}`}
+                          {(change.after || change.before)?.mitigation_name || t('diagramVersionComparison.mitigations.fallbackName', { id: change.mitigation_id })}
                         </span>
                         {renderChangeBadge(change.change_type)}
                       </div>
-                      <p className="text-xs text-muted-foreground mb-2">Element: {(change.after || change.before)?.node_label || change.element_id}</p>
+                      <p className="text-xs text-muted-foreground mb-2">{t('diagramVersionComparison.element', { element: (change.after || change.before)?.node_label || change.element_id })}</p>
                       <div className="grid grid-cols-2 gap-4 text-xs">
                         <div>
-                          <div className="font-medium mb-1">Before:</div>
-                          {change.before && <div>Status: <span className="capitalize">{change.before.status}</span></div>}
+                          <div className="font-medium mb-1">{t('diagramVersionComparison.before')}</div>
+                          {change.before && <div>{t('diagramVersionComparison.statusLabel')} <span className="capitalize">{change.before.status}</span></div>}
                         </div>
                         <div>
-                          <div className="font-medium mb-1">After:</div>
-                          {change.after && <div>Status: <span className="capitalize">{change.after.status}</span></div>}
+                          <div className="font-medium mb-1">{t('diagramVersionComparison.after')}</div>
+                          {change.after && <div>{t('diagramVersionComparison.statusLabel')} <span className="capitalize">{change.after.status}</span></div>}
                         </div>
                       </div>
                     </div>
@@ -579,7 +581,7 @@ export default function DiagramVersionComparison({
                     comparison.mitigations_removed.length === 0 &&
                     comparison.mitigations_modified.length === 0 && (
                       <p className="text-sm text-muted-foreground text-center py-4">
-                        No mitigation changes
+                        {t('diagramVersionComparison.mitigations.noChanges')}
                       </p>
                     )}
                 </div>

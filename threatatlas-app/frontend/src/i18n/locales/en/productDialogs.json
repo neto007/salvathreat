@@ -1,0 +1,178 @@
+{
+  "createProductWizard": {
+    "steps": {
+      "product": "Product",
+      "diagram": "Diagram",
+      "model": "Model"
+    },
+    "toasts": {
+      "loadUsersFailed": "Failed to load user list",
+      "productCreated": "Product created successfully",
+      "productCreatedImport": "Product created — import your diagram below",
+      "createProductFailed": "Failed to create product"
+    },
+    "errors": {
+      "productNameRequired": "Product name is required.",
+      "diagramNameRequired": "Diagram name is required."
+    },
+    "header": {
+      "step1Title": "New Product",
+      "step2TitleChoose": "Set Up a Diagram",
+      "step2TitleName": "Name Your Diagram",
+      "step3TitleChoose": "Set Up a Model",
+      "step3TitleFrameworks": "Select Frameworks",
+      "step1Description": "Give your product a name and optional description.",
+      "step2DescriptionChoose": "Start with a blank canvas or import an existing file.",
+      "step2DescriptionName": "Give your diagram a name. You can add more diagrams later.",
+      "step3DescriptionChoose": "Would you like to add a threat model to this diagram?",
+      "step3DescriptionFrameworks": "Choose the threat modeling frameworks to apply to this diagram."
+    },
+    "step1": {
+      "productNameLabel": "Product Name",
+      "productNamePlaceholder": "e.g. Payment API, Mobile App",
+      "descriptionLabel": "Description",
+      "optional": "(optional)",
+      "descriptionPlaceholder": "What does this product do?",
+      "descriptionHelp": "Briefly describe the purpose of this product.",
+      "visibilityLabel": "Visibility",
+      "privateTitle": "Private",
+      "privateDescription": "Only shared users",
+      "publicTitle": "Public",
+      "publicDescription": "All users can view",
+      "hideAdditionalDetails": "Hide additional details",
+      "showAdditionalDetails": "Show additional details (optional)",
+      "statusLabel": "Project status",
+      "statusPlaceholder": "Not specified",
+      "statusOptions": {
+        "none": "Not specified",
+        "design": "Design",
+        "development": "Development",
+        "testing": "Testing",
+        "deployment": "Deployment",
+        "production": "Production"
+      },
+      "businessAreaLabel": "Business area",
+      "businessAreaPlaceholder": "e.g. Payments, Identity, Marketing",
+      "ownerLabel": "Product Owner",
+      "ownerPlaceholder": "Select a user…",
+      "ownerHelp": "The user responsible for this product.",
+      "repositoryUrlLabel": "Repository URL",
+      "repositoryUrlPlaceholder": "https://github.com/org/repo",
+      "confluenceUrlLabel": "Confluence URL",
+      "confluenceUrlPlaceholder": "https://company.atlassian.net/wiki/...",
+      "applicationUrlLabel": "Application URL",
+      "applicationUrlPlaceholder": "https://app.example.com",
+      "reviewerLabel": "Reviewer",
+      "reviewerPlaceholder": "e.g. Jane Smith, Security Lead",
+      "reviewerHelp": "Person who reviewed and approved this threat model.",
+      "contributorsLabel": "Contributors",
+      "contributorsPlaceholder": "e.g. Alice, Bob, Charlie",
+      "contributorsHelp": "Team members who contributed to this threat model (comma-separated)."
+    },
+    "step2": {
+      "chooseDescription": "Start with a blank canvas or import an existing Draw.io/JSON file.",
+      "blankCanvasTitle": "Blank Canvas",
+      "blankCanvasDescription": "Start from scratch",
+      "importTitle": "Import Draw.io or JSON",
+      "importDescription": ".drawio, .xml or .json file",
+      "diagramNameLabel": "Diagram Name",
+      "diagramNameHelp": "A data flow diagram lets you visually map your system and attach threats to specific components.",
+      "defaultDiagramName": "Main Architecture",
+      "defaultImportedDiagramName": "Imported Diagram"
+    },
+    "step3": {
+      "chooseDescription": "Threat models help you identify risks and attack surfaces. You can always add one later.",
+      "createModelTitle": "Create Model",
+      "createModelDescription": "Pick a framework",
+      "skipTitle": "Skip for Now",
+      "skipDescription": "Add models later",
+      "selectedCount": "{{selected}} of {{total}} selected",
+      "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "defaultAnalysisName": "{{name}} Analysis",
+      "defaultAnalysisNameFallback": "Analysis"
+    },
+    "footer": {
+      "creating": "Creating…",
+      "createAndImport": "Create & Import",
+      "createAndOpen": "Create & Open"
+    }
+  },
+  "shareProductDialog": {
+    "trigger": "Share",
+    "title": "Share Product",
+    "description": "Manage who can access and edit \"{{productName}}\"",
+    "visibility": {
+      "heading": "Visibility",
+      "privateTitle": "Private",
+      "privateDescription": "Only shared users",
+      "publicTitle": "Public",
+      "publicDescription": "All users can view"
+    },
+    "toasts": {
+      "visibilityPublic": "Product is now public",
+      "visibilityPrivate": "Product is now private",
+      "visibilityUpdateFailed": "Failed to update visibility",
+      "loadCollaboratorsFailed": "Failed to load collaborators",
+      "collaboratorAdded": "Collaborator added successfully",
+      "addCollaboratorFailed": "Failed to add collaborator",
+      "roleUpdated": "Role updated successfully",
+      "roleUpdateFailed": "Failed to update role",
+      "collaboratorRemoved": "Collaborator removed",
+      "removeCollaboratorFailed": "Failed to remove collaborator"
+    },
+    "addForm": {
+      "heading": "Add Collaborator",
+      "userLabel": "User",
+      "userPlaceholder": "Select a user",
+      "noAvailableUsers": "No available users",
+      "roleLabel": "Role",
+      "roleOptions": {
+        "owner": "Owner - Can manage collaborators and edit",
+        "editor": "Editor - Can edit product and diagrams",
+        "viewer": "Viewer - Read-only access"
+      },
+      "selectUserRequired": "Please select a user",
+      "submit": "Add Collaborator",
+      "submitting": "Adding..."
+    },
+    "list": {
+      "heading": "Collaborators ({{count}})",
+      "empty": "No collaborators yet. Add someone to share this product.",
+      "columns": {
+        "user": "User",
+        "email": "Email",
+        "role": "Role"
+      },
+      "roleOptions": {
+        "owner": "Owner",
+        "editor": "Editor",
+        "viewer": "Viewer"
+      }
+    },
+    "removeDialog": {
+      "title": "Remove Collaborator",
+      "description": "Are you sure you want to remove <strong>{{name}}</strong> from this product? They will lose access immediately.",
+      "confirm": "Remove"
+    }
+  },
+  "jiraIssuePreviewDialog": {
+    "title": "Create Jira Issue",
+    "description": "Review and edit the details below before submitting to Jira.",
+    "typeLabel": "Type:",
+    "priorityLabel": "Priority:",
+    "projectLabel": "Project / Board",
+    "loadingProjects": "Loading projects…",
+    "projectPlaceholder": "Select a project…",
+    "projectManualPlaceholder": "e.g. SEC",
+    "projectsError": "Could not load projects. You can type the key manually.",
+    "summaryLabel": "Summary",
+    "summaryPlaceholder": "Issue summary…",
+    "descriptionLabel": "Description",
+    "descriptionPlaceholder": "Issue description…",
+    "summaryRequired": "Summary is required.",
+    "projectRequired": "Project is required.",
+    "creating": "Creating…",
+    "submit": "Create Issue"
+  }
+}

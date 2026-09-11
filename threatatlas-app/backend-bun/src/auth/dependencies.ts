@@ -31,6 +31,7 @@ function toAuthUser(row: {
 	role: AuthUser["role"];
 	ldap_provider: string | null;
 	created_at: Date;
+	locale: string;
 	user_groups: { groups: { role: AuthUser["role"] } }[];
 }): AuthUser {
 	const groupRoles = row.user_groups.map((ug) => ug.groups.role);
@@ -44,6 +45,7 @@ function toAuthUser(row: {
 		effectiveRole: computeEffectiveRole(row.role, groupRoles),
 		ldapProvider: row.ldap_provider,
 		createdAt: row.created_at,
+		locale: row.locale,
 	};
 }
 

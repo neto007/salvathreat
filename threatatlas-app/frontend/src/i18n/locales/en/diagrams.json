@@ -1,0 +1,131 @@
+{
+  "title": "Data Flow Diagrams",
+  "subtitle": "Create and visualize data flow diagrams for your products",
+  "selectProduct": {
+    "title": "Select a product to get started",
+    "description": "Choose a product to view and create diagrams",
+    "placeholder": "Select a product"
+  },
+  "list": {
+    "newDiagram": "New Diagram",
+    "createDiagram": "Create Diagram",
+    "empty": {
+      "title": "No diagrams yet",
+      "descriptionWrite": "Create your first diagram to start threat modeling",
+      "descriptionReadOnly": "No diagrams available for this product"
+    },
+    "elementsCount_one": "{{count}} element",
+    "elementsCount_other": "{{count}} elements"
+  },
+  "breadcrumb": {
+    "products": "Products"
+  },
+  "defaultDiagramName": "New Diagram",
+  "toast": {
+    "loadProductsFailed": "Failed to load products.",
+    "loadDiagramsFailed": "Failed to load diagrams.",
+    "loadDiagramFailed": "Failed to load diagram.",
+    "diagramCreated": "Diagram created successfully.",
+    "createDiagramFailed": "Failed to create diagram.",
+    "diagramSaved": "Diagram saved successfully.",
+    "saveDiagramFailed": "Failed to save diagram.",
+    "diagramDeleted": "Diagram deleted successfully.",
+    "deleteDiagramFailed": "Failed to delete diagram.",
+    "exportNotFound": "Cannot export — diagram not found.",
+    "exporting": "Exporting diagram...",
+    "exportJpgFailed": "JPG export failed.",
+    "savedBy": "Saved by {{name}}"
+  },
+  "importDialog": {
+    "title": "Import Draw.io or JSON",
+    "descriptionEmpty": "The current diagram is empty — it will be replaced with your import.",
+    "descriptionChoice": "How would you like to import the file?",
+    "importIntoThis": {
+      "title": "Import into this diagram",
+      "description": "Replace the empty canvas with your file"
+    },
+    "createNewSeparate": {
+      "title": "Create a new separate diagram",
+      "description": "Keep this diagram and add another"
+    },
+    "newDiagram": {
+      "title": "New Diagram",
+      "description": "Create a separate diagram"
+    },
+    "replaceCurrent": {
+      "title": "Replace Current",
+      "description": "Overwrite this diagram"
+    }
+  },
+  "toolbar": {
+    "autoSaved": "Auto-saved",
+    "unsaved": "Unsaved",
+    "newModel": "New Model",
+    "editModel": "Edit Model",
+    "deleteModel": "Delete Model",
+    "revisionNote": "Revision Note",
+    "downloadJson": "Download (JSON)",
+    "downloadJpg": "Download (JPG)",
+    "versionHistory": "Version History",
+    "aiThreatAnalysis": "AI Threat Analysis",
+    "fitView": "Fit View",
+    "riskHeatMap": "Risk Heat Map",
+    "importDrawio": "Import Draw.io or JSON",
+    "exitFullScreen": "Exit Full Screen",
+    "fullScreen": "Full Screen",
+    "hideOverview": "Hide Overview",
+    "showOverview": "Show Overview",
+    "hideZoomControls": "Hide Zoom Controls",
+    "showZoomControls": "Show Zoom Controls",
+    "collapsePanel": "Collapse Panel",
+    "expandPanel": "Expand Panel",
+    "saving": "Saving…",
+    "save": "Save"
+  },
+  "versionNote": {
+    "label": "Version Note",
+    "closeAriaLabel": "Close version note",
+    "placeholder": "What changed in this version?"
+  },
+  "contextMenu": {
+    "addProcess": "Add Process",
+    "addDataStore": "Add Data Store",
+    "addExternalEntity": "Add External Entity",
+    "addTrustBoundary": "Add Trust Boundary",
+    "paste": "Paste",
+    "selectAll": "Select All",
+    "duplicate": "Duplicate",
+    "removeAiFocus": "Remove AI Focus",
+    "setAiFocus": "Set as AI Focus",
+    "shortcuts": {
+      "paste": "Ctrl+V",
+      "selectAll": "Ctrl+A",
+      "copy": "Ctrl+C",
+      "duplicate": "Ctrl+D",
+      "delete": "Del"
+    }
+  },
+  "canvas": {
+    "defaultEdgeLabel": "Data Flow"
+  },
+  "deleteElementDialog": {
+    "title": "Delete Element",
+    "description": "Are you sure you want to delete \"{{label}}\"? This action cannot be undone and will also remove all associated threats and mitigations."
+  },
+  "deleteDiagramDialog": {
+    "title": "Delete Diagram",
+    "description": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone and will delete all elements, threats, and mitigations in this diagram."
+  },
+  "tools": {
+    "process": "Process",
+    "datastore": "Data Store",
+    "external": "External Entity",
+    "boundary": "Trust Boundary"
+  },
+  "toolPanel": {
+    "collapse": "Collapse panel",
+    "expand": "Expand panel",
+    "components": "Components",
+    "kbBadge": "KB"
+  }
+}

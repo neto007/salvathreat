@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ interface InvitationDetails {
 }
 
 export default function AcceptInvitation() {
+  const { t } = useTranslation(['auth', 'common']);
   const { token } = useParams<{ token: string }>();
   const [invitation, setInvitation] = useState<InvitationDetails | null>(null);
   const [username, setUsername] = useState('');
@@ -45,16 +47,16 @@ export default function AcceptInvitation() {
 
       // Check if already accepted
       if (response.data.is_accepted) {
-        setError('This invitation has already been used. Please login instead.');
+        setError(t('acceptInvitation.alreadyUsed'));
       }
 
       // Check if expired
       const expiresAt = new Date(response.data.expires_at);
       if (expiresAt < new Date()) {
-        setError('This invitation has expired. Please contact an administrator for a new invitation.');
+        setError(t('acceptInvitation.expired'));
       }
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Invalid or expired invitation link.');
+      setError(err.response?.data?.detail || t('acceptInvitation.invalidLink'));
     } finally {
       setLoading(false);
     }
@@ -66,13 +68,13 @@ export default function AcceptInvitation() {
 
     // Validate passwords match
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError(t('acceptInvitation.passwordMismatch'));
       return;
     }
 
     // Validate password length
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t('acceptInvitation.passwordTooShort'));
       return;
     }
 
@@ -92,7 +94,7 @@ export default function AcceptInvitation() {
       // Redirect to dashboard
       navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to create account. Please try again.');
+      setError(err.response?.data?.detail || t('acceptInvitation.createAccountFailed'));
       setSubmitting(false);
     }
   };
@@ -113,11 +115,9 @@ export default function AcceptInvitation() {
   const getRoleLabel = (role: string) => {
     switch (role) {
       case 'admin':
-        return 'Admin';
       case 'standard':
-        return 'Standard';
       case 'read_only':
-        return 'Read-only';
+        return t(`common:roles.${role}`);
       default:
         return role;
     }
@@ -140,10 +140,15 @@ export default function AcceptInvitation() {
               <UserPlus className="h-8 w-8" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-bold tracking-tight">Welcome to ThreatAtlas!</CardTitle>
+          <CardTitle className="text-3xl font-bold tracking-tight">{t('acceptInvitation.welcomeTitle')}</CardTitle>
           {invitation && !error && (
             <CardDescription className="text-base">
-              You've been invited by <span className="font-semibold text-foreground">{invitation.inviter_name || invitation.inviter_email}</span>
+              <Trans
+                i18nKey="acceptInvitation.invitedBy"
+                t={t}
+                values={{ name: invitation.inviter_name || invitation.inviter_email }}
+                components={{ bold: <span className="font-semibold text-foreground" /> }}
+              />
             </CardDescription>
           )}
         </CardHeader>
@@ -157,18 +162,18 @@ export default function AcceptInvitation() {
                 onClick={() => navigate('/login')}
                 className="w-full h-11"
               >
-                Go to Login
+                {t('acceptInvitation.goToLogin')}
               </Button>
             </div>
           ) : invitation ? (
             <>
               <div className="mb-6 p-4 bg-muted/40 rounded-lg border border-border/60">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-muted-foreground">Email</span>
+                  <span className="text-sm font-semibold text-muted-foreground">{t('acceptInvitation.emailLabel')}</span>
                   <span className="text-sm font-medium">{invitation.email}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-muted-foreground">Role</span>
+                  <span className="text-sm font-semibold text-muted-foreground">{t('acceptInvitation.roleLabel')}</span>
                   <Badge variant={getRoleBadgeVariant(invitation.role)}>
                     {getRoleLabel(invitation.role)}
                   </Badge>
@@ -177,13 +182,13 @@ export default function AcceptInvitation() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="username" className="text-sm font-semibold">Username *</Label>
+                  <Label htmlFor="username" className="text-sm font-semibold">{t('acceptInvitation.usernameLabel')}</Label>
                   <Input
                     id="username"
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Choose a username"
+                    placeholder={t('acceptInvitation.usernamePlaceholder')}
                     required
                     disabled={submitting}
                     className="h-11 rounded-lg border-border/60"
@@ -191,26 +196,26 @@ export default function AcceptInvitation() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="fullName" className="text-sm font-semibold">Full Name</Label>
+                  <Label htmlFor="fullName" className="text-sm font-semibold">{t('acceptInvitation.fullNameLabel')}</Label>
                   <Input
                     id="fullName"
                     type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Your full name (optional)"
+                    placeholder={t('acceptInvitation.fullNamePlaceholder')}
                     disabled={submitting}
                     className="h-11 rounded-lg border-border/60"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-semibold">Password *</Label>
+                  <Label htmlFor="password" className="text-sm font-semibold">{t('acceptInvitation.passwordLabel')}</Label>
                   <Input
                     id="password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 8 characters"
+                    placeholder={t('acceptInvitation.passwordPlaceholder')}
                     required
                     disabled={submitting}
                     className="h-11 rounded-lg border-border/60"
@@ -218,13 +223,13 @@ export default function AcceptInvitation() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-sm font-semibold">Confirm Password *</Label>
+                  <Label htmlFor="confirmPassword" className="text-sm font-semibold">{t('acceptInvitation.confirmPasswordLabel')}</Label>
                   <Input
                     id="confirmPassword"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
+                    placeholder={t('acceptInvitation.confirmPasswordPlaceholder')}
                     required
                     disabled={submitting}
                     className="h-11 rounded-lg border-border/60"
@@ -239,20 +244,25 @@ export default function AcceptInvitation() {
                   {submitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating Account...
+                      {t('acceptInvitation.creatingAccount')}
                     </>
                   ) : (
-                    'Accept Invitation & Create Account'
+                    t('acceptInvitation.submit')
                   )}
                 </Button>
               </form>
 
               <div className="mt-6 text-center text-sm">
                 <p className="text-muted-foreground">
-                  Already have an account?{' '}
-                  <a href="/login" className="text-primary hover:underline font-semibold transition-all">
-                    Sign in
-                  </a>
+                  <Trans
+                    i18nKey="acceptInvitation.alreadyHaveAccount"
+                    t={t}
+                    components={{
+                      link: (
+                        <a href="/login" className="text-primary hover:underline font-semibold transition-all" />
+                      ),
+                    }}
+                  />
                 </p>
               </div>
             </>

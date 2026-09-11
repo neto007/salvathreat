@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { productsApi, diagramsApi, diagramThreatsApi, diagramMitigationsApi, modelsApi, frameworksApi, triggerDownload, jiraApi } from '@/lib/api';
 import { API_BASE_URL } from '@/lib/api';
@@ -141,61 +142,85 @@ interface DiagramMitigation {
 
 // ── Product Analytics Charts ──
 function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; mitigations: DiagramMitigation[] }) {
+  const { t } = useTranslation('products');
+
+  const severityLabels = {
+    critical: t('productDetails.analytics.severity.critical'),
+    high: t('productDetails.analytics.severity.high'),
+    medium: t('productDetails.analytics.severity.medium'),
+    low: t('productDetails.analytics.severity.low'),
+  };
+
+  const threatStatusLabels = {
+    identified: t('productDetails.analytics.threatStatus.identified'),
+    mitigated: t('productDetails.analytics.threatStatus.mitigated'),
+    accepted: t('productDetails.analytics.threatStatus.accepted'),
+  };
+
+  const mitigationStatusLabels = {
+    proposed: t('productDetails.mitigationStatusLabels.proposed'),
+    implemented: t('productDetails.mitigationStatusLabels.implemented'),
+    verified: t('productDetails.mitigationStatusLabels.verified'),
+  };
+
   const severityData = useMemo(() => [
-    { severity: 'Critical', count: threats.filter(t => t.severity === 'critical').length, fill: 'var(--chart-1)' },
-    { severity: 'High', count: threats.filter(t => t.severity === 'high').length, fill: 'var(--chart-5)' },
-    { severity: 'Medium', count: threats.filter(t => t.severity === 'medium').length, fill: 'var(--chart-3)' },
-    { severity: 'Low', count: threats.filter(t => t.severity === 'low').length, fill: 'var(--chart-2)' },
-  ], [threats]);
+    { severity: severityLabels.critical, count: threats.filter(t => t.severity === 'critical').length, fill: 'var(--chart-1)' },
+    { severity: severityLabels.high, count: threats.filter(t => t.severity === 'high').length, fill: 'var(--chart-5)' },
+    { severity: severityLabels.medium, count: threats.filter(t => t.severity === 'medium').length, fill: 'var(--chart-3)' },
+    { severity: severityLabels.low, count: threats.filter(t => t.severity === 'low').length, fill: 'var(--chart-2)' },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [threats, severityLabels.critical, severityLabels.high, severityLabels.medium, severityLabels.low]);
 
   const threatStatusData = useMemo(() => [
-    { status: 'Identified', count: threats.filter(t => t.status === 'identified').length, fill: 'var(--chart-1)' },
-    { status: 'Mitigated', count: threats.filter(t => t.status === 'mitigated').length, fill: 'var(--chart-2)' },
-    { status: 'Accepted', count: threats.filter(t => t.status === 'accepted').length, fill: 'var(--chart-3)' },
-  ], [threats]);
+    { status: threatStatusLabels.identified, count: threats.filter(t => t.status === 'identified').length, fill: 'var(--chart-1)' },
+    { status: threatStatusLabels.mitigated, count: threats.filter(t => t.status === 'mitigated').length, fill: 'var(--chart-2)' },
+    { status: threatStatusLabels.accepted, count: threats.filter(t => t.status === 'accepted').length, fill: 'var(--chart-3)' },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ], [threats, threatStatusLabels.identified, threatStatusLabels.mitigated, threatStatusLabels.accepted]);
 
   const mitigationStatusData = useMemo(() => {
     const data = [
-      { status: 'Proposed', count: mitigations.filter(m => m.status === 'proposed').length, fill: 'var(--chart-1)' },
-      { status: 'Implemented', count: mitigations.filter(m => m.status === 'implemented').length, fill: 'var(--chart-2)' },
-      { status: 'Verified', count: mitigations.filter(m => m.status === 'verified').length, fill: 'var(--chart-3)' },
+      { status: mitigationStatusLabels.proposed, count: mitigations.filter(m => m.status === 'proposed').length, fill: 'var(--chart-1)' },
+      { status: mitigationStatusLabels.implemented, count: mitigations.filter(m => m.status === 'implemented').length, fill: 'var(--chart-2)' },
+      { status: mitigationStatusLabels.verified, count: mitigations.filter(m => m.status === 'verified').length, fill: 'var(--chart-3)' },
     ];
     return data.some(d => d.count > 0) ? data : [];
-  }, [mitigations]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mitigations, mitigationStatusLabels.proposed, mitigationStatusLabels.implemented, mitigationStatusLabels.verified]);
 
   const categoryData = useMemo(() => {
     const cats: Record<string, number> = {};
-    threats.forEach(t => {
-      const c = t.threat?.category || 'Uncategorized';
+    threats.forEach(threat => {
+      const c = threat.threat?.category || t('productDetails.analytics.uncategorized');
       cats[c] = (cats[c] || 0) + 1;
     });
     return Object.entries(cats)
       .map(([category, count], idx) => ({ category, count, fill: `var(--chart-${(idx % 5) + 1})` }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 6);
-  }, [threats]);
+  }, [threats, t]);
 
   const severityConfig = {
-    Critical: { label: "Critical", color: "var(--risk-critical)" },
-    High: { label: "High", color: "var(--risk-high)" },
-    Medium: { label: "Medium", color: "var(--risk-medium)" },
-    Low: { label: "Low", color: "var(--risk-low)" },
+    [severityLabels.critical]: { label: severityLabels.critical, color: "var(--risk-critical)" },
+    [severityLabels.high]: { label: severityLabels.high, color: "var(--risk-high)" },
+    [severityLabels.medium]: { label: severityLabels.medium, color: "var(--risk-medium)" },
+    [severityLabels.low]: { label: severityLabels.low, color: "var(--risk-low)" },
   } satisfies ChartConfig;
 
   const threatStatusConfig = {
-    Identified: { label: "Identified", color: "var(--destructive)" },
-    Mitigated: { label: "Mitigated", color: "var(--risk-low)" },
-    Accepted: { label: "Accepted", color: "var(--muted-foreground)" },
+    [threatStatusLabels.identified]: { label: threatStatusLabels.identified, color: "var(--destructive)" },
+    [threatStatusLabels.mitigated]: { label: threatStatusLabels.mitigated, color: "var(--risk-low)" },
+    [threatStatusLabels.accepted]: { label: threatStatusLabels.accepted, color: "var(--muted-foreground)" },
   } satisfies ChartConfig;
 
   const mitigationStatusConfig = {
-    Proposed: { label: "Proposed", color: "var(--chart-1)" },
-    Implemented: { label: "Implemented", color: "var(--chart-2)" },
-    Verified: { label: "Verified", color: "var(--risk-low)" },
+    [mitigationStatusLabels.proposed]: { label: mitigationStatusLabels.proposed, color: "var(--chart-1)" },
+    [mitigationStatusLabels.implemented]: { label: mitigationStatusLabels.implemented, color: "var(--chart-2)" },
+    [mitigationStatusLabels.verified]: { label: mitigationStatusLabels.verified, color: "var(--risk-low)" },
   } satisfies ChartConfig;
 
   const categoryConfig = {
-    count: { label: "Threats" },
+    count: { label: t('productDetails.analytics.categoryChart.tooltipLabel') },
     ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`chart-${i + 1}`, { label: `Chart ${i + 1}`, color: `var(--chart-${i + 1})` }])),
   } satisfies ChartConfig;
 
@@ -208,16 +233,22 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-muted/60 mb-3">
             <BarChart3 className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-medium mb-1.5">No data yet</h3>
+          <h3 className="text-lg font-medium mb-1.5">{t('productDetails.analytics.emptyTitle')}</h3>
           <p className="text-sm text-muted-foreground text-center max-w-sm">
-            Analytics will appear once threats and mitigations are added to this product's diagrams.
+            {t('productDetails.analytics.emptyDescription')}
           </p>
         </CardContent>
       </Card>
     );
   }
 
-  const levelLabels: Record<number, string> = { 1: 'Very Low', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Very High' };
+  const levelLabels: Record<number, string> = {
+    1: t('productDetails.analytics.riskMatrix.levels.veryLow'),
+    2: t('productDetails.analytics.riskMatrix.levels.low'),
+    3: t('productDetails.analytics.riskMatrix.levels.medium'),
+    4: t('productDetails.analytics.riskMatrix.levels.high'),
+    5: t('productDetails.analytics.riskMatrix.levels.veryHigh'),
+  };
   const levels = [1, 2, 3, 4, 5];
 
   const riskMatrix = useMemo(() => {
@@ -254,9 +285,9 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <Activity className="h-4 w-4" style={{ color: 'var(--risk-critical)' }} />
-            Risk Severity
+            {t('productDetails.analytics.severityChart.title')}
           </CardTitle>
-          <CardDescription className="text-xs">Threats by severity level</CardDescription>
+          <CardDescription className="text-xs">{t('productDetails.analytics.severityChart.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[220px] w-full">
@@ -278,9 +309,9 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <AlertTriangle className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
-            Threat Status
+            {t('productDetails.analytics.threatStatusChart.title')}
           </CardTitle>
-          <CardDescription className="text-xs">Resolution status of all threats</CardDescription>
+          <CardDescription className="text-xs">{t('productDetails.analytics.threatStatusChart.description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center">
           <div className="h-[220px] w-full">
@@ -297,7 +328,7 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
                               {threats.length}
                             </tspan>
                             <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 20} className="fill-muted-foreground text-xs">
-                              Threats
+                              {t('productDetails.analytics.threatStatusChart.centerLabel')}
                             </tspan>
                           </text>
                         );
@@ -319,9 +350,9 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <Shield className="h-4 w-4" style={{ color: 'var(--risk-low)' }} />
-            Mitigation Status
+            {t('productDetails.analytics.mitigationStatusChart.title')}
           </CardTitle>
-          <CardDescription className="text-xs">Implementation progress of controls</CardDescription>
+          <CardDescription className="text-xs">{t('productDetails.analytics.mitigationStatusChart.description')}</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center justify-center">
           <div className="h-[220px] w-full">
@@ -339,7 +370,7 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
                                 {totalMitigations}
                               </tspan>
                               <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 20} className="fill-muted-foreground text-xs">
-                                Controls
+                                {t('productDetails.analytics.mitigationStatusChart.centerLabel')}
                               </tspan>
                             </text>
                           );
@@ -355,7 +386,7 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm">
                 <Shield className="h-8 w-8 mb-2 opacity-50" />
-                <p>No mitigations yet</p>
+                <p>{t('productDetails.analytics.mitigationStatusChart.empty')}</p>
               </div>
             )}
           </div>
@@ -367,9 +398,9 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-sm font-semibold">
             <Layers className="h-4 w-4 text-primary" />
-            Threat Categories
+            {t('productDetails.analytics.categoryChart.title')}
           </CardTitle>
-          <CardDescription className="text-xs">Most frequent threat categories</CardDescription>
+          <CardDescription className="text-xs">{t('productDetails.analytics.categoryChart.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="h-[220px] w-full">
@@ -386,7 +417,7 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
             ) : (
               <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm">
                 <Layers className="h-8 w-8 mb-2 opacity-50" />
-                <p>No categories yet</p>
+                <p>{t('productDetails.analytics.categoryChart.empty')}</p>
               </div>
             )}
           </div>
@@ -399,25 +430,25 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold">
           <Grid3x3 className="h-4 w-4 text-primary" />
-          Risk Matrix
+          {t('productDetails.analytics.riskMatrix.title')}
         </CardTitle>
         <CardDescription className="text-xs">
-          Likelihood vs Impact heatmap ({threatsWithRisk.length} threats with risk scores)
+          {t('productDetails.analytics.riskMatrix.description', { count: threatsWithRisk.length })}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {threatsWithRisk.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
             <Grid3x3 className="h-7 w-7 mb-2 opacity-50" />
-            <p className="text-sm">No threats with risk assessments yet.</p>
-            <p className="text-xs mt-1">Assign likelihood and impact to threats to populate the matrix.</p>
+            <p className="text-sm">{t('productDetails.analytics.riskMatrix.empty')}</p>
+            <p className="text-xs mt-1">{t('productDetails.analytics.riskMatrix.emptyHint')}</p>
           </div>
         ) : (
           <div className="overflow-hidden px-2">
             <div className="w-full">
               <div className="flex items-end mb-1">
                 <div className="w-20 shrink-0" />
-                <div className="flex-1 text-center text-[10px] font-bold text-muted-foreground tracking-wider mb-1">IMPACT</div>
+                <div className="flex-1 text-center text-[10px] font-bold text-muted-foreground tracking-wider mb-1">{t('productDetails.analytics.riskMatrix.impactAxis')}</div>
               </div>
               <div className="flex items-center mb-1">
                 <div className="w-20 shrink-0" />
@@ -427,7 +458,7 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
               </div>
               <div className="flex">
                 <div className="w-5 shrink-0 flex items-center justify-center">
-                  <span className="text-[10px] font-bold text-muted-foreground tracking-wider -rotate-90 whitespace-nowrap">LIKELIHOOD</span>
+                  <span className="text-[10px] font-bold text-muted-foreground tracking-wider -rotate-90 whitespace-nowrap">{t('productDetails.analytics.riskMatrix.likelihoodAxis')}</span>
                 </div>
                 <div className="flex flex-col gap-1 w-15 shrink-0 justify-center">
                   {[...levels].reverse().map(lik => (
@@ -457,15 +488,15 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
                               </div>
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs">
-                              <p className="font-semibold text-xs mb-1">Likelihood: {levelLabels[lik]} / Impact: {levelLabels[imp]}</p>
+                              <p className="font-semibold text-xs mb-1">{t('productDetails.analytics.riskMatrix.cellTooltipHeader', { likelihood: levelLabels[lik], impact: levelLabels[imp] })}</p>
                               {count === 0 ? (
-                                <p className="text-xs text-muted-foreground">No threats</p>
+                                <p className="text-xs text-muted-foreground">{t('productDetails.analytics.riskMatrix.noThreats')}</p>
                               ) : (
                                 <ul className="text-xs space-y-0.5">
-                                  {cellThreats.slice(0, 5).map((t) => (
-                                    <li key={t.id} className="truncate">- {t.threat?.name}</li>
+                                  {cellThreats.slice(0, 5).map((ct) => (
+                                    <li key={ct.id} className="truncate">- {ct.threat?.name}</li>
                                   ))}
-                                  {count > 5 && <li className="text-muted-foreground">+{count - 5} more</li>}
+                                  {count > 5 && <li className="text-muted-foreground">{t('productDetails.analytics.riskMatrix.moreThreats', { count: count - 5 })}</li>}
                                 </ul>
                               )}
                             </TooltipContent>
@@ -478,10 +509,10 @@ function ProductAnalytics({ threats, mitigations }: { threats: DiagramThreat[]; 
               </div>
               <div className="flex items-center justify-center gap-4 mt-3 text-[10px] text-muted-foreground">
                 {[
-                  { label: 'Low (1–5)', v: '--risk-low' },
-                  { label: 'Medium (6–11)', v: '--risk-medium' },
-                  { label: 'High (12–19)', v: '--risk-high' },
-                  { label: 'Critical (20–25)', v: '--risk-critical' },
+                  { label: t('productDetails.analytics.riskMatrix.legend.low'), v: '--risk-low' },
+                  { label: t('productDetails.analytics.riskMatrix.legend.medium'), v: '--risk-medium' },
+                  { label: t('productDetails.analytics.riskMatrix.legend.high'), v: '--risk-high' },
+                  { label: t('productDetails.analytics.riskMatrix.legend.critical'), v: '--risk-critical' },
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-1.5">
                     <div className="h-3 w-3 rounded-sm" style={{ backgroundColor: `var(${item.v})` }} />
@@ -598,6 +629,7 @@ function MitigationsTab({
   diagrams: Diagram[];
   threats: DiagramThreat[];
 }) {
+  const { t } = useTranslation('products');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   const filtered = useMemo(() => {
@@ -606,12 +638,15 @@ function MitigationsTab({
   }, [mitigations, statusFilter]);
 
   const getDiagramName = (diagramId: number) =>
-    diagrams.find(d => d.id === diagramId)?.name ?? 'Unknown';
+    diagrams.find(d => d.id === diagramId)?.name ?? t('productDetails.mitigations.unknownDiagram');
 
   const getLinkedThreat = (threatId: number | null) => {
     if (threatId == null) return null;
     return threats.find(t => t.id === threatId) ?? null;
   };
+
+  const mitigationStatusLabel = (status: string) =>
+    t(`productDetails.mitigationStatusLabels.${status}`, { defaultValue: status });
 
   if (mitigations.length === 0) {
     return (
@@ -623,9 +658,9 @@ function MitigationsTab({
           >
             <Shield className="h-8 w-8" style={{ color: 'var(--risk-low)' }} />
           </div>
-          <h3 className="text-lg font-medium mb-1.5">No mitigations yet</h3>
+          <h3 className="text-lg font-medium mb-1.5">{t('productDetails.mitigations.emptyTitle')}</h3>
           <p className="text-sm text-muted-foreground text-center max-w-sm leading-relaxed">
-            Mitigations are added from within diagram threat models.
+            {t('productDetails.mitigations.emptyDescription')}
           </p>
         </CardContent>
       </Card>
@@ -636,19 +671,19 @@ function MitigationsTab({
     <div className="space-y-4">
       {/* Filter strip */}
       <div className="flex items-center gap-3">
-        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Filter</p>
+        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('productDetails.mitigations.filterLabel')}</p>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="h-8 w-40 text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            <SelectItem value="proposed">Proposed</SelectItem>
-            <SelectItem value="implemented">Implemented</SelectItem>
-            <SelectItem value="verified">Verified</SelectItem>
+            <SelectItem value="all">{t('productDetails.mitigations.filterAll')}</SelectItem>
+            <SelectItem value="proposed">{t('productDetails.mitigationStatusLabels.proposed')}</SelectItem>
+            <SelectItem value="implemented">{t('productDetails.mitigationStatusLabels.implemented')}</SelectItem>
+            <SelectItem value="verified">{t('productDetails.mitigationStatusLabels.verified')}</SelectItem>
           </SelectContent>
         </Select>
-        <span className="text-xs text-muted-foreground">{filtered.length} of {mitigations.length}</span>
+        <span className="text-xs text-muted-foreground">{t('productDetails.mitigations.filterCount', { filtered: filtered.length, total: mitigations.length })}</span>
       </div>
 
       {/* Table */}
@@ -658,22 +693,22 @@ function MitigationsTab({
             <thead>
               <tr className="border-b bg-muted/30">
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Mitigation
+                  {t('productDetails.mitigations.table.mitigation')}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
-                  Category
+                  {t('productDetails.mitigations.table.category')}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
-                  Element
+                  {t('productDetails.mitigations.table.element')}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider hidden md:table-cell">
-                  Diagram
+                  {t('productDetails.mitigations.table.diagram')}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Status
+                  {t('productDetails.mitigations.table.status')}
                 </th>
                 <th className="px-4 py-2.5 text-left text-xs font-bold text-muted-foreground uppercase tracking-wider hidden lg:table-cell">
-                  Linked Threat
+                  {t('productDetails.mitigations.table.linkedThreat')}
                 </th>
               </tr>
             </thead>
@@ -717,7 +752,7 @@ function MitigationsTab({
                         variant="outline"
                         className={cn('text-[10px] px-1.5 py-0 capitalize', getStatusClasses(m.status))}
                       >
-                        {m.status}
+                        {mitigationStatusLabel(m.status)}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 hidden lg:table-cell">
@@ -743,6 +778,8 @@ function MitigationsTab({
 export default function ProductDetails() {
   const { productId } = useParams<{ productId: string }>();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['products', 'common']);
+  const dateLocale = i18n.language.startsWith('pt') ? 'pt-BR' : 'en-US';
   const [product, setProduct] = useState<Product | null>(null);
   const [diagrams, setDiagrams] = useState<Diagram[]>([]);
   const [threats, setThreats] = useState<DiagramThreat[]>([]);
@@ -762,7 +799,7 @@ export default function ProductDetails() {
   const [newDiagramMode, setNewDiagramMode] = useState<'choose' | 'blank'>('choose');
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [newDiagramStep, setNewDiagramStep] = useState(1);
-  const [newDiagramName, setNewDiagramName] = useState('New Diagram');
+  const [newDiagramName, setNewDiagramName] = useState(t('productDetails.newDiagramDialog.defaultName'));
   const [newDiagramNameError, setNewDiagramNameError] = useState('');
   const [newDiagramFrameworks, setNewDiagramFrameworks] = useState<number[]>([]);
   const [newDiagramFrameworkError, setNewDiagramFrameworkError] = useState('');
@@ -825,14 +862,14 @@ export default function ProductDetails() {
       });
     } catch (error) {
       console.error('Error loading product data:', error);
-      toast.error('Failed to load product data');
+      toast.error(t('productDetails.toasts.loadFailed'));
     } finally {
       setLoading(false);
     }
   };
 
   const getDiagramName = (diagramId: number) => {
-    return diagrams.find(d => d.id === diagramId)?.name || 'Unknown Diagram';
+    return diagrams.find(d => d.id === diagramId)?.name || t('productDetails.diagramUnknown');
   };
 
   const getModelInfo = (threat: DiagramThreat) => {
@@ -841,7 +878,7 @@ export default function ProductDetails() {
       return { modelName: model.name, frameworkName: model.framework_name };
     }
     const framework = frameworks.find(f => f.id === threat.threat.framework_id);
-    return { modelName: null, frameworkName: framework?.name || 'Unknown' };
+    return { modelName: null, frameworkName: framework?.name || t('productDetails.frameworkUnknown') };
   };
 
   const navigateToDiagram = (item: any) => {
@@ -861,10 +898,10 @@ export default function ProductDetails() {
       setSelectedItem((prev: any) => prev ? { ...prev, comments } : null);
       await diagramThreatsApi.update(selectedItem.id, { comments });
       await loadProductData();
-      toast.success('Comments updated');
+      toast.success(t('productDetails.toasts.commentsUpdated'));
     } catch (error) {
       console.error('Error updating:', error);
-      toast.error('Failed to update comments');
+      toast.error(t('productDetails.toasts.commentsUpdateFailed'));
     }
   };
 
@@ -881,10 +918,10 @@ export default function ProductDetails() {
         } : {}),
       });
       await loadProductData();
-      toast.success(status === 'accepted' ? 'Risk acceptance submitted' : status === 'mitigated' ? 'Threat marked as mitigated' : 'Status updated');
+      toast.success(status === 'accepted' ? t('productDetails.toasts.riskAccepted') : status === 'mitigated' ? t('productDetails.toasts.threatMitigated') : t('productDetails.toasts.statusUpdated'));
     } catch (error) {
       console.error('Error updating status:', error);
-      toast.error('Failed to update status');
+      toast.error(t('productDetails.toasts.statusUpdateFailed'));
     }
   };
 
@@ -895,7 +932,7 @@ export default function ProductDetails() {
       await loadProductData();
     } catch (error) {
       console.error('Error updating risk:', error);
-      toast.error('Failed to update risk assessment');
+      toast.error(t('productDetails.toasts.riskUpdateFailed'));
     }
   };
 
@@ -904,10 +941,10 @@ export default function ProductDetails() {
     try {
       await diagramThreatsApi.update(threat.id, { status });
       await loadProductData();
-      toast.success(status === 'accepted' ? 'Risk acceptance submitted' : status === 'mitigated' ? 'Threat marked as mitigated' : 'Status updated');
+      toast.success(status === 'accepted' ? t('productDetails.toasts.riskAccepted') : status === 'mitigated' ? t('productDetails.toasts.threatMitigated') : t('productDetails.toasts.statusUpdated'));
     } catch (error) {
       console.error('Error updating status:', error);
-      toast.error('Failed to update status');
+      toast.error(t('productDetails.toasts.statusUpdateFailed'));
     }
   };
 
@@ -918,7 +955,7 @@ export default function ProductDetails() {
   const openNewDiagramDialog = () => {
     setNewDiagramMode('choose');
     setNewDiagramStep(1);
-    setNewDiagramName('New Diagram');
+    setNewDiagramName(t('productDetails.newDiagramDialog.defaultName'));
     setNewDiagramNameError('');
     setNewDiagramFrameworks([]);
     setNewDiagramFrameworkError('');
@@ -928,7 +965,7 @@ export default function ProductDetails() {
 
   const handleNewDiagramNext = () => {
     if (!newDiagramName.trim()) {
-      setNewDiagramNameError('Diagram name is required.');
+      setNewDiagramNameError(t('productDetails.newDiagramDialog.nameRequired'));
       return;
     }
     setNewDiagramNameError('');
@@ -944,7 +981,7 @@ export default function ProductDetails() {
 
   const handleNewDiagramSubmit = async () => {
     if (newDiagramFrameworks.length === 0) {
-      setNewDiagramFrameworkError('Select at least one framework.');
+      setNewDiagramFrameworkError(t('productDetails.newDiagramDialog.frameworkRequired'));
       return;
     }
     if (!productId) return;
@@ -962,16 +999,18 @@ export default function ProductDetails() {
           return modelsApi.create({
             diagram_id: diagramId,
             framework_id: fwId,
-            name: fw ? `${fw.name} Analysis` : 'Analysis',
+            name: fw
+              ? t('productDetails.newDiagramDialog.modelNameWithFramework', { framework: fw.name })
+              : t('productDetails.newDiagramDialog.modelNameFallback'),
           });
         })
       );
       setNewDiagramOpen(false);
-      toast.success('Diagram created');
+      toast.success(t('productDetails.toasts.diagramCreated'));
       navigate(`/diagrams?product=${productId}&diagram=${diagramId}`);
     } catch (err) {
       console.error('Error creating diagram:', err);
-      toast.error('Failed to create diagram');
+      toast.error(t('productDetails.toasts.diagramCreateFailed'));
     } finally {
       setNewDiagramSubmitting(false);
     }
@@ -994,13 +1033,13 @@ export default function ProductDetails() {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-muted/60 to-muted/40 mb-4 shadow-xs">
               <Box className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h3 className="text-xl font-medium mb-2">Product not found</h3>
+            <h3 className="text-xl font-medium mb-2">{t('productDetails.notFound.title')}</h3>
             <p className="text-sm text-muted-foreground mb-6">
-              The requested product could not be found.
+              {t('productDetails.notFound.description')}
             </p>
             <Button onClick={() => navigate('/products')}>
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Products
+              {t('productDetails.backToProducts')}
             </Button>
           </CardContent>
         </Card>
@@ -1019,36 +1058,36 @@ export default function ProductDetails() {
           className="-ml-2 hover:bg-muted/70 rounded-lg cursor-pointer transition-colors h-9"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Products
+          {t('productDetails.backToProducts')}
         </Button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="shadow-xs h-9">
               <Download className="mr-2 h-4 w-4" />
-              Download
+              {t('productDetails.downloadMenu.trigger')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64">
-            <DropdownMenuLabel>Export this product</DropdownMenuLabel>
+            <DropdownMenuLabel>{t('productDetails.downloadMenu.label')}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/diagrams`)}
             >
               <FileJson className="mr-2 h-4 w-4" />
-              Diagrams (JSON)
+              {t('productDetails.downloadMenu.diagramsJson')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/threats-mitigations`)}
             >
               <FileSpreadsheet className="mr-2 h-4 w-4" />
-              Threats & Mitigations (CSV)
+              {t('productDetails.downloadMenu.threatsMitigationsCsv')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/report`)}
             >
               <FileReport className="mr-2 h-4 w-4" />
-              Full report (HTML)
+              {t('productDetails.downloadMenu.fullReportHtml')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={async () => {
@@ -1063,30 +1102,30 @@ export default function ProductDetails() {
                     win.onload = () => setTimeout(() => { try { win.print(); } catch {} }, 500);
                   }
                   setTimeout(() => URL.revokeObjectURL(url), 30000);
-                } catch { toast.error('Failed to generate PDF report.'); }
+                } catch { toast.error(t('productDetails.toasts.pdfGenerateFailed')); }
               }}
             >
               <FileReport className="mr-2 h-4 w-4" />
-              Full report (PDF)
+              {t('productDetails.downloadMenu.fullReportPdf')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/report.md`)}
             >
               <FileCode className="mr-2 h-4 w-4" />
-              Threat model report (Markdown)
+              {t('productDetails.downloadMenu.threatModelMarkdown')}
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/report.docx`)}
             >
               <FileReport className="mr-2 h-4 w-4" />
-              Full report (Word .docx)
+              {t('productDetails.downloadMenu.fullReportDocx')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => triggerDownload(`/api/products/${product.id}/download/bundle`)}
             >
               <Package className="mr-2 h-4 w-4" />
-              All files (ZIP bundle)
+              {t('productDetails.downloadMenu.allFilesZip')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1117,8 +1156,8 @@ export default function ProductDetails() {
                 <EmptyMedia variant="icon">
                   <Box className="h-4 w-4 text-muted-foreground" />
                 </EmptyMedia>
-                <EmptyTitle>No description</EmptyTitle>
-                <EmptyDescription>Edit this product to add a description.</EmptyDescription>
+                <EmptyTitle>{t('productDetails.info.noDescriptionTitle')}</EmptyTitle>
+                <EmptyDescription>{t('productDetails.info.noDescriptionHint')}</EmptyDescription>
               </EmptyHeader>
             </Empty>
           </CardContent>
@@ -1136,7 +1175,7 @@ export default function ProductDetails() {
             <div className="p-3 border border-border/60 rounded-lg bg-muted/20 space-y-2 text-sm">
               {product.status && (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0">Status</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0">{t('productDetails.info.statusLabel')}</span>
                   <Badge
                     variant="outline"
                     className={`capitalize font-semibold ${
@@ -1147,19 +1186,19 @@ export default function ProductDetails() {
                       'border-emerald-500/50 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10'
                     }`}
                   >
-                    {product.status}
+                    {t(`products.statusLabels.${product.status}`)}
                   </Badge>
                 </div>
               )}
               {product.business_area && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Business area</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.businessAreaLabel')}</span>
                   <span>{product.business_area}</span>
                 </div>
               )}
               {(product.owner_name || product.owner_email) && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Owner</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.ownerLabel')}</span>
                   <span>
                     {product.owner_name}
                     {product.owner_name && product.owner_email && ' · '}
@@ -1173,7 +1212,7 @@ export default function ProductDetails() {
               )}
               {product.repository_url && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Repository</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.repositoryLabel')}</span>
                   <a href={product.repository_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
                     {product.repository_url}
                   </a>
@@ -1181,7 +1220,7 @@ export default function ProductDetails() {
               )}
               {product.confluence_url && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Confluence</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.confluenceLabel')}</span>
                   <a href={product.confluence_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
                     {product.confluence_url}
                   </a>
@@ -1189,7 +1228,7 @@ export default function ProductDetails() {
               )}
               {product.application_url && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Application</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.applicationLabel')}</span>
                   <a href={product.application_url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
                     {product.application_url}
                   </a>
@@ -1197,7 +1236,7 @@ export default function ProductDetails() {
               )}
               {product.jira_project_key && (
                 <div className="flex items-start gap-2">
-                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">Jira Project</span>
+                  <span className="text-xs font-semibold uppercase text-muted-foreground w-28 shrink-0 mt-0.5">{t('productDetails.info.jiraProjectLabel')}</span>
                   <Badge variant="outline" className="font-mono text-xs">{product.jira_project_key}</Badge>
                 </div>
               )}
@@ -1210,16 +1249,20 @@ export default function ProductDetails() {
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
               <span className="font-medium">
-                Created {new Date(product.created_at).toLocaleDateString('en-US', {
-                  year: 'numeric', month: 'short', day: 'numeric'
+                {t('productDetails.info.createdOn', {
+                  date: new Date(product.created_at).toLocaleDateString(dateLocale, {
+                    year: 'numeric', month: 'short', day: 'numeric'
+                  }),
                 })}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
               <span className="font-medium">
-                Updated {new Date(product.updated_at).toLocaleDateString('en-US', {
-                  year: 'numeric', month: 'short', day: 'numeric'
+                {t('productDetails.info.updatedOn', {
+                  date: new Date(product.updated_at).toLocaleDateString(dateLocale, {
+                    year: 'numeric', month: 'short', day: 'numeric'
+                  }),
                 })}
               </span>
             </div>
@@ -1232,7 +1275,7 @@ export default function ProductDetails() {
         <Card className="rounded-xl border-border/60 shadow-xs hover:shadow-md transition-all group py-0">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Threats</p>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('productDetails.stats.totalThreats')}</p>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg group-hover:scale-110 transition-transform" style={{ backgroundColor: 'var(--risk-high-muted)' }}>
                 <AlertTriangle className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
               </div>
@@ -1240,9 +1283,9 @@ export default function ProductDetails() {
             <p className="text-2xl font-bold">{threats.length}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {criticalThreats + highThreats > 0 ? (
-                <span className="font-medium" style={{ color: 'var(--risk-high)' }}>{criticalThreats + highThreats} critical/high</span>
+                <span className="font-medium" style={{ color: 'var(--risk-high)' }}>{t('productDetails.stats.criticalHighCount', { count: criticalThreats + highThreats })}</span>
               ) : (
-                'No high-risk threats'
+                t('productDetails.stats.noHighRisk')
               )}
             </p>
           </CardContent>
@@ -1251,20 +1294,20 @@ export default function ProductDetails() {
         <Card className="rounded-xl border-border/60 shadow-xs hover:shadow-md transition-all group py-0">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Critical</p>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('productDetails.stats.critical')}</p>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg group-hover:scale-110 transition-transform" style={{ backgroundColor: 'var(--risk-critical-muted)' }}>
                 <AlertTriangle className="h-4 w-4" style={{ color: 'var(--risk-critical)' }} />
               </div>
             </div>
             <p className="text-2xl font-bold">{criticalThreats}</p>
-            <p className="text-xs text-muted-foreground mt-1">Require immediate action</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('productDetails.stats.criticalHint')}</p>
           </CardContent>
         </Card>
 
         <Card className="rounded-xl border-border/60 shadow-xs hover:shadow-md transition-all group py-0">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Mitigation Ratio</p>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('productDetails.stats.mitigationRatio')}</p>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 group-hover:scale-110 transition-transform">
                 <Layers className="h-4 w-4 text-primary" />
               </div>
@@ -1277,13 +1320,13 @@ export default function ProductDetails() {
         <Card className="rounded-xl border-border/60 shadow-xs hover:shadow-md transition-all group py-0">
           <CardContent className="p-3">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Active Mitigations</p>
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('productDetails.stats.activeMitigations')}</p>
               <div className="flex h-7 w-7 items-center justify-center rounded-lg group-hover:scale-110 transition-transform" style={{ backgroundColor: 'var(--risk-low-muted)' }}>
                 <Shield className="h-4 w-4" style={{ color: 'var(--risk-low)' }} />
               </div>
             </div>
             <p className="text-2xl font-bold">{implementedMitigations}</p>
-            <p className="text-xs text-muted-foreground mt-1">{mitigations.length} total controls</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('productDetails.stats.totalControls', { count: mitigations.length })}</p>
           </CardContent>
         </Card>
       </div>
@@ -1293,19 +1336,19 @@ export default function ProductDetails() {
         <TabsList variant="line" className="mb-4">
           <TabsTrigger value="overview" className="gap-1.5">
             <Grid3x3 className="h-3.5 w-3.5" />
-            Overview
+            {t('productDetails.tabs.overview')}
           </TabsTrigger>
           <TabsTrigger value="threats" className="gap-1.5">
             <AlertTriangle className="h-3.5 w-3.5" />
-            Threats {threats.length > 0 && <span className="ml-0.5 text-[10px] opacity-70">({threats.length})</span>}
+            {t('productDetails.tabs.threats')} {threats.length > 0 && <span className="ml-0.5 text-[10px] opacity-70">({threats.length})</span>}
           </TabsTrigger>
           <TabsTrigger value="mitigations" className="gap-1.5">
             <Shield className="h-3.5 w-3.5" />
-            Mitigations {mitigations.length > 0 && <span className="ml-0.5 text-[10px] opacity-70">({mitigations.length})</span>}
+            {t('productDetails.tabs.mitigations')} {mitigations.length > 0 && <span className="ml-0.5 text-[10px] opacity-70">({mitigations.length})</span>}
           </TabsTrigger>
           <TabsTrigger value="analytics" className="gap-1.5">
             <BarChart3 className="h-3.5 w-3.5" />
-            Analytics
+            {t('productDetails.tabs.analytics')}
           </TabsTrigger>
         </TabsList>
 
@@ -1317,16 +1360,16 @@ export default function ProductDetails() {
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     <Grid3x3 className="h-5 w-5 text-primary" />
-                    Diagrams ({diagrams.length})
+                    {t('productDetails.overview.diagramsTitle', { count: diagrams.length })}
                   </CardTitle>
                   <CardDescription className="mt-1">
-                    Data flow diagrams for this product
+                    {t('productDetails.overview.diagramsDescription')}
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
                   <Button size="sm" className="h-9" onClick={openNewDiagramDialog}>
                     <Plus className="mr-1.5 h-4 w-4" />
-                    New Diagram
+                    {t('productDetails.overview.newDiagram')}
                   </Button>
                 </div>
               </div>
@@ -1337,11 +1380,11 @@ export default function ProductDetails() {
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60 mb-3">
                     <Grid3x3 className="h-7 w-7 text-muted-foreground" />
                   </div>
-                  <h3 className="text-base font-semibold mb-1">No diagrams yet</h3>
-                  <p className="text-sm text-muted-foreground mb-4">Create your first diagram to start threat modeling</p>
+                  <h3 className="text-base font-semibold mb-1">{t('productDetails.overview.emptyTitle')}</h3>
+                  <p className="text-sm text-muted-foreground mb-4">{t('productDetails.overview.emptyDescription')}</p>
                   <Button size="sm" variant="outline" className="h-8" onClick={openNewDiagramDialog}>
                     <Plus className="mr-1.5 h-4 w-4" />
-                    Create Diagram
+                    {t('productDetails.overview.createDiagram')}
                   </Button>
                 </div>
               ) : (
@@ -1375,7 +1418,7 @@ export default function ProductDetails() {
                                       {diagramModels.length}
                                     </span>
                                   </TooltipTrigger>
-                                  <TooltipContent>{diagramModels.length} {diagramModels.length === 1 ? 'model' : 'models'}</TooltipContent>
+                                  <TooltipContent>{t('productDetails.overview.modelsTooltip', { count: diagramModels.length })}</TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -1384,7 +1427,7 @@ export default function ProductDetails() {
                                       {diagramThreats.length}
                                     </span>
                                   </TooltipTrigger>
-                                  <TooltipContent>{diagramThreats.length} threats</TooltipContent>
+                                  <TooltipContent>{t('productDetails.overview.threatsTooltip', { count: diagramThreats.length })}</TooltipContent>
                                 </Tooltip>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -1393,7 +1436,7 @@ export default function ProductDetails() {
                                       {diagramMitigations.length}
                                     </span>
                                   </TooltipTrigger>
-                                  <TooltipContent>{diagramMitigations.length} mitigations</TooltipContent>
+                                  <TooltipContent>{t('productDetails.overview.mitigationsTooltip', { count: diagramMitigations.length })}</TooltipContent>
                                 </Tooltip>
                               </div>
                             </div>
@@ -1413,7 +1456,7 @@ export default function ProductDetails() {
           <div className="flex items-center justify-between">
             <h2 className="text-base font-medium flex items-center gap-2.5">
               <AlertTriangle className="h-5 w-5" style={{ color: 'var(--risk-high)' }} />
-              Threats ({threats.length})
+              {t('productDetails.threatsTab.title', { count: threats.length })}
             </h2>
           </div>
 
@@ -1426,9 +1469,9 @@ export default function ProductDetails() {
                 >
                   <AlertTriangle className="h-8 w-8" style={{ color: 'var(--risk-high)' }} />
                 </div>
-                <h3 className="text-lg font-medium mb-1.5">No threats found</h3>
+                <h3 className="text-lg font-medium mb-1.5">{t('productDetails.threatsTab.emptyTitle')}</h3>
                 <p className="text-sm text-muted-foreground text-center max-w-sm leading-relaxed">
-                  Start by creating diagrams and attaching threats to elements.
+                  {t('productDetails.threatsTab.emptyDescription')}
                 </p>
               </CardContent>
             </Card>
@@ -1499,8 +1542,8 @@ export default function ProductDetails() {
           {newDiagramMode === 'choose' && (
             <>
               <DialogHeader>
-                <DialogTitle>New Diagram</DialogTitle>
-                <DialogDescription>Start with a blank canvas or import an existing Draw.io/JSON file.</DialogDescription>
+                <DialogTitle>{t('productDetails.newDiagramDialog.title')}</DialogTitle>
+                <DialogDescription>{t('productDetails.newDiagramDialog.chooseDescription')}</DialogDescription>
               </DialogHeader>
 
               <div className="grid grid-cols-2 gap-3 py-2">
@@ -1512,8 +1555,8 @@ export default function ProductDetails() {
                     <Grid3x3 className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Blank Canvas</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">Start from scratch</p>
+                    <p className="font-semibold text-sm text-center">{t('productDetails.newDiagramDialog.blankCanvas')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('productDetails.newDiagramDialog.blankCanvasHint')}</p>
                   </div>
                 </button>
 
@@ -1525,14 +1568,14 @@ export default function ProductDetails() {
                     <Upload className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <p className="font-semibold text-sm text-center">Import Draw.io or JSON</p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">.drawio, .xml or .json file</p>
+                    <p className="font-semibold text-sm text-center">{t('productDetails.newDiagramDialog.importOption')}</p>
+                    <p className="text-xs text-muted-foreground text-center mt-0.5">{t('productDetails.newDiagramDialog.importHint')}</p>
                   </div>
                 </button>
               </div>
 
               <DialogFooter>
-                <Button variant="outline" onClick={() => setNewDiagramOpen(false)}>Cancel</Button>
+                <Button variant="outline" onClick={() => setNewDiagramOpen(false)}>{t('common:actions.cancel')}</Button>
               </DialogFooter>
             </>
           )}
@@ -1542,7 +1585,7 @@ export default function ProductDetails() {
             <>
               {/* Step indicator */}
               <div className="flex items-center gap-1 mb-1">
-                {['Diagram', 'Framework'].map((label, i) => {
+                {[t('productDetails.newDiagramDialog.steps.diagram'), t('productDetails.newDiagramDialog.steps.framework')].map((label, i) => {
                   const num = i + 1;
                   const done = newDiagramStep > num;
                   const current = newDiagramStep === num;
@@ -1566,16 +1609,16 @@ export default function ProductDetails() {
               </div>
 
               <DialogHeader>
-                <DialogTitle>{newDiagramStep === 1 ? 'New Diagram' : 'Select Frameworks'}</DialogTitle>
+                <DialogTitle>{newDiagramStep === 1 ? t('productDetails.newDiagramDialog.title') : t('productDetails.newDiagramDialog.selectFrameworksTitle')}</DialogTitle>
                 <DialogDescription>
-                  {newDiagramStep === 1 ? 'Give your diagram a name.' : 'Choose the threat modeling frameworks to apply.'}
+                  {newDiagramStep === 1 ? t('productDetails.newDiagramDialog.nameStepDescription') : t('productDetails.newDiagramDialog.frameworkStepDescription')}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="py-2 min-h-[140px]">
                 {newDiagramStep === 1 && (
                   <div className="space-y-1.5">
-                    <Label htmlFor="nd-name">Diagram name <span className="text-destructive">*</span></Label>
+                    <Label htmlFor="nd-name">{t('productDetails.newDiagramDialog.nameLabel')} <span className="text-destructive">*</span></Label>
                     <Input
                       id="nd-name"
                       value={newDiagramName}
@@ -1624,7 +1667,7 @@ export default function ProductDetails() {
 
               <DialogFooter className="flex-row items-center gap-2">
                 <Button variant="ghost" onClick={() => setNewDiagramOpen(false)} disabled={newDiagramSubmitting} className="mr-auto">
-                  Cancel
+                  {t('common:actions.cancel')}
                 </Button>
                 <Button
                   variant="outline"
@@ -1633,19 +1676,19 @@ export default function ProductDetails() {
                   className="h-9"
                 >
                   <ArrowLeft className="mr-1.5 h-4 w-4" />
-                  Back
+                  {t('common:actions.back')}
                 </Button>
                 {newDiagramStep === 1 ? (
                   <Button onClick={handleNewDiagramNext} className="h-9">
-                    Next
+                    {t('common:actions.next')}
                     <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Button>
                 ) : (
                   <Button onClick={handleNewDiagramSubmit} disabled={newDiagramSubmitting} className="h-9">
                     {newDiagramSubmitting ? (
-                      <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" />Creating…</>
+                      <><Loader2 className="mr-1.5 h-4 w-4 animate-spin" />{t('productDetails.newDiagramDialog.creating')}</>
                     ) : (
-                      <>Create &amp; Open<ArrowRight className="ml-1.5 h-4 w-4" /></>
+                      <>{t('productDetails.newDiagramDialog.createAndOpen')}<ArrowRight className="ml-1.5 h-4 w-4" /></>
                     )}
                   </Button>
                 )}

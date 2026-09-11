@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, DatabaseZap, Loader2, Pencil, Plus, Trash2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,15 +41,16 @@ const emptyForm = {
   is_enabled: true,
 };
 
-function errorMessage(error: unknown): string {
+function errorMessage(error: unknown, fallback: string): string {
   if (typeof error === 'object' && error !== null && 'response' in error) {
     const detail = (error as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
     if (typeof detail === 'string') return detail;
   }
-  return 'LDAP operation failed';
+  return fallback;
 }
 
 export default function LdapProvidersSection() {
+  const { t } = useTranslation('settings');
   const [providers, setProviders] = useState<LDAPProvider[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -63,7 +65,7 @@ export default function LdapProvidersSection() {
     try {
       setProviders((await ldapApi.list()).data);
     } catch (loadError) {
-      toast.error(errorMessage(loadError));
+      toast.error(errorMessage(loadError, t('ldapProvidersSection.errorGeneric')));
     } finally {
       setLoading(false);
     }
@@ -103,7 +105,7 @@ export default function LdapProvidersSection() {
       setDialogOpen(false);
       await load();
     } catch (saveError) {
-      setError(errorMessage(saveError));
+      setError(errorMessage(saveError, t('ldapProvidersSection.errorGeneric')));
     } finally {
       setSaving(false);
     }
@@ -115,19 +117,19 @@ export default function LdapProvidersSection() {
       const response = await ldapApi.test(provider.id);
       toast.success(response.data.message);
     } catch (testError) {
-      toast.error(errorMessage(testError));
+      toast.error(errorMessage(testError, t('ldapProvidersSection.errorGeneric')));
     } finally {
       setTestingId(null);
     }
   };
 
   const remove = async (provider: LDAPProvider) => {
-    if (!confirm(`Delete LDAP provider "${provider.display_name}"? Providers with linked users must be disabled instead.`)) return;
+    if (!confirm(t('ldapProvidersSection.confirmDelete', { name: provider.display_name }))) return;
     try {
       await ldapApi.delete(provider.id);
       await load();
     } catch (deleteError) {
-      toast.error(errorMessage(deleteError));
+      toast.error(errorMessage(deleteError, t('ldapProvidersSection.errorGeneric')));
     }
   };
 
@@ -139,53 +141,53 @@ export default function LdapProvidersSection() {
     <Card>
       <CardHeader className="border-b flex flex-row items-center justify-between">
         <div>
-          <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />LDAP / Active Directory</CardTitle>
-          <CardDescription>Direct directory authentication. Use SCIM separately for group provisioning.</CardDescription>
+          <CardTitle className="flex items-center gap-2"><DatabaseZap className="h-5 w-5" />{t('ldapProvidersSection.title')}</CardTitle>
+          <CardDescription>{t('ldapProvidersSection.description')}</CardDescription>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild><Button onClick={openCreate}><Plus className="h-4 w-4 mr-2" />Add LDAP</Button></DialogTrigger>
+          <DialogTrigger asChild><Button onClick={openCreate}><Plus className="h-4 w-4 mr-2" />{t('ldapProvidersSection.addButton')}</Button></DialogTrigger>
           <DialogContent className="!max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>{isCreate ? 'Add LDAP Provider' : 'Edit LDAP Provider'}</DialogTitle>
-              <DialogDescription>Configure the service bind used to find a user before ThreatAtlas verifies the user password with a separate bind.</DialogDescription>
+              <DialogTitle>{isCreate ? t('ldapProvidersSection.dialog.addTitle') : t('ldapProvidersSection.dialog.editTitle')}</DialogTitle>
+              <DialogDescription>{t('ldapProvidersSection.dialog.description')}</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-2 gap-4 py-4">
-              <div className="space-y-2"><Label htmlFor="ldap-name">Name *</Label><Input id="ldap-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="corporate-ad" disabled={!isCreate || saving} /></div>
-              <div className="space-y-2"><Label htmlFor="ldap-display">Display name *</Label><Input id="ldap-display" value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} placeholder="Corporate Active Directory" disabled={saving} /></div>
-              <div className="space-y-2"><Label htmlFor="ldap-host">Host *</Label><Input id="ldap-host" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder="ad.example.internal" disabled={saving} /></div>
+              <div className="space-y-2"><Label htmlFor="ldap-name">{t('ldapProvidersSection.fields.name')}</Label><Input id="ldap-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('ldapProvidersSection.fields.namePlaceholder')} disabled={!isCreate || saving} /></div>
+              <div className="space-y-2"><Label htmlFor="ldap-display">{t('ldapProvidersSection.fields.displayName')}</Label><Input id="ldap-display" value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} placeholder={t('ldapProvidersSection.fields.displayNamePlaceholder')} disabled={saving} /></div>
+              <div className="space-y-2"><Label htmlFor="ldap-host">{t('ldapProvidersSection.fields.host')}</Label><Input id="ldap-host" value={form.host} onChange={(e) => setForm({ ...form, host: e.target.value })} placeholder={t('ldapProvidersSection.fields.hostPlaceholder')} disabled={saving} /></div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-2"><Label htmlFor="ldap-port">Port *</Label><Input id="ldap-port" type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} disabled={saving} /></div>
-                <div className="space-y-2"><Label>Encryption</Label><Select value={form.encryption} onValueChange={(value: LDAPEncryption) => setForm({ ...form, encryption: value })} disabled={saving}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="simple_tls">LDAPS</SelectItem><SelectItem value="start_tls">STARTTLS</SelectItem><SelectItem value="plain">Plain (test only)</SelectItem></SelectContent></Select></div>
+                <div className="space-y-2"><Label htmlFor="ldap-port">{t('ldapProvidersSection.fields.port')}</Label><Input id="ldap-port" type="number" value={form.port} onChange={(e) => setForm({ ...form, port: Number(e.target.value) })} disabled={saving} /></div>
+                <div className="space-y-2"><Label>{t('ldapProvidersSection.fields.encryption')}</Label><Select value={form.encryption} onValueChange={(value: LDAPEncryption) => setForm({ ...form, encryption: value })} disabled={saving}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="simple_tls">{t('ldapProvidersSection.encryptionOptions.ldaps')}</SelectItem><SelectItem value="start_tls">{t('ldapProvidersSection.encryptionOptions.startTls')}</SelectItem><SelectItem value="plain">{t('ldapProvidersSection.encryptionOptions.plain')}</SelectItem></SelectContent></Select></div>
               </div>
-              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-bind-dn">Service bind DN *</Label><Input id="ldap-bind-dn" value={form.bind_dn} onChange={(e) => setForm({ ...form, bind_dn: e.target.value })} placeholder="CN=svc-threatatlas,OU=Service Accounts,DC=example,DC=internal" disabled={saving} /></div>
-              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-bind-password">Service bind password {isCreate && '*'}</Label><Input id="ldap-bind-password" type="password" value={form.bind_password} onChange={(e) => setForm({ ...form, bind_password: e.target.value })} placeholder={isCreate ? '' : 'Leave blank to keep current password'} disabled={saving} /></div>
-              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-user-base">User base DN *</Label><Input id="ldap-user-base" value={form.user_base_dn} onChange={(e) => setForm({ ...form, user_base_dn: e.target.value })} placeholder="OU=Users,DC=example,DC=internal" disabled={saving} /></div>
-              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-filter">User filter *</Label><Input id="ldap-filter" value={form.user_filter} onChange={(e) => setForm({ ...form, user_filter: e.target.value })} placeholder="(sAMAccountName={username})" disabled={saving} /><p className="text-xs text-muted-foreground">Must contain exactly one <code>{'{username}'}</code>; input is LDAP-filter escaped.</p></div>
-              <div className="space-y-2"><Label htmlFor="ldap-username-attr">Username attribute</Label><Input id="ldap-username-attr" value={form.username_attribute} onChange={(e) => setForm({ ...form, username_attribute: e.target.value })} disabled={saving} /></div>
-              <div className="space-y-2"><Label htmlFor="ldap-email-attr">Email attribute</Label><Input id="ldap-email-attr" value={form.email_attribute} onChange={(e) => setForm({ ...form, email_attribute: e.target.value })} disabled={saving} /></div>
-              <div className="space-y-2"><Label htmlFor="ldap-name-attr">Display-name attribute</Label><Input id="ldap-name-attr" value={form.display_name_attribute} onChange={(e) => setForm({ ...form, display_name_attribute: e.target.value })} disabled={saving} /></div>
+              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-bind-dn">{t('ldapProvidersSection.fields.bindDn')}</Label><Input id="ldap-bind-dn" value={form.bind_dn} onChange={(e) => setForm({ ...form, bind_dn: e.target.value })} placeholder={t('ldapProvidersSection.fields.bindDnPlaceholder')} disabled={saving} /></div>
+              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-bind-password">{t('ldapProvidersSection.fields.bindPassword')} {isCreate && '*'}</Label><Input id="ldap-bind-password" type="password" value={form.bind_password} onChange={(e) => setForm({ ...form, bind_password: e.target.value })} placeholder={isCreate ? '' : t('ldapProvidersSection.fields.bindPasswordPlaceholderKeep')} disabled={saving} /></div>
+              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-user-base">{t('ldapProvidersSection.fields.userBaseDn')}</Label><Input id="ldap-user-base" value={form.user_base_dn} onChange={(e) => setForm({ ...form, user_base_dn: e.target.value })} placeholder={t('ldapProvidersSection.fields.userBaseDnPlaceholder')} disabled={saving} /></div>
+              <div className="space-y-2 col-span-2"><Label htmlFor="ldap-filter">{t('ldapProvidersSection.fields.userFilter')}</Label><Input id="ldap-filter" value={form.user_filter} onChange={(e) => setForm({ ...form, user_filter: e.target.value })} placeholder={t('ldapProvidersSection.fields.userFilterPlaceholder')} disabled={saving} /><p className="text-xs text-muted-foreground"><Trans i18nKey="ldapProvidersSection.fields.userFilterHelp" t={t} components={{ code: <code /> }} /></p></div>
+              <div className="space-y-2"><Label htmlFor="ldap-username-attr">{t('ldapProvidersSection.fields.usernameAttribute')}</Label><Input id="ldap-username-attr" value={form.username_attribute} onChange={(e) => setForm({ ...form, username_attribute: e.target.value })} disabled={saving} /></div>
+              <div className="space-y-2"><Label htmlFor="ldap-email-attr">{t('ldapProvidersSection.fields.emailAttribute')}</Label><Input id="ldap-email-attr" value={form.email_attribute} onChange={(e) => setForm({ ...form, email_attribute: e.target.value })} disabled={saving} /></div>
+              <div className="space-y-2"><Label htmlFor="ldap-name-attr">{t('ldapProvidersSection.fields.displayNameAttribute')}</Label><Input id="ldap-name-attr" value={form.display_name_attribute} onChange={(e) => setForm({ ...form, display_name_attribute: e.target.value })} disabled={saving} /></div>
               <div className="space-y-3 rounded-lg border p-3">
-                <div className="flex items-center justify-between"><Label htmlFor="ldap-ad">Active Directory checks</Label><Switch id="ldap-ad" checked={form.active_directory} onCheckedChange={(checked) => setForm({ ...form, active_directory: checked })} /></div>
-                <div className="flex items-center justify-between"><Label htmlFor="ldap-create">Auto-create users</Label><Switch id="ldap-create" checked={form.auto_create_users} onCheckedChange={(checked) => setForm({ ...form, auto_create_users: checked })} /></div>
-                <div className="flex items-center justify-between"><Label htmlFor="ldap-enabled">Enabled on login</Label><Switch id="ldap-enabled" checked={form.is_enabled} onCheckedChange={(checked) => setForm({ ...form, is_enabled: checked })} /></div>
-                <div className="flex items-center justify-between"><Label htmlFor="ldap-verify">Verify TLS certificate</Label><Switch id="ldap-verify" checked={form.verify_cert} onCheckedChange={(checked) => setForm({ ...form, verify_cert: checked })} disabled={form.encryption === 'plain'} /></div>
+                <div className="flex items-center justify-between"><Label htmlFor="ldap-ad">{t('ldapProvidersSection.fields.activeDirectoryChecks')}</Label><Switch id="ldap-ad" checked={form.active_directory} onCheckedChange={(checked) => setForm({ ...form, active_directory: checked })} /></div>
+                <div className="flex items-center justify-between"><Label htmlFor="ldap-create">{t('ldapProvidersSection.fields.autoCreateUsers')}</Label><Switch id="ldap-create" checked={form.auto_create_users} onCheckedChange={(checked) => setForm({ ...form, auto_create_users: checked })} /></div>
+                <div className="flex items-center justify-between"><Label htmlFor="ldap-enabled">{t('ldapProvidersSection.fields.enabledOnLogin')}</Label><Switch id="ldap-enabled" checked={form.is_enabled} onCheckedChange={(checked) => setForm({ ...form, is_enabled: checked })} /></div>
+                <div className="flex items-center justify-between"><Label htmlFor="ldap-verify">{t('ldapProvidersSection.fields.verifyTlsCertificate')}</Label><Switch id="ldap-verify" checked={form.verify_cert} onCheckedChange={(checked) => setForm({ ...form, verify_cert: checked })} disabled={form.encryption === 'plain'} /></div>
               </div>
             </div>
-            {form.encryption === 'plain' && <p className="text-sm text-destructive">Plain LDAP exposes credentials on the network. Use only for an isolated local test.</p>}
+            {form.encryption === 'plain' && <p className="text-sm text-destructive">{t('ldapProvidersSection.plainWarning')}</p>}
             {error && <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20">{error}</div>}
-            <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>Cancel</Button><Button onClick={save} disabled={!canSubmit || saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{isCreate ? 'Add Provider' : 'Save Changes'}</Button></DialogFooter>
+            <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)} disabled={saving}>{t('ldapProvidersSection.dialog.cancel')}</Button><Button onClick={save} disabled={!canSubmit || saving}>{saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}{isCreate ? t('ldapProvidersSection.dialog.addProvider') : t('ldapProvidersSection.dialog.saveChanges')}</Button></DialogFooter>
           </DialogContent>
         </Dialog>
       </CardHeader>
       <CardContent className="p-0">
-        {loading ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div> : providers.length === 0 ? <p className="text-sm text-muted-foreground p-6">No LDAP providers configured.</p> : (
-          <Table><TableHeader><TableRow><TableHead>Provider</TableHead><TableHead>Directory</TableHead><TableHead>Mode</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{providers.map((provider) => (
+        {loading ? <div className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div> : providers.length === 0 ? <p className="text-sm text-muted-foreground p-6">{t('ldapProvidersSection.empty')}</p> : (
+          <Table><TableHeader><TableRow><TableHead>{t('ldapProvidersSection.table.provider')}</TableHead><TableHead>{t('ldapProvidersSection.table.directory')}</TableHead><TableHead>{t('ldapProvidersSection.table.mode')}</TableHead><TableHead>{t('ldapProvidersSection.table.status')}</TableHead><TableHead className="text-right">{t('ldapProvidersSection.table.actions')}</TableHead></TableRow></TableHeader><TableBody>{providers.map((provider) => (
             <TableRow key={provider.id}>
               <TableCell><div className="font-medium">{provider.display_name}</div><code className="text-xs text-muted-foreground">{provider.name}</code></TableCell>
               <TableCell><code className="text-xs">{provider.host}:{provider.port}</code><div className="text-xs text-muted-foreground truncate max-w-64">{provider.user_base_dn}</div></TableCell>
-              <TableCell><Badge variant="outline">{provider.active_directory ? 'Active Directory' : 'LDAP'}</Badge><div className="text-xs text-muted-foreground mt-1">{provider.encryption}</div></TableCell>
-              <TableCell>{provider.is_enabled ? <span className="inline-flex items-center gap-1 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" />Enabled</span> : <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><XCircle className="h-4 w-4" />Disabled</span>}</TableCell>
-              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => test(provider)} disabled={testingId === provider.id}>{testingId === provider.id ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Test'}</Button><Button variant="ghost" size="icon" onClick={() => openEdit(provider)}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => remove(provider)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+              <TableCell><Badge variant="outline">{provider.active_directory ? t('ldapProvidersSection.modeActiveDirectory') : t('ldapProvidersSection.modeLdap')}</Badge><div className="text-xs text-muted-foreground mt-1">{provider.encryption}</div></TableCell>
+              <TableCell>{provider.is_enabled ? <span className="inline-flex items-center gap-1 text-sm text-emerald-600"><CheckCircle2 className="h-4 w-4" />{t('ldapProvidersSection.statusEnabled')}</span> : <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><XCircle className="h-4 w-4" />{t('ldapProvidersSection.statusDisabled')}</span>}</TableCell>
+              <TableCell className="text-right"><Button variant="ghost" size="sm" onClick={() => test(provider)} disabled={testingId === provider.id}>{testingId === provider.id ? <Loader2 className="h-4 w-4 animate-spin" /> : t('ldapProvidersSection.testButton')}</Button><Button variant="ghost" size="icon" onClick={() => openEdit(provider)}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => remove(provider)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
             </TableRow>
           ))}</TableBody></Table>
         )}

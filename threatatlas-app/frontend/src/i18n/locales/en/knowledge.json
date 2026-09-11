@@ -1,0 +1,253 @@
+{
+  "knowledgeBase": {
+    "newFramework": "New Framework",
+    "loading": "Loading knowledge base...",
+    "toasts": {
+      "loadFrameworksError": "Failed to load frameworks. Please try again.",
+      "loadThreatsError": "Failed to load threats. Please try again.",
+      "loadMitigationsError": "Failed to load mitigations. Please try again.",
+      "frameworkCreated": "Framework created successfully.",
+      "frameworkCreateError": "Failed to create framework. Please try again.",
+      "frameworkUpdated": "Framework updated successfully.",
+      "frameworkUpdateError": "Failed to update framework. Please try again.",
+      "cannotDeletePredefinedFramework": "Cannot delete pre-defined frameworks",
+      "frameworkDeleted": "Framework deleted successfully.",
+      "frameworkDeleteError": "Failed to delete framework. Please try again.",
+      "threatCreated": "Threat created successfully.",
+      "threatCreateError": "Failed to create threat. Please try again.",
+      "threatUpdated": "Threat updated successfully.",
+      "threatUpdateError": "Failed to update threat. Please try again.",
+      "threatDeleted": "Threat deleted successfully.",
+      "threatDeleteError": "Failed to delete threat. Please try again.",
+      "threatReverted": "Threat reverted to original.",
+      "threatRevertError": "Failed to revert threat.",
+      "mitigationCreated": "Mitigation created successfully.",
+      "mitigationCreateError": "Failed to create mitigation. Please try again.",
+      "mitigationUpdated": "Mitigation updated successfully.",
+      "mitigationUpdateError": "Failed to update mitigation. Please try again.",
+      "mitigationDeleted": "Mitigation deleted successfully.",
+      "mitigationDeleteError": "Failed to delete mitigation. Please try again.",
+      "mitigationReverted": "Mitigation reverted to original.",
+      "mitigationRevertError": "Failed to revert mitigation."
+    },
+    "frameworkCard": {
+      "customBadge": "Custom"
+    },
+    "frameworkPanel": {
+      "customBadge": "Custom",
+      "loadingContent": "Loading threats & mitigations…",
+      "stats": "{{threatCount}} threats · {{mitigationCount}} mitigations"
+    },
+    "tabs": {
+      "threats": "Threats ({{count}})",
+      "mitigations": "Mitigations ({{count}})",
+      "coverage": "Coverage"
+    },
+    "filters": {
+      "searchThreatsPlaceholder": "Search threats...",
+      "searchMitigationsPlaceholder": "Search mitigations...",
+      "allCategories": "All Categories",
+      "label": "Filters:",
+      "searchChipLabel": "\"{{query}}\"",
+      "resultCount_one": "— {{count}} result",
+      "resultCount_other": "— {{count}} results"
+    },
+    "addCustomThreat": "Add Custom Threat",
+    "addCustomMitigation": "Add Custom Mitigation",
+    "emptyThreats": {
+      "title": "No threats available",
+      "description": "This framework doesn't have any threats defined yet."
+    },
+    "emptyThreatsFiltered": {
+      "title": "No threats match your filters",
+      "description": "Try adjusting your search or category filter."
+    },
+    "emptyMitigations": {
+      "title": "No mitigations available",
+      "description": "This framework doesn't have any mitigations defined yet."
+    },
+    "emptyMitigationsFiltered": {
+      "title": "No mitigations match your filters",
+      "description": "Try adjusting your search or category filter."
+    },
+    "table": {
+      "name": "Name",
+      "category": "Category",
+      "description": "Description",
+      "type": "Type"
+    },
+    "badges": {
+      "custom": "Custom",
+      "modified": "Modified",
+      "predefined": "Predefined"
+    },
+    "menu": {
+      "revertToOriginal": "Revert to original"
+    },
+    "coverage": {
+      "noDataTitle": "No coverage data",
+      "noDataDescription": "Add threats and mitigations to this framework to see coverage.",
+      "chartThreats": "Threats",
+      "chartMitigations": "Mitigations",
+      "summary": {
+        "categories": "Categories",
+        "threats": "Threats",
+        "mitigations": "Mitigations",
+        "avgCoverage": "Avg Coverage"
+      }
+    },
+    "frameworkDialog": {
+      "editTitle": "Edit Framework",
+      "createTitle": "Create Custom Framework",
+      "editDescription": "Update framework details.",
+      "createDescription": "Define a new threat modeling framework.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g., STRIDE for Cloud",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Briefly describe the purpose of this framework",
+      "saveChanges": "Save Changes",
+      "create": "Create Framework"
+    },
+    "threatDialog": {
+      "editTitle": "Edit Threat",
+      "createTitle": "Add Custom Threat",
+      "editDescription": "Update threat information.",
+      "createDescription": "Create a custom threat for this framework.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Enter threat name",
+      "categoryLabel": "Category",
+      "categoryPlaceholder": "Select a category",
+      "customCategoryOption": "Other (custom)",
+      "customCategoryPlaceholder": "Enter custom category name",
+      "categoryFreeformPlaceholder": "e.g., Spoofing, Tampering, etc.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Describe the threat in detail",
+      "saveChanges": "Save Changes",
+      "create": "Create Threat"
+    },
+    "mitigationDialog": {
+      "editTitle": "Edit Mitigation",
+      "createTitle": "Add Custom Mitigation",
+      "editDescription": "Update mitigation information.",
+      "createDescription": "Create a custom mitigation for this framework.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Enter mitigation name",
+      "categoryLabel": "Category",
+      "categoryPlaceholder": "Select a category",
+      "customCategoryOption": "Other (custom)",
+      "customCategoryPlaceholder": "Enter custom category name",
+      "categoryFreeformPlaceholder": "e.g., Authentication, Encryption, etc.",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Describe the mitigation in detail",
+      "saveChanges": "Save Changes",
+      "create": "Create Mitigation"
+    },
+    "deleteFrameworkDialog": {
+      "title": "Delete Framework",
+      "description": "Are you sure you want to delete \"{{name}}\"? All custom threats and mitigations in this framework will also be deleted. This action cannot be undone."
+    },
+    "deleteThreatDialog": {
+      "title": "Delete Threat",
+      "description": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone."
+    },
+    "deleteMitigationDialog": {
+      "title": "Delete Mitigation",
+      "description": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone."
+    }
+  },
+  "componentLibrary": {
+    "pageTitle": "Component Library",
+    "pageDescription": "Pre-built components with known threats and mitigations. Drag them from the diagram editor sidebar.",
+    "summary": "{{count}} components across {{categories}} categories",
+    "customCount": "{{count}} custom",
+    "newComponent": "New Component",
+    "searchPlaceholder": "Search components…",
+    "nodeType": {
+      "process": "Process",
+      "datastore": "Data Store",
+      "external": "External Entity"
+    },
+    "table": {
+      "component": "Component",
+      "nodeType": "Node Type",
+      "threats": "Threats"
+    },
+    "badges": {
+      "custom": "Custom",
+      "modified": "Modified"
+    },
+    "abbrev": {
+      "threats": "{{count}}T",
+      "mitigations": "{{count}}M",
+      "selectedLabel": "selected"
+    },
+    "selectedCount": "{{count}} selected",
+    "actionTitles": {
+      "revert": "Revert to original"
+    },
+    "deleteDialog": {
+      "title": "Delete \"{{name}}\"?",
+      "description": "This cannot be undone. The component will be removed from the library."
+    },
+    "toasts": {
+      "loadLibraryError": "Failed to load component library",
+      "loadComponentError": "Failed to load component",
+      "deleted": "\"{{name}}\" deleted",
+      "deleteError": "Failed to delete component",
+      "reverted": "\"{{name}}\" restored to original",
+      "revertError": "Failed to revert component",
+      "updated": "Component updated",
+      "created": "Component created",
+      "saveError": "Failed to save component",
+      "loadFrameworksError": "Failed to load frameworks",
+      "loadKbItemsError": "Failed to load knowledge base items",
+      "nameSlugCategoryRequired": "Name, slug, and category are required"
+    },
+    "detailDialog": {
+      "generalControls": "General Controls",
+      "noMitigationsForThreat": "No mitigations mapped for this threat",
+      "noLinkedItems": "No threats or mitigations linked yet.",
+      "frameworkStats": "{{threatCount}} threats · {{mitigationCount}} mitigations"
+    },
+    "formDialog": {
+      "editTitle": "Edit Component",
+      "createTitle": "New Component",
+      "subtitle": "Threats and mitigations are linked directly from the Knowledge Base",
+      "infoSectionTitle": "Component Info",
+      "nameLabel": "Name *",
+      "namePlaceholder": "e.g. AWS RDS",
+      "slugLabel": "Slug *",
+      "slugPlaceholder": "aws-rds",
+      "categoryLabel": "Category *",
+      "categoryPlaceholder": "e.g. Databases",
+      "nodeTypeLabel": "Node Type *",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Short description",
+      "threatsSectionTitle": "Threats",
+      "mitigationsSectionTitle": "Mitigations",
+      "footerHint": "Switch frameworks to add T&M from multiple frameworks. Selections accumulate across frameworks.",
+      "saveChanges": "Save Changes"
+    },
+    "kbPicker": {
+      "selectFrameworkPrompt": "Select a framework",
+      "searchPlaceholder": "Search…",
+      "noResults": "No results for \"{{query}}\""
+    }
+  },
+  "componentLibraryPanel": {
+    "loading": "Loading library…",
+    "searchPlaceholder": "Search components…",
+    "threatCountAbbrev": "{{count}}T",
+    "toasts": {
+      "loadLibraryError": "Failed to load component library"
+    },
+    "preview": {
+      "frameworkThreats": "{{framework}} threats",
+      "kbThreatsHeading": "KB Threats ({{count}})",
+      "knownThreatsHeading": "Known Threats ({{count}})",
+      "moreThreats": "+{{count}} more threats",
+      "mitigationsHeading": "Mitigations ({{count}})",
+      "hint": "Click to add · hover for details"
+    }
+  }
+}

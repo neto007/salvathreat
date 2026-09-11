@@ -1,0 +1,189 @@
+{
+  "aiChatSheet": {
+    "elementLabels": {
+      "process": "Process",
+      "dataStore": "Data Store",
+      "externalEntity": "External Entity",
+      "trustBoundary": "Trust Boundary",
+      "dataFlow": "Data Flow",
+      "element": "Element"
+    },
+    "proposalGroup": {
+      "summary_one": "{{count}} proposal",
+      "summary_other": "{{count}} proposals",
+      "added": "{{count}} added",
+      "pendingReview": "{{count}} pending review",
+      "modelSetupRequired": "Model Setup Required",
+      "existingRemove": "Existing — remove?",
+      "mitigations": "Mitigations",
+      "moreCount": "+{{count}} more"
+    },
+    "messageBubble": {
+      "you": "You",
+      "aiAnalyst": "AI Analyst",
+      "focusedOn": "Focused on: {{elements}}"
+    },
+    "streamingBubble": {
+      "thinking": "Thinking…"
+    },
+    "suggestions": {
+      "fullStride": {
+        "label": "Full STRIDE Analysis",
+        "description": "Exhaustive STRIDE coverage for every element",
+        "prompt": "Perform a full STRIDE analysis on every element and data flow in this diagram. Propose threats and mitigations from the knowledge base."
+      },
+      "dataFlowRisks": {
+        "label": "Data Flow Risks",
+        "description": "Interception, tampering & injection on flows",
+        "prompt": "Analyse all data flows in this diagram for security risks — focus on interception, tampering, injection, and replay attacks."
+      },
+      "trustBoundaryReview": {
+        "label": "Trust Boundary Review",
+        "description": "Identify what crosses boundaries with controls",
+        "prompt": "Review all trust boundaries in this diagram. Identify what data and control flows cross them and what controls should be in place."
+      },
+      "authAccessControl": {
+        "label": "Auth & Access Control",
+        "description": "Authentication, authorisation & session risks",
+        "prompt": "Analyse this diagram for authentication, authorisation, and session management weaknesses across all processes and external entities."
+      },
+      "dataStoreSecurity": {
+        "label": "Data Store Security",
+        "description": "Encryption, access, injection & audit logging",
+        "prompt": "Review all data stores in this diagram for risks: access control, encryption at rest, injection vulnerabilities, audit logging, and data leakage."
+      },
+      "owaspTop10": {
+        "label": "OWASP Top 10",
+        "description": "Map elements to OWASP Top 10 risks",
+        "prompt": "Analyse this diagram against the OWASP Top 10. Map each applicable risk category to the relevant diagram elements and propose mitigations."
+      },
+      "sensitiveDataExposure": {
+        "label": "Sensitive Data Exposure",
+        "description": "PII, secrets & data-in-transit risks",
+        "prompt": "Identify all paths where sensitive data (PII, credentials, tokens) could be exposed in transit or at rest, and propose mitigations."
+      },
+      "topCriticalThreats": {
+        "label": "Top Critical Threats",
+        "description": "Highest-impact risks with priority fixes",
+        "prompt": "What are the 5 most critical security threats in this diagram? Rank them by risk level and suggest the most impactful mitigations."
+      },
+      "executiveSummary": {
+        "label": "Executive Summary",
+        "description": "Plain-language summary for stakeholders",
+        "prompt": "Write a concise executive summary (3-5 sentences) of this threat model in plain, non-technical language, suitable for a management or compliance report. Highlight the key risk areas, overall security posture, mitigation coverage, and one clear recommendation."
+      }
+    },
+    "incrementalPrompt": {
+      "newElements": "The following elements were recently added to the diagram and haven't been analyzed yet. Please analyse only these new elements for threats and mitigations and add them to the existing model:\n{{list}}",
+      "unanalyzedElements": "The following diagram elements currently have no threat coverage. Please analyse only these elements for threats and mitigations using the active model and framework:\n{{list}}"
+    },
+    "header": {
+      "title": "AI Threat Analysis",
+      "modelActiveSubtitle": "Model active — proposals need your approval",
+      "noModelSubtitle": "No model selected — AI will propose creating one",
+      "noModelBadge": "No model",
+      "history": "History",
+      "conversationFallback": "Conversation {{id}}",
+      "deleteConversationTitle": "Delete conversation",
+      "newConversation": "New Conversation"
+    },
+    "deleteDialog": {
+      "title": "Delete conversation",
+      "description": "Are you sure you want to delete <bold>{{name}}</bold>? This action cannot be undone.",
+      "thisConversation": "this conversation"
+    },
+    "focusBar": {
+      "focusedOn_one": "AI focused on {{count}} element",
+      "focusedOn_other": "AI focused on {{count}} elements",
+      "clear": "Clear"
+    },
+    "banners": {
+      "newElements_one": "{{count}} new element added since last save",
+      "newElements_other": "{{count}} new elements added since last save",
+      "analyzeChanges": "Analyze changes",
+      "noCoverage_one": "{{count}} element with no threat coverage",
+      "noCoverage_other": "{{count}} elements with no threat coverage",
+      "analyzeNow": "Analyze now"
+    },
+    "approveBanner": {
+      "toAdd": "{{count}} to add",
+      "removals_one": "{{count}} removal",
+      "removals_other": "{{count}} removals",
+      "reviewIndividually": "— review individually",
+      "approveAll": "Approve All Additions"
+    },
+    "emptyState": {
+      "title": "AI Threat Modeling Assistant",
+      "description": "Analyse your diagram for security threats and get mitigation suggestions from the knowledge base. Every proposal requires your approval before being added.",
+      "newElementsCallout": {
+        "title_one": "{{count}} new element since last save",
+        "title_other": "{{count}} new elements since last save",
+        "description": "Analyze only the newly added elements against the active threat model"
+      },
+      "unanalyzedCallout": {
+        "description": "Run a targeted analysis on only the uncovered elements"
+      }
+    },
+    "input": {
+      "placeholder": "Ask about threats, data flows, trust boundaries…",
+      "hint": "↵ Send · ⇧↵ New line · Proposals need your approval before being added to the diagram",
+      "stop": "Stop"
+    }
+  },
+  "modelSelector": {
+    "placeholder": "Select a model",
+    "allAnalyses": "ALL ANALYSES",
+    "status": {
+      "in_progress": "In Progress",
+      "completed": "Completed",
+      "archived": "Archived"
+    },
+    "tooltip": {
+      "threats": "Detected security threats for this model",
+      "mitigations": "Mitigations"
+    },
+    "stats": {
+      "threats": "Threats",
+      "mitigations": "Mitigations"
+    },
+    "toast": {
+      "loadFailed": "Failed to load models",
+      "createSuccess": "Model created successfully",
+      "createFailed": "Failed to create model",
+      "updateSuccess": "Model updated successfully",
+      "updateFailed": "Failed to update model",
+      "deleteSuccess": "Model deleted successfully",
+      "deleteFailed": "Failed to delete model"
+    },
+    "createDialog": {
+      "title": "Create New Analysis Model",
+      "description": "Create a new threat modeling analysis for this diagram using a specific framework.",
+      "frameworkLabel": "Framework *",
+      "frameworkPlaceholder": "Select a framework",
+      "nameLabel": "Model Name *",
+      "namePlaceholder": "STRIDE Security Analysis",
+      "descriptionLabel": "Description (optional)",
+      "descriptionPlaceholder": "Initial security threat identification...",
+      "creating": "Creating...",
+      "create": "Create Model"
+    },
+    "editDialog": {
+      "title": "Edit Model",
+      "description": "Update the model details. Framework cannot be changed.",
+      "frameworkLabel": "Framework",
+      "nameLabel": "Model Name *",
+      "namePlaceholder": "STRIDE Security Analysis",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Initial security threat identification...",
+      "statusLabel": "Status",
+      "updating": "Updating...",
+      "update": "Update Model"
+    },
+    "deleteDialog": {
+      "title": "Delete Model",
+      "description": "Are you sure you want to delete \"{{name}}\"? This will permanently delete the model and all associated threats and mitigations. This action cannot be undone.",
+      "deleting": "Deleting...",
+      "confirm": "Delete Model"
+    }
+  }
+}

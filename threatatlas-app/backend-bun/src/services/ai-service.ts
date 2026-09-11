@@ -7,7 +7,7 @@ import {
 	ToolSchemaRejectedError,
 } from "../ai/agent";
 import { resolveRuntimeAndModel } from "../ai/pi-runtime";
-import { SYSTEM_PROMPT } from "../ai/system-prompt";
+import { systemPromptForLocale } from "../ai/system-prompt";
 import type { Proposal, ToolDeps } from "../ai/tools";
 import { TOOLS } from "../ai/tools";
 import { prisma } from "../database";
@@ -71,7 +71,9 @@ export async function* streamChat(
 	userMessage: string,
 	activeModelId: number | null,
 	frameworkId: number | null,
+	locale = "en",
 ): AsyncGenerator<string, void, unknown> {
+	const systemPrompt = systemPromptForLocale(locale);
 	const config = await getActiveConfig();
 	if (!config) {
 		yield sse({
@@ -145,7 +147,7 @@ export async function* streamChat(
 			const result = await runAgentTurn(
 				runtime,
 				model,
-				SYSTEM_PROMPT,
+				systemPrompt,
 				tools,
 				history,
 				userMessage,

@@ -1,9 +1,10 @@
 import { Component, type ReactNode } from 'react';
+import { withTranslation, type WithTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 
-interface Props {
+interface Props extends WithTranslation {
   children: ReactNode;
   fallback?: ReactNode;
 }
@@ -13,7 +14,7 @@ interface State {
   error: Error | null;
 }
 
-export class ErrorBoundary extends Component<Props, State> {
+class ErrorBoundaryBase extends Component<Props, State> {
   constructor(props: Props) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -35,6 +36,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) return this.props.fallback;
 
+      const { t } = this.props;
+
       return (
         <div className="flex-1 flex items-center justify-center p-8">
           <Card className="max-w-md w-full rounded-xl border-destructive/30 shadow-lg">
@@ -42,9 +45,9 @@ export class ErrorBoundary extends Component<Props, State> {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-destructive/10 mb-4">
                 <AlertTriangle className="h-7 w-7 text-destructive" />
               </div>
-              <h2 className="text-lg font-bold mb-2">Something went wrong</h2>
+              <h2 className="text-lg font-bold mb-2">{t('errorBoundary.title')}</h2>
               <p className="text-sm text-muted-foreground mb-1 leading-relaxed">
-                An unexpected error occurred. Please try again.
+                {t('errorBoundary.description')}
               </p>
               {this.state.error && (
                 <p className="text-xs text-muted-foreground/70 font-mono mb-4 max-w-full truncate">
@@ -53,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
               )}
               <Button onClick={this.handleReset} variant="outline" className="gap-2">
                 <RotateCcw className="h-4 w-4" />
-                Try Again
+                {t('errorBoundary.retry')}
               </Button>
             </CardContent>
           </Card>
@@ -64,3 +67,5 @@ export class ErrorBoundary extends Component<Props, State> {
     return this.props.children;
   }
 }
+
+export const ErrorBoundary = withTranslation('shell')(ErrorBoundaryBase);

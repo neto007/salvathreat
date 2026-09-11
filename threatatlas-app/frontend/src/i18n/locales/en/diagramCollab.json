@@ -1,0 +1,114 @@
+{
+  "diagramVersionHistory": {
+    "title": "Version History",
+    "compareButton": "Compare Versions {{from}} and {{to}}",
+    "loading": "Loading history...",
+    "empty": "No history available",
+    "activeBadge": "Active",
+    "versionLabel": "V.{{number}}",
+    "compareTooltip": "Compare",
+    "restoreTooltip": "Restore",
+    "stats": {
+      "nodes": "nodes",
+      "flows": "flows",
+      "threats": "threats",
+      "mitigations": "mitigations",
+      "risk": "risk"
+    },
+    "restoreDialog": {
+      "title": "Restore Version?",
+      "description": "This will restore the diagram to version {{version}}. A new version will be created preserving the current state. This action can be undone by restoring another version.",
+      "confirm": "Restore Version"
+    },
+    "toast": {
+      "loadError": "Failed to load version history",
+      "restoreSuccess": "Version restored successfully",
+      "restoreError": "Failed to restore version"
+    }
+  },
+  "diagramVersionComparison": {
+    "dialogTitle": "Compare Versions {{from}} → {{to}}",
+    "loading": "Loading comparison...",
+    "tabs": {
+      "summary": "Summary",
+      "visual": "Visual",
+      "structure": "Structure",
+      "threats": "Threats",
+      "mitigations": "Mitigations"
+    },
+    "changeType": {
+      "added": "Added",
+      "removed": "Removed",
+      "modified": "Modified"
+    },
+    "noChange": "No change",
+    "before": "Before:",
+    "after": "After:",
+    "statusLabel": "Status:",
+    "element": "Element: {{element}}",
+    "notAvailable": "N/A",
+    "summary": {
+      "versionHeading": "Version {{version}}",
+      "nodesLabel": "Nodes:",
+      "edgesLabel": "Edges:",
+      "riskScoreLabel": "Risk Score:",
+      "riskScoreChangeTitle": "Risk Score Change",
+      "totalRiskScoreDelta": "Total Risk Score Delta:",
+      "changesOverview": "Changes Overview",
+      "nodesAdded": "{{count}} nodes added",
+      "edgesAdded": "{{count}} edges added",
+      "nodesRemoved": "{{count}} nodes removed",
+      "edgesRemoved": "{{count}} edges removed",
+      "nodesModified": "{{count}} nodes modified",
+      "edgesModified": "{{count}} edges modified",
+      "threatsAdded": "{{count}} threats added",
+      "mitigationsAdded": "{{count}} mitigations added",
+      "threatsRemoved": "{{count}} threats removed",
+      "mitigationsRemoved": "{{count}} mitigations removed"
+    },
+    "structure": {
+      "nodesHeading": "Nodes",
+      "edgesHeading": "Edges",
+      "typeLabel": "Type: {{type}}",
+      "unknownType": "unknown",
+      "modifiedProperties": "Modified properties",
+      "noNodeChanges": "No node changes",
+      "noEdgeChanges": "No edge changes"
+    },
+    "threats": {
+      "riskScoreValue": "Risk Score: {{score}}",
+      "severityValue": "Severity: {{severity}}",
+      "riskValue": "Risk: {{score}}",
+      "noChanges": "No threat changes"
+    },
+    "mitigations": {
+      "fallbackName": "Mitigation #{{id}}",
+      "noChanges": "No mitigation changes"
+    },
+    "toast": {
+      "loadError": "Failed to load version comparison"
+    }
+  },
+  "diagramDiffCanvas": {
+    "loading": "Rendering visual diff…",
+    "empty": "No diagram canvas data to compare for these versions.",
+    "legend": {
+      "added": "Added",
+      "removed": "Removed",
+      "modified": "Modified",
+      "unchanged": "Unchanged"
+    },
+    "toast": {
+      "loadError": "Failed to load version canvases"
+    }
+  },
+  "commentSection": {
+    "unknownUser": "Unknown User",
+    "systemAuthor": "System",
+    "legacyAuthor": "Legacy",
+    "editAria": "Edit comment",
+    "deleteAria": "Delete comment",
+    "placeholder": "Write a comment...",
+    "addComment": "Add comment"
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Sheet,
   SheetContent,
@@ -108,8 +109,9 @@ export default function ThreatDetailsSheet({
   onUpdateRisk,
   onMitigationsChange,
 }: ThreatDetailsSheetProps) {
+  const { t } = useTranslation(['threats', 'common']);
   const { user, canWrite } = useAuth();
-  const authorName = user?.full_name || user?.email || 'Unknown User';
+  const authorName = user?.full_name || user?.email || t('threatDetailsSheet.unknownUser');
 
   const [localMitigations, setLocalMitigations] = useState<DiagramMitigation[]>([]);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -183,7 +185,7 @@ export default function ThreatDetailsSheet({
       setFrameworks(fwRes.data);
     } catch (err) {
       console.error('Error loading knowledge base:', err);
-      toast.error('Failed to load knowledge base');
+      toast.error(t('threatDetailsSheet.toast.loadKbFailed'));
     } finally {
       setLoadingKb(false);
     }
@@ -216,10 +218,10 @@ export default function ThreatDetailsSheet({
       setAddDialogOpen(false);
       setSearchQuery('');
       onMitigationsChange?.();
-      toast.success('Mitigation linked');
+      toast.success(t('threatDetailsSheet.toast.mitigationLinked'));
     } catch (err) {
       console.error('Error attaching mitigation:', err);
-      toast.error('Failed to link mitigation');
+      toast.error(t('threatDetailsSheet.toast.linkMitigationFailed'));
     }
   };
 
@@ -228,10 +230,10 @@ export default function ThreatDetailsSheet({
       setLocalMitigations(prev => prev.map(m => m.id === dm.id ? { ...m, status } : m));
       await diagramMitigationsApi.update(dm.id, { status });
       onMitigationsChange?.();
-      toast.success('Status updated');
+      toast.success(t('threatDetailsSheet.toast.statusUpdated'));
     } catch (err) {
       console.error('Error updating mitigation status:', err);
-      toast.error('Failed to update status');
+      toast.error(t('threatDetailsSheet.toast.updateStatusFailed'));
     }
   };
 
@@ -242,7 +244,7 @@ export default function ThreatDetailsSheet({
       onMitigationsChange?.();
     } catch (err) {
       console.error('Error updating mitigation comments:', err);
-      toast.error('Failed to save comments');
+      toast.error(t('threatDetailsSheet.toast.saveCommentsFailed'));
     }
   };
 
@@ -253,10 +255,10 @@ export default function ThreatDetailsSheet({
       await diagramMitigationsApi.delete(deleteTarget.id);
       setDeleteTarget(null);
       onMitigationsChange?.();
-      toast.success('Mitigation removed');
+      toast.success(t('threatDetailsSheet.toast.mitigationRemoved'));
     } catch (err) {
       console.error('Error deleting mitigation:', err);
-      toast.error('Failed to remove mitigation');
+      toast.error(t('threatDetailsSheet.toast.removeMitigationFailed'));
     }
   };
 
@@ -336,12 +338,12 @@ export default function ThreatDetailsSheet({
                   </Badge>
                   {selectedItem && (
                     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize" style={getStatusStyle(selectedItem.status, itemType ?? 'threat')}>
-                      {selectedItem.status}
+                      {t(`enums.status.${selectedItem.status}`, { defaultValue: selectedItem.status })}
                     </span>
                   )}
                   {itemType === 'threat' && currentSeverity && (
                     <Badge variant="outline" className={cn('text-[10px] h-5 px-2 capitalize', getSeverityClasses(currentSeverity))}>
-                      {currentSeverity}
+                      {t(`enums.severity.${currentSeverity}`)}
                     </Badge>
                   )}
                   {itemType === 'threat' && currentRiskScore != null && (
@@ -353,10 +355,10 @@ export default function ThreatDetailsSheet({
                     <TooltipTrigger asChild>
                       <Button variant="ghost" size="sm" className="h-6 px-2 text-[11px] gap-1 ml-auto text-muted-foreground hover:text-foreground" onClick={() => selectedItem && onNavigateToDiagram(selectedItem)}>
                         <ExternalLink className="h-3 w-3" />
-                        View in diagram
+                        {t('labels.viewInDiagram')}
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Open in diagram editor</TooltipContent>
+                    <TooltipContent>{t('threatDetailsSheet.openInDiagramEditor')}</TooltipContent>
                   </Tooltip>
                 </div>
               </div>
@@ -367,10 +369,10 @@ export default function ThreatDetailsSheet({
             <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
               <div className="px-5 pt-2 border-b shrink-0">
                 <TabsList variant="line">
-                  <TabsTrigger value="details">Details</TabsTrigger>
+                  <TabsTrigger value="details">{t('threatDetailsSheet.tabs.details')}</TabsTrigger>
                   {itemType === 'threat' && (
                     <TabsTrigger value="mitigations" className="gap-1.5">
-                      Mitigations
+                      {t('threatDetailsSheet.tabs.mitigations')}
                       {localMitigations.length > 0 && (
                         <span className="inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[9px] font-bold bg-muted text-muted-foreground tabular-nums">
                           {localMitigations.length}
@@ -378,7 +380,7 @@ export default function ThreatDetailsSheet({
                       )}
                     </TabsTrigger>
                   )}
-                  <TabsTrigger value="comments">Comments</TabsTrigger>
+                  <TabsTrigger value="comments">{t('threatDetailsSheet.tabs.comments')}</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -395,7 +397,7 @@ export default function ThreatDetailsSheet({
                 {/* Status + Severity/Risk */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-2">STATUS</p>
+                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">{t('labels.status')}</p>
                     {canWrite ? (
                       <Select
                         value={selectedItem.status}
@@ -413,33 +415,33 @@ export default function ThreatDetailsSheet({
                         <SelectContent>
                           {itemType === 'threat' ? (
                             <>
-                              <SelectItem value="identified">Identified</SelectItem>
-                              <SelectItem value="mitigated">Mitigated</SelectItem>
-                              <SelectItem value="accepted">Accepted</SelectItem>
+                              <SelectItem value="identified">{t('enums.status.identified')}</SelectItem>
+                              <SelectItem value="mitigated">{t('enums.status.mitigated')}</SelectItem>
+                              <SelectItem value="accepted">{t('enums.status.accepted')}</SelectItem>
                             </>
                           ) : (
                             <>
-                              <SelectItem value="proposed">Proposed</SelectItem>
-                              <SelectItem value="implemented">Implemented</SelectItem>
-                              <SelectItem value="verified">Verified</SelectItem>
+                              <SelectItem value="proposed">{t('enums.status.proposed')}</SelectItem>
+                              <SelectItem value="implemented">{t('enums.status.implemented')}</SelectItem>
+                              <SelectItem value="verified">{t('enums.status.verified')}</SelectItem>
                             </>
                           )}
                         </SelectContent>
                       </Select>
                     ) : (
                       <Badge variant="outline" className={cn('capitalize', getStatusClasses(selectedItem.status))}>
-                        {selectedItem.status}
+                        {t(`enums.status.${selectedItem.status}`, { defaultValue: selectedItem.status })}
                       </Badge>
                     )}
                   </div>
 
                   {itemType === 'threat' && (currentRiskScore !== null || currentSeverity) && (
                     <div>
-                      <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-2">SEVERITY / RISK</p>
+                      <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">{t('labels.severityRisk')}</p>
                       <div className="flex items-center gap-2 h-9">
                         {currentSeverity && (
                           <Badge variant={getSeverityVariant(currentSeverity)} className="capitalize text-[10px]">
-                            {currentSeverity}
+                            {t(`enums.severity.${currentSeverity}`)}
                           </Badge>
                         )}
                         {currentRiskScore !== null && (
@@ -455,7 +457,7 @@ export default function ThreatDetailsSheet({
                 {/* Risk Assessment — threats only */}
                 {itemType === 'threat' && (
                   <div>
-                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-2">RISK ASSESSMENT</p>
+                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">{t('labels.riskAssessment')}</p>
                     <RiskSelector
                       likelihood={localLikelihood}
                       impact={localImpact}
@@ -471,13 +473,16 @@ export default function ThreatDetailsSheet({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Shield className="h-3.5 w-3.5" style={{ color: 'var(--element-mitigation)' }} />
-                        <span className="text-xs font-semibold" style={{ color: 'var(--element-mitigation)' }}>Mitigation Coverage</span>
+                        <span className="text-xs font-semibold" style={{ color: 'var(--element-mitigation)' }}>{t('threatDetailsSheet.mitigationCoverage')}</span>
                       </div>
                       <span className="text-sm font-bold tabular-nums" style={{ color: 'var(--element-mitigation)' }}>{mitigationProgress}%</span>
                     </div>
                     <Progress value={mitigationProgress} className="h-1.5" />
                     <p className="text-[11px] text-muted-foreground">
-                      {localMitigations.filter(m => m.status === 'implemented' || m.status === 'verified').length} of {localMitigations.length} implemented or verified
+                      {t('threatDetailsSheet.implementedOrVerifiedCount', {
+                        done: localMitigations.filter(m => m.status === 'implemented' || m.status === 'verified').length,
+                        total: localMitigations.length,
+                      })}
                     </p>
                   </div>
                 )}
@@ -485,12 +490,12 @@ export default function ThreatDetailsSheet({
                 {/* Acceptance details — only shown when status is accepted */}
                 {itemType === 'threat' && selectedItem.status === 'accepted' && selectedItem.acceptance_justification && (
                   <div className="rounded-xl border px-4 py-3.5 space-y-3" style={{ borderColor: 'color-mix(in srgb, var(--muted-foreground) 20%, transparent)', backgroundColor: 'color-mix(in srgb, var(--muted-foreground) 5%, transparent)' }}>
-                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Risk Acceptance Details</p>
+                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">{t('threatDetailsSheet.riskAcceptanceDetails')}</p>
                     <div className="space-y-2">
                       <div className="flex items-start gap-2">
                         <FileText className="h-3.5 w-3.5 mt-0.5 text-muted-foreground shrink-0" />
                         <div>
-                          <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">Justification</p>
+                          <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">{t('threatDetailsSheet.justification')}</p>
                           <p className="text-xs leading-relaxed">{selectedItem.acceptance_justification}</p>
                         </div>
                       </div>
@@ -498,7 +503,7 @@ export default function ThreatDetailsSheet({
                         <div className="flex items-center gap-2">
                           <UserCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <div>
-                            <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">Approver</p>
+                            <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">{t('threatDetailsSheet.approver')}</p>
                             <p className="text-xs">{selectedItem.acceptance_approver_name}</p>
                           </div>
                         </div>
@@ -507,14 +512,14 @@ export default function ThreatDetailsSheet({
                         <div className="flex items-center gap-2">
                           <CalendarClock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <div>
-                            <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">Review Date</p>
+                            <p className="text-[10px] text-muted-foreground font-semibold mb-0.5">{t('threatDetailsSheet.reviewDate')}</p>
                             <p className="text-xs">{new Date(selectedItem.acceptance_review_date).toLocaleDateString()}</p>
                           </div>
                         </div>
                       )}
                       {selectedItem.accepted_at && (
                         <p className="text-[10px] text-muted-foreground">
-                          Accepted on {new Date(selectedItem.accepted_at).toLocaleString()}
+                          {t('threatDetailsSheet.acceptedOn', { date: new Date(selectedItem.accepted_at).toLocaleString() })}
                         </p>
                       )}
                     </div>
@@ -528,14 +533,14 @@ export default function ThreatDetailsSheet({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Shield className="h-3.5 w-3.5" style={{ color: 'var(--element-mitigation)' }} />
-                      <span className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Mitigations</span>
+                      <span className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">{t('labels.mitigations')}</span>
                       {localMitigations.length > 0 && (
                         <span className="text-[10px] font-semibold text-muted-foreground">({localMitigations.length})</span>
                       )}
                     </div>
                     {canWrite && (
                       <Button size="sm" variant="outline" onClick={handleOpenAddDialog} className="h-7 gap-1.5 text-xs">
-                        <Plus className="h-3 w-3" /> Add
+                        <Plus className="h-3 w-3" /> {t('threatDetailsSheet.add')}
                       </Button>
                     )}
                   </div>
@@ -546,11 +551,11 @@ export default function ThreatDetailsSheet({
                         <Shield className="h-5 w-5" style={{ color: 'var(--element-mitigation)' }} />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold mb-0.5">No mitigations linked</p>
-                        <p className="text-xs text-muted-foreground">{canWrite ? 'Add mitigations from the knowledge base.' : 'No mitigations linked yet.'}</p>
+                        <p className="text-sm font-semibold mb-0.5">{t('threatDetailsSheet.noMitigationsLinkedTitle')}</p>
+                        <p className="text-xs text-muted-foreground">{canWrite ? t('threatDetailsSheet.addFromKnowledgeBase') : t('labels.noMitigationsLinkedYet')}</p>
                         {canWrite && (
                           <Button size="sm" variant="outline" onClick={handleOpenAddDialog} className="mt-2 gap-1.5 h-7 text-xs">
-                            <Plus className="h-3 w-3" /> Add Mitigation
+                            <Plus className="h-3 w-3" /> {t('threatDetailsSheet.addMitigationButton')}
                           </Button>
                         )}
                       </div>
@@ -583,7 +588,7 @@ export default function ThreatDetailsSheet({
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </Button>
                                 </TooltipTrigger>
-                                <TooltipContent>Remove</TooltipContent>
+                                <TooltipContent>{t('threatDetailsSheet.removeTooltip')}</TooltipContent>
                               </Tooltip>
                             )}
                           </div>
@@ -597,14 +602,14 @@ export default function ThreatDetailsSheet({
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="proposed">Proposed</SelectItem>
-                                    <SelectItem value="implemented">Implemented</SelectItem>
-                                    <SelectItem value="verified">Verified</SelectItem>
+                                    <SelectItem value="proposed">{t('enums.status.proposed')}</SelectItem>
+                                    <SelectItem value="implemented">{t('enums.status.implemented')}</SelectItem>
+                                    <SelectItem value="verified">{t('enums.status.verified')}</SelectItem>
                                   </SelectContent>
                                 </Select>
                               ) : (
                                 <Badge variant="outline" className={cn('text-[10px] capitalize h-5 px-2', getStatusClasses(dm.status))}>
-                                  {dm.status}
+                                  {t(`enums.status.${dm.status}`, { defaultValue: dm.status })}
                                 </Badge>
                               )}
                             </div>
@@ -642,10 +647,10 @@ export default function ThreatDetailsSheet({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Shield className="h-4 w-4" style={{ color: 'var(--element-mitigation)' }} />
-              Add Mitigation
+              {t('threatDetailsSheet.addMitigationDialogTitle')}
             </DialogTitle>
             <DialogDescription>
-              Select a mitigation from the knowledge base to link to this threat.
+              {t('threatDetailsSheet.addMitigationDialogDescription')}
             </DialogDescription>
           </DialogHeader>
 
@@ -655,7 +660,7 @@ export default function ThreatDetailsSheet({
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search mitigations..."
+                  placeholder={t('threatDetailsSheet.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 rounded-lg"
@@ -665,7 +670,7 @@ export default function ThreatDetailsSheet({
                     size="sm"
                     variant="ghost"
                     className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0"
-                    aria-label="Clear search"
+                    aria-label={t('threatDetailsSheet.clearSearch')}
                     onClick={() => setSearchQuery('')}
                   >
                     <X className="h-4 w-4" />
@@ -677,10 +682,10 @@ export default function ThreatDetailsSheet({
                 onValueChange={(val) => { setSelectedFramework(val); setSelectedCategory('all'); }}
               >
                 <SelectTrigger className="w-44 rounded-lg">
-                  <SelectValue placeholder="Framework" />
+                  <SelectValue placeholder={t('threatDetailsSheet.frameworkPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Frameworks</SelectItem>
+                  <SelectItem value="all">{t('threatDetailsSheet.allFrameworks')}</SelectItem>
                   {frameworks.map((fw) => (
                     <SelectItem key={fw.id} value={fw.id.toString()}>{fw.name}</SelectItem>
                   ))}
@@ -688,10 +693,10 @@ export default function ThreatDetailsSheet({
               </Select>
               <Select value={selectedCategory} onValueChange={setSelectedCategory} disabled={availableCategories.length === 0}>
                 <SelectTrigger className="w-44 rounded-lg">
-                  <SelectValue placeholder="Category" />
+                  <SelectValue placeholder={t('threatDetailsSheet.categoryPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">{t('threatDetailsSheet.allCategories')}</SelectItem>
                   {availableCategories.map((cat) => (
                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                   ))}
@@ -702,7 +707,7 @@ export default function ThreatDetailsSheet({
             {/* Active filters */}
             {(selectedFramework !== 'all' || selectedCategory !== 'all') && (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-muted-foreground font-medium">Filters:</span>
+                <span className="text-xs text-muted-foreground font-medium">{t('threatDetailsSheet.filtersLabel')}</span>
                 {selectedFramework !== 'all' && (
                   <button
                     onClick={() => { setSelectedFramework('all'); setSelectedCategory('all'); }}
@@ -722,7 +727,7 @@ export default function ThreatDetailsSheet({
                   </button>
                 )}
                 <span className="text-xs text-muted-foreground">
-                  — {filteredKbMitigations.length} result{filteredKbMitigations.length !== 1 ? 's' : ''}
+                  {t('threatDetailsSheet.resultCount', { count: filteredKbMitigations.length })}
                 </span>
               </div>
             )}
@@ -737,7 +742,7 @@ export default function ThreatDetailsSheet({
                   <div className="text-center py-10">
                     <Shield className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                     <p className="text-sm text-muted-foreground">
-                      {kbMitigations.length === 0 ? 'No mitigations in the knowledge base' : 'No mitigations match your filters'}
+                      {kbMitigations.length === 0 ? t('threatDetailsSheet.noMitigationsInKb') : t('threatDetailsSheet.noMitigationsMatchFilters')}
                     </p>
                   </div>
                 ) : (
@@ -753,7 +758,7 @@ export default function ThreatDetailsSheet({
                             <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                               <span className="text-sm font-semibold group-hover:text-primary transition-colors">{mitigation.name}</span>
                               <Badge variant="outline" className="text-[10px] h-4 px-1.5">{mitigation.category}</Badge>
-                              {mitigation.is_custom && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">Custom</Badge>}
+                              {mitigation.is_custom && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{t('threatDetailsSheet.custom')}</Badge>}
                             </div>
                             <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{mitigation.description}</p>
                           </div>
@@ -768,7 +773,7 @@ export default function ThreatDetailsSheet({
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>{t('common:actions.close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -777,18 +782,23 @@ export default function ThreatDetailsSheet({
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Mitigation</AlertDialogTitle>
+            <AlertDialogTitle>{t('threatDetailsSheet.removeMitigationTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Remove <span className="font-semibold">"{deleteTarget?.mitigation.name}"</span> from this threat? The mitigation will remain in the knowledge base.
+              <Trans
+                t={t}
+                i18nKey="threatDetailsSheet.removeMitigationDescription"
+                values={{ name: deleteTarget?.mitigation.name }}
+                components={{ bold: <span className="font-semibold" /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Remove
+              {t('labels.remove')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

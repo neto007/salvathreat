@@ -1,0 +1,114 @@
+{
+  "changelog": {
+    "entryTypes": {
+      "added": "Adicionado",
+      "improved": "Melhorado",
+      "fixed": "Corrigido",
+      "removed": "Removido"
+    },
+    "tags": {
+      "unreleased": "Não lançado",
+      "feature": "Lançamento de recursos",
+      "initial": "Lançamento inicial",
+      "patch": "Correção"
+    }
+  },
+  "about": {
+    "hero": {
+      "subtitle": "Uma plataforma de modelagem de ameaças com apoio de IA para equipes de engenharia e segurança — criada para tornar a análise de segurança estruturada rápida, colaborativa e prática."
+    },
+    "stats": {
+      "components": "Componentes prontos",
+      "frameworks": "Frameworks de ameaças",
+      "aiProposals": "Propostas de IA",
+      "humanApproved": "Aprovado por humanos"
+    },
+    "sections": {
+      "about": "Sobre o projeto",
+      "features": "Principais recursos",
+      "stack": "Stack tecnológica",
+      "team": "Equipe e colaboradores",
+      "resources": "Recursos"
+    },
+    "aboutText": {
+      "paragraph1": "O ThreatAtlas é uma aplicação de modelagem de ameaças open-source e self-hosted, criada para equipes de software modernas. Ele combina a edição de Diagramas de Fluxo de Dados (DFD) com uma interface de chat de IA que propõe ameaças e mitigações a partir de uma base de conhecimento curada — tudo alinhado a frameworks padrão da indústria. Toda proposta de IA exige aprovação humana explícita antes de ser aplicada, mantendo os engenheiros de segurança no controle total.",
+      "paragraph2": "As equipes podem modelar vários produtos, executar análises multi-framework em paralelo, gerenciar fluxos de aceitação de risco e integrar exportações de modelos de ameaças em pipelines de CI/CD — tudo em uma única plataforma self-hosted."
+    },
+    "features": {
+      "aiAnalysis": {
+        "title": "Análise com IA",
+        "desc": "O agente Pydantic-AI com streaming SSE gera propostas de ameaças em STRIDE, OWASP Top 10, PASTA, LINDDUN e outros — toda sugestão exige aprovação humana."
+      },
+      "liveCollaboration": {
+        "title": "Colaboração em tempo real",
+        "desc": "Edição de diagramas em tempo real via WebSocket, com indicadores de presença e cursores ao vivo para equipes de segurança distribuídas."
+      },
+      "knowledgeBase": {
+        "title": "Base de conhecimento",
+        "desc": "Biblioteca curada de ameaças e mitigações por framework, totalmente editável, com entradas personalizadas e opção de restaurar os padrões de fábrica."
+      },
+      "riskAcceptance": {
+        "title": "Fluxo de aceitação de risco",
+        "desc": "Ciclo formal de aceitar / aprovar / rejeitar para riscos aceitos, com painel de aprovações e trilha de auditoria completa."
+      },
+      "teamSso": {
+        "title": "Equipe e SSO",
+        "desc": "Gestão de usuários multi-tenant, controle de acesso baseado em função e SSO SAML/OIDC com suporte a provisionamento SCIM."
+      },
+      "cicd": {
+        "title": "Integração com CI/CD",
+        "desc": "Tokens de API para comunicação entre máquinas, receitas de webhook para GitHub / GitLab / Azure DevOps e relatórios de ameaças exportáveis."
+      },
+      "drawioImport": {
+        "title": "Importação do Draw.io",
+        "desc": "Importe diagramas de arquitetura existentes do Draw.io (.drawio / .xml) e enriqueça-os instantaneamente com metadados de ameaças."
+      },
+      "componentLibrary": {
+        "title": "Biblioteca de componentes",
+        "desc": "28 componentes de arquitetura prontos (AWS S3, API Gateway, etc.), cada um já carregado com ameaças e mitigações da base de conhecimento."
+      }
+    },
+    "stack": {
+      "frontend": "Frontend",
+      "backend": "Backend",
+      "infra": "Infraestrutura",
+      "aiModels": "Modelos de IA"
+    },
+    "team": {
+      "leaderRole": "Líder do projeto OWASP",
+      "contributorsTitle": "Colaboradores",
+      "contributorsDesc": "Todos que construíram o ThreatAtlas",
+      "viewOnGithub": "Ver no GitHub"
+    },
+    "resources": {
+      "github": "Repositório no GitHub",
+      "owaspProject": "Página do projeto na OWASP",
+      "owaspThreatModeling": "Modelagem de ameaças da OWASP",
+      "owaspTop10": "OWASP Top 10",
+      "strideMethodology": "Metodologia STRIDE"
+    },
+    "footerNote": "O ThreatAtlas é um projeto OWASP — criado com as equipes de engenharia de segurança em mente. Todas as propostas de IA exigem revisão humana antes de serem aplicadas ao modelo de ameaças."
+  },
+  "auditTerminal": {
+    "loadError": "Falha ao carregar o log de auditoria",
+    "filterPlaceholder": "filtrar…",
+    "autoScrollTitle": "Rolagem automática",
+    "loading": "Carregando log de auditoria…",
+    "noMatch": "Nenhum evento encontrado para \"{{search}}\"",
+    "noEvents": "Ainda não há eventos de auditoria.",
+    "systemActor": "sistema",
+    "columns": {
+      "timestamp": "Data/Hora",
+      "action": "Ação",
+      "actor": "Autor",
+      "detail": "Detalhe",
+      "product": "Produto"
+    },
+    "loadingMore": "…carregando mais…",
+    "loadMore": "▼ carregar mais",
+    "eventCount_one": "{{count}} evento",
+    "eventCount_other": "{{count}} eventos",
+    "filteredSuffix": " (filtrado)",
+    "statusBarBrand": "Auditoria ThreatAtlas"
+  }
+}

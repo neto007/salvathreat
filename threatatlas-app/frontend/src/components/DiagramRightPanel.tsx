@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, KeyboardEvent } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   Sparkles, Send, Plus, Bot, Loader2, StopCircle,
   MessageSquarePlus, ChevronDown, X, CheckCheck,
@@ -233,18 +235,18 @@ function renderMarkdown(text: string): React.ReactNode[] {
 
 // ── Element type icons ────────────────────────────────────────────────────────
 
-const ELEMENT_ICONS: Record<string, { icon: React.ElementType; colorVar: string; label: string }> = {
-  process:         { icon: Cpu,             colorVar: 'var(--primary)',           label: 'Process' },
-  datastore:       { icon: Database,        colorVar: 'var(--element-datastore)', label: 'Data Store' },
-  data_store:      { icon: Database,        colorVar: 'var(--element-datastore)', label: 'Data Store' },
-  external:        { icon: Users,           colorVar: 'var(--element-external)',  label: 'External Entity' },
-  external_entity: { icon: Users,           colorVar: 'var(--element-external)',  label: 'External Entity' },
-  boundary:        { icon: Box,             colorVar: 'var(--ds-stone-gray)',     label: 'Trust Boundary' },
-  trust_boundary:  { icon: Box,             colorVar: 'var(--ds-stone-gray)',     label: 'Trust Boundary' },
-  edge:            { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  data_flow:       { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  dataflow:        { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  unknown:         { icon: Box,             colorVar: 'var(--muted-foreground)',  label: 'Element' },
+const ELEMENT_ICONS: Record<string, { icon: React.ElementType; colorVar: string; labelKey: string }> = {
+  process:         { icon: Cpu,             colorVar: 'var(--primary)',           labelKey: 'process' },
+  datastore:       { icon: Database,        colorVar: 'var(--element-datastore)', labelKey: 'dataStore' },
+  data_store:      { icon: Database,        colorVar: 'var(--element-datastore)', labelKey: 'dataStore' },
+  external:        { icon: Users,           colorVar: 'var(--element-external)',  labelKey: 'externalEntity' },
+  external_entity: { icon: Users,           colorVar: 'var(--element-external)',  labelKey: 'externalEntity' },
+  boundary:        { icon: Box,             colorVar: 'var(--ds-stone-gray)',     labelKey: 'trustBoundary' },
+  trust_boundary:  { icon: Box,             colorVar: 'var(--ds-stone-gray)',     labelKey: 'trustBoundary' },
+  edge:            { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'dataFlow' },
+  data_flow:       { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'dataFlow' },
+  dataflow:        { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'dataFlow' },
+  unknown:         { icon: Box,             colorVar: 'var(--muted-foreground)',  labelKey: 'element' },
 };
 
 // ── Grouped proposals ─────────────────────────────────────────────────────────
@@ -259,6 +261,7 @@ function ProposalGroup({
   onApprove: (msgId: number, propId: string) => void;
   onDismiss: (msgId: number, propId: string) => void;
 }) {
+  const { t } = useTranslation('diagramEditorCore');
   const isIdLikeLabel = (label: string | undefined, elementId: string): boolean => {
     if (!label) return true;
     const normalized = label.trim();
@@ -281,16 +284,16 @@ function ProposalGroup({
     <div className="w-full max-w-[97%] space-y-3">
       <div className="flex items-center gap-2 px-1">
         <span className="text-xs font-medium text-muted-foreground">
-          {proposals.length} proposal{proposals.length !== 1 ? 's' : ''}
+          {t('diagramRightPanel.proposals.count', { count: proposals.length })}
         </span>
         {approvedCount > 0 && (
           <Badge variant="outline" className="text-[10px] h-4 px-1.5" style={{ color: 'var(--risk-low)', borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)' }}>
-            {approvedCount} added
+            {t('diagramRightPanel.proposals.added', { count: approvedCount })}
           </Badge>
         )}
         {pendingCount > 0 && (
           <Badge variant="outline" className="text-[10px] h-4 px-1.5" style={{ color: 'var(--risk-medium)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' }}>
-            {pendingCount} pending review
+            {t('diagramRightPanel.proposals.pendingReview', { count: pendingCount })}
           </Badge>
         )}
       </div>
@@ -299,7 +302,7 @@ function ProposalGroup({
         <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'color-mix(in srgb, var(--primary) 20%, transparent)' }}>
           <div className="flex items-center gap-2 px-3.5 py-2 border-b" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--primary) 15%, transparent)' }}>
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="text-xs font-medium text-primary uppercase tracking-wide">Model Setup Required</span>
+            <span className="text-xs font-medium text-primary uppercase tracking-wide">{t('diagramRightPanel.proposals.modelSetupRequired')}</span>
           </div>
           <div className="p-3.5 space-y-2">
             {modelProposals.map(p => (
@@ -329,14 +332,14 @@ function ProposalGroup({
           <div key={elementId} className="rounded-xl border border-border/50 overflow-hidden">
             <div className="flex items-center gap-2 px-3.5 py-2 bg-muted/40 border-b border-border/40">
               <EIcon className="h-3.5 w-3.5 shrink-0" style={{ color: meta.colorVar }} />
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{meta.label}</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t(`diagramRightPanel.elementTypes.${meta.labelKey}`)}</span>
               <span className="text-xs font-semibold text-foreground truncate">{elementLabel}</span>
             </div>
             <div className="divide-y divide-border/30">
               {riskAssessments.length > 0 && (
                 <div className="px-3.5 py-2.5 bg-muted/20">
                   <div className="grid grid-cols-[minmax(0,1fr)_2.25rem_2.25rem_2.75rem] items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground pb-1.5 border-b border-border/30">
-                    <span className="truncate">T</span><span className="text-center">L</span><span className="text-center">I</span><span className="text-center">R</span>
+                    <span className="truncate">{t('diagramRightPanel.riskTable.threatAbbr')}</span><span className="text-center">{t('diagramRightPanel.riskTable.likelihoodAbbr')}</span><span className="text-center">{t('diagramRightPanel.riskTable.impactAbbr')}</span><span className="text-center">{t('diagramRightPanel.riskTable.riskAbbr')}</span>
                   </div>
                   <div className="pt-1.5 space-y-1">
                     {riskAssessments.slice(0, 4).map((p) => (
@@ -347,7 +350,7 @@ function ProposalGroup({
                         <span className="text-center tabular-nums font-medium text-foreground/80">{p.risk_score ?? '-'}</span>
                       </div>
                     ))}
-                    {riskAssessments.length > 4 && <p className="text-[10px] text-muted-foreground pt-0.5">+{riskAssessments.length - 4} more</p>}
+                    {riskAssessments.length > 4 && <p className="text-[10px] text-muted-foreground pt-0.5">{t('diagramRightPanel.proposals.moreCount', { count: riskAssessments.length - 4 })}</p>}
                   </div>
                 </div>
               )}
@@ -355,7 +358,7 @@ function ProposalGroup({
                 <div className="px-3.5 py-3 space-y-2">
                   <div className="flex items-center gap-1.5">
                     <div className="h-px flex-1" style={{ backgroundColor: 'color-mix(in srgb, var(--risk-high) 40%, transparent)' }} />
-                    <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--risk-high)' }}>Existing — remove?</span>
+                    <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--risk-high)' }}>{t('diagramRightPanel.proposals.existingRemove')}</span>
                     <div className="h-px flex-1" style={{ backgroundColor: 'color-mix(in srgb, var(--risk-high) 40%, transparent)' }} />
                   </div>
                   {removals.map(r => (
@@ -377,7 +380,7 @@ function ProposalGroup({
                       <div className="pl-6 pr-3.5 pb-3 space-y-2">
                         <div className="flex items-center gap-1.5 mb-1">
                           <div className="h-px flex-1 bg-border/40" />
-                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Mitigations</span>
+                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('diagramRightPanel.proposals.mitigations')}</span>
                           <div className="h-px flex-1 bg-border/40" />
                         </div>
                         {linkedMits.map(m => (
@@ -421,6 +424,7 @@ function MessageBubble({ message, onApprove, onDismiss }: {
   onApprove: (msgId: number, propId: string) => void;
   onDismiss: (msgId: number, propId: string) => void;
 }) {
+  const { t } = useTranslation('diagramEditorCore');
   const isUser = message.role === 'user';
   const pendingCount  = message.proposals?.filter(p => p.status === 'pending').length ?? 0;
   const approvedCount = message.proposals?.filter(p => p.status === 'approved').length ?? 0;
@@ -431,10 +435,15 @@ function MessageBubble({ message, onApprove, onDismiss }: {
         <div className={cn('flex h-6 w-6 items-center justify-center rounded-full shrink-0', isUser ? 'bg-primary/15' : 'bg-primary/10')}>
           {isUser ? <span className="text-[10px] font-bold text-primary">U</span> : <Bot className="h-3.5 w-3.5 text-primary" />}
         </div>
-        <span className="text-[11px] font-medium text-muted-foreground">{isUser ? 'You' : 'AI Analyst'}</span>
+        <span className="text-[11px] font-medium text-muted-foreground">{isUser ? t('diagramRightPanel.chat.you') : t('diagramRightPanel.chat.aiAnalyst')}</span>
       </div>
       <div className={cn('max-w-[97%] rounded-2xl px-4 py-3', isUser ? 'bg-primary text-primary-foreground rounded-tr-sm' : 'bg-card border border-border/60 rounded-tl-sm shadow-xs')}>
         {isUser ? (() => {
+          // NOTE: this "[CONTEXT: ...]" marker is a functional prompt-priming
+          // string sent to the AI backend, coupled to the regexes below that
+          // parse it back out for the "Focused on" UI hint. It's kept in
+          // English (see handleSend) so this parsing stays in sync — see the
+          // task report for details.
           const CONTEXT_RE = /^\[CONTEXT:[^\]]+\]\n\n/;
           const hasContext = CONTEXT_RE.test(message.content);
           const displayText = message.content.replace(CONTEXT_RE, '');
@@ -444,7 +453,7 @@ function MessageBubble({ message, onApprove, onDismiss }: {
               {hasContext && focusMatch && (
                 <div className="flex items-center gap-1 mb-2 text-primary-foreground/70 text-[10px]">
                   <span>✦</span>
-                  <span>Focused on: {focusMatch[1]}</span>
+                  <span>{t('diagramRightPanel.chat.focusedOn', { elements: focusMatch[1] })}</span>
                 </div>
               )}
               <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{displayText}</p>
@@ -467,6 +476,7 @@ function MessageBubble({ message, onApprove, onDismiss }: {
 }
 
 function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: string; thinkingStep?: string; thinkingHistory?: string[] }) {
+  const { t } = useTranslation('diagramEditorCore');
   const steps = thinkingHistory ?? [];
   return (
     <div className="flex flex-col gap-2 items-start">
@@ -474,7 +484,7 @@ function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: 
         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10">
           <Bot className="h-3.5 w-3.5 text-primary" />
         </div>
-        <span className="text-[11px] font-medium text-muted-foreground">AI Analyst</span>
+        <span className="text-[11px] font-medium text-muted-foreground">{t('diagramRightPanel.chat.aiAnalyst')}</span>
         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground/60 ml-1" />
       </div>
       {steps.length > 0 && (
@@ -510,7 +520,7 @@ function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: 
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: '150ms' }} />
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </span>
-                <span>{thinkingStep || 'Thinking…'}</span>
+                <span>{thinkingStep || t('diagramRightPanel.chat.thinking')}</span>
               </div>
           }
         </div>
@@ -521,25 +531,27 @@ function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: 
 
 // ── AI suggestions ────────────────────────────────────────────────────────────
 
-function buildIncrementalPrompt(nodes: DiagramNodeRef[], kind: 'unanalyzed' | 'new'): string {
+function buildIncrementalPrompt(t: TFunction, nodes: DiagramNodeRef[], kind: 'unanalyzed' | 'new'): string {
   const list = nodes.map(n => `- ${n.label} (${n.type}, id: ${n.id})`).join('\n');
   if (kind === 'new') {
-    return `The following elements were recently added to the diagram and haven't been analyzed yet. Please analyse only these new elements for threats and mitigations and add them to the existing model:\n${list}`;
+    return t('diagramRightPanel.ai.incrementalPrompt.newElements', { list });
   }
-  return `The following diagram elements currently have no threat coverage. Please analyse only these elements for threats and mitigations using the active model and framework:\n${list}`;
+  return t('diagramRightPanel.ai.incrementalPrompt.unanalyzedElements', { list });
 }
 
-const SUGGESTIONS: { icon: React.ElementType; label: string; description: string; prompt: string }[] = [
-  { icon: ShieldAlert,  label: 'Full STRIDE Analysis',   description: 'Exhaustive STRIDE coverage for every element',  prompt: 'Perform a full STRIDE analysis on every element and data flow in this diagram. Propose threats and mitigations from the knowledge base.' },
-  { icon: Network,      label: 'Data Flow Risks',         description: 'Interception, tampering & injection on flows',   prompt: 'Analyse all data flows in this diagram for security risks — focus on interception, tampering, injection, and replay attacks.' },
-  { icon: Box,          label: 'Trust Boundary Review',   description: 'Identify what crosses boundaries with controls', prompt: 'Review all trust boundaries in this diagram. Identify what data and control flows cross them and what controls should be in place.' },
-  { icon: KeyRound,     label: 'Auth & Access Control',   description: 'Authentication, authorisation & session risks',  prompt: 'Analyse this diagram for authentication, authorisation, and session management weaknesses across all processes and external entities.' },
-  { icon: Database,     label: 'Data Store Security',     description: 'Encryption, access, injection & audit logging',  prompt: 'Review all data stores in this diagram for risks: access control, encryption at rest, injection vulnerabilities, audit logging, and data leakage.' },
-  { icon: FlaskConical, label: 'OWASP Top 10',            description: 'Map elements to OWASP Top 10 risks',             prompt: 'Analyse this diagram against the OWASP Top 10. Map each applicable risk category to the relevant diagram elements and propose mitigations.' },
-  { icon: Lock,         label: 'Sensitive Data Exposure', description: 'PII, secrets & data-in-transit risks',           prompt: 'Identify all paths where sensitive data (PII, credentials, tokens) could be exposed in transit or at rest, and propose mitigations.' },
-  { icon: AlertTriangle,label: 'Top Critical Threats',    description: 'Highest-impact risks with priority fixes',       prompt: 'What are the 5 most critical security threats in this diagram? Rank them by risk level and suggest the most impactful mitigations.' },
-  { icon: FileText,     label: 'Executive Summary',       description: 'Plain-language summary for stakeholders',        prompt: 'Write a concise executive summary (3-5 sentences) of this threat model in plain, non-technical language, suitable for a management or compliance report. Highlight the key risk areas, overall security posture, mitigation coverage, and one clear recommendation.' },
-];
+function getSuggestions(t: TFunction): { icon: React.ElementType; label: string; description: string; prompt: string }[] {
+  return [
+    { icon: ShieldAlert,   label: t('diagramRightPanel.ai.suggestions.fullStride.label'),            description: t('diagramRightPanel.ai.suggestions.fullStride.description'),            prompt: t('diagramRightPanel.ai.suggestions.fullStride.prompt') },
+    { icon: Network,       label: t('diagramRightPanel.ai.suggestions.dataFlowRisks.label'),          description: t('diagramRightPanel.ai.suggestions.dataFlowRisks.description'),          prompt: t('diagramRightPanel.ai.suggestions.dataFlowRisks.prompt') },
+    { icon: Box,           label: t('diagramRightPanel.ai.suggestions.trustBoundaryReview.label'),    description: t('diagramRightPanel.ai.suggestions.trustBoundaryReview.description'),    prompt: t('diagramRightPanel.ai.suggestions.trustBoundaryReview.prompt') },
+    { icon: KeyRound,      label: t('diagramRightPanel.ai.suggestions.authAccessControl.label'),      description: t('diagramRightPanel.ai.suggestions.authAccessControl.description'),      prompt: t('diagramRightPanel.ai.suggestions.authAccessControl.prompt') },
+    { icon: Database,      label: t('diagramRightPanel.ai.suggestions.dataStoreSecurity.label'),      description: t('diagramRightPanel.ai.suggestions.dataStoreSecurity.description'),      prompt: t('diagramRightPanel.ai.suggestions.dataStoreSecurity.prompt') },
+    { icon: FlaskConical,  label: t('diagramRightPanel.ai.suggestions.owaspTop10.label'),              description: t('diagramRightPanel.ai.suggestions.owaspTop10.description'),              prompt: t('diagramRightPanel.ai.suggestions.owaspTop10.prompt') },
+    { icon: Lock,          label: t('diagramRightPanel.ai.suggestions.sensitiveDataExposure.label'),  description: t('diagramRightPanel.ai.suggestions.sensitiveDataExposure.description'),  prompt: t('diagramRightPanel.ai.suggestions.sensitiveDataExposure.prompt') },
+    { icon: AlertTriangle, label: t('diagramRightPanel.ai.suggestions.topCriticalThreats.label'),     description: t('diagramRightPanel.ai.suggestions.topCriticalThreats.description'),     prompt: t('diagramRightPanel.ai.suggestions.topCriticalThreats.prompt') },
+    { icon: FileText,      label: t('diagramRightPanel.ai.suggestions.executiveSummary.label'),       description: t('diagramRightPanel.ai.suggestions.executiveSummary.description'),       prompt: t('diagramRightPanel.ai.suggestions.executiveSummary.prompt') },
+  ];
+}
 
 // ── AI Panel ──────────────────────────────────────────────────────────────────
 
@@ -560,6 +572,8 @@ function AIPanel({
   onModelCreated: (modelId: number, model: { id: number; name: string; framework_id: number; framework_name: string }) => void;
   onProposalApproved: () => void;
 }) {
+  const { t } = useTranslation('diagramEditorCore');
+  const SUGGESTIONS = getSuggestions(t);
   const {
     conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory,
     isStreaming, isLoading, pendingCount, pendingRemovalCount,
@@ -614,14 +628,14 @@ function AIPanel({
             <Sparkles className="h-3.5 w-3.5 text-primary" />
           </div>
           <div>
-            <p className="text-xs font-semibold leading-none">AI Threat Analysis</p>
+            <p className="text-xs font-semibold leading-none">{t('diagramRightPanel.ai.title')}</p>
             <p className="text-[10px] text-muted-foreground mt-0.5">
-              {effectiveModelId ? 'Model active' : 'No model — AI will propose one'}
+              {effectiveModelId ? t('diagramRightPanel.ai.header.modelActiveHint') : t('diagramRightPanel.ai.header.noModelHint')}
             </p>
           </div>
           {!effectiveModelId && (
             <Badge variant="outline" className="text-[10px] ml-1" style={{ color: 'var(--risk-medium)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' }}>
-              No model
+              {t('diagramRightPanel.badges.noModel')}
             </Badge>
           )}
         </div>
@@ -642,7 +656,7 @@ function AIPanel({
                     onSelect={(e) => e.preventDefault()}
                   >
                     <button className="flex-1 text-left truncate" onClick={() => selectConversation(conv.id)}>
-                      {conv.title || `Conversation ${conv.id}`}
+                      {conv.title || t('diagramRightPanel.ai.conversationFallbackName', { id: conv.id })}
                     </button>
                     <button
                       className="shrink-0 p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
@@ -655,12 +669,12 @@ function AIPanel({
                 <Separator className="my-1" />
                 <DropdownMenuItem onClick={() => createConversation()} className="text-xs py-2 text-primary">
                   <Plus className="h-3.5 w-3.5 mr-1.5" />
-                  New Conversation
+                  {t('diagramRightPanel.ai.newConversationMenuItem')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md" onClick={() => createConversation()} title="New conversation">
+          <Button variant="ghost" size="icon" className="h-6 w-6 rounded-md" onClick={() => createConversation()} title={t('diagramRightPanel.ai.newConversationTooltip')}>
             <Plus className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -669,21 +683,28 @@ function AIPanel({
       <AlertDialog open={deleteDialogConvId !== null} onOpenChange={(open) => !open && setDeleteDialogConvId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete conversation</AlertDialogTitle>
+            <AlertDialogTitle>{t('diagramRightPanel.ai.deleteConversationDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete{' '}
-              <span className="font-medium text-foreground">
-                {deleteDialogConversation?.title || (deleteDialogConversation ? `Conversation ${deleteDialogConversation.id}` : 'this conversation')}
-              </span>? This action cannot be undone.
+              <Trans
+                t={t}
+                i18nKey="diagramRightPanel.ai.deleteConversationDialog.description"
+                values={{
+                  name: deleteDialogConversation?.title
+                    || (deleteDialogConversation
+                      ? t('diagramRightPanel.ai.conversationFallbackName', { id: deleteDialogConversation.id })
+                      : t('diagramRightPanel.ai.deleteConversationDialog.thisConversationFallback')),
+                }}
+                components={{ bold: <span className="font-medium text-foreground" /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteDialogConvId(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setDeleteDialogConvId(null)}>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => { if (deleteDialogConvId !== null) { deleteConversation(deleteDialogConvId); setDeleteDialogConvId(null); } }}
             >
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -695,14 +716,14 @@ function AIPanel({
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="text-sm shrink-0">🎯</span>
             <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 truncate">
-              Focused on {focusedNodeIds.length} element{focusedNodeIds.length !== 1 ? 's' : ''}
+              {t('diagramRightPanel.ai.focusBar.count', { count: focusedNodeIds.length })}
               {focusedNodeLabels.length > 0 && (
-                <> · {focusedNodeLabels.slice(0, 2).join(', ')}{focusedNodeLabels.length > 2 ? ` +${focusedNodeLabels.length - 2} more` : ''}</>
+                <> · {focusedNodeLabels.slice(0, 2).join(', ')}{focusedNodeLabels.length > 2 ? ` ${t('diagramRightPanel.proposals.moreCount', { count: focusedNodeLabels.length - 2 })}` : ''}</>
               )}
             </span>
           </div>
           <button className="text-[11px] font-semibold shrink-0 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-400 hover:bg-blue-500/15" onClick={onClearFocus}>
-            Clear
+            {t('diagramRightPanel.ai.focusBar.clear')}
           </button>
         </div>
       )}
@@ -713,15 +734,15 @@ function AIPanel({
           <div className="flex items-center gap-1.5 min-w-0">
             <GitBranch className="h-3 w-3 shrink-0" style={{ color: 'var(--risk-medium)' }} />
             <span className="text-[11px] font-medium truncate" style={{ color: 'var(--risk-medium)' }}>
-              {newNodesSinceSave.length} new element{newNodesSinceSave.length !== 1 ? 's' : ''} since last save
+              {t('diagramRightPanel.ai.newElementsBanner.count', { count: newNodesSinceSave.length })}
             </span>
           </div>
           <button
             className="text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded transition-colors"
             style={{ color: 'var(--risk-medium)', backgroundColor: 'color-mix(in srgb, var(--lemon-500) 15%, transparent)' }}
-            onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new'))}
+            onClick={() => sendMessage(buildIncrementalPrompt(t, newNodesSinceSave, 'new'))}
           >
-            Analyze
+            {t('diagramRightPanel.ai.newElementsBanner.analyze')}
           </button>
         </div>
       )}
@@ -730,15 +751,15 @@ function AIPanel({
           <div className="flex items-center gap-1.5 min-w-0">
             <ScanSearch className="h-3 w-3 shrink-0 text-primary" />
             <span className="text-[11px] font-medium text-primary truncate">
-              {unanalyzedNodes.length} element{unanalyzedNodes.length !== 1 ? 's' : ''} with no coverage
+              {t('diagramRightPanel.ai.unanalyzedBanner.count', { count: unanalyzedNodes.length })}
             </span>
           </div>
           <button
             className="text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded text-primary transition-colors"
             style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)' }}
-            onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed'))}
+            onClick={() => sendMessage(buildIncrementalPrompt(t, unanalyzedNodes, 'unanalyzed'))}
           >
-            Analyze
+            {t('diagramRightPanel.ai.unanalyzedBanner.analyze')}
           </button>
         </div>
       )}
@@ -754,39 +775,39 @@ function AIPanel({
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 mb-3">
               <Sparkles className="h-6 w-6 text-primary" />
             </div>
-            <h3 className="font-semibold text-sm mb-1.5">AI Threat Analysis</h3>
+            <h3 className="font-semibold text-sm mb-1.5">{t('diagramRightPanel.ai.title')}</h3>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-xs mb-4">
-              Analyse your diagram for security threats. Every proposal requires your approval.
+              {t('diagramRightPanel.ai.emptyState.description')}
             </p>
             {(newNodesSinceSave.length > 0 || unanalyzedNodes.length > 0) && (
               <div className="w-full mb-3">
                 {newNodesSinceSave.length > 0 ? (
                   <button
-                    onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new'))}
+                    onClick={() => sendMessage(buildIncrementalPrompt(t, newNodesSinceSave, 'new'))}
                     className="w-full text-left border rounded-xl px-3 py-2.5 transition-all"
                     style={{ borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)', backgroundColor: 'color-mix(in srgb, var(--lemon-500) 5%, transparent)' }}
                   >
                     <div className="flex items-center gap-1.5 mb-0.5">
                       <GitBranch className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--risk-medium)' }} />
                       <span className="text-[11px] font-semibold" style={{ color: 'var(--risk-medium)' }}>
-                        {newNodesSinceSave.length} new element{newNodesSinceSave.length !== 1 ? 's' : ''} since save
+                        {t('diagramRightPanel.ai.emptyState.newElementsCard.count', { count: newNodesSinceSave.length })}
                       </span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground pl-5">Analyze only newly added elements</p>
+                    <p className="text-[10px] text-muted-foreground pl-5">{t('diagramRightPanel.ai.emptyState.newElementsCard.hint')}</p>
                   </button>
                 ) : (
                   <button
-                    onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed'))}
+                    onClick={() => sendMessage(buildIncrementalPrompt(t, unanalyzedNodes, 'unanalyzed'))}
                     className="w-full text-left border border-primary/20 rounded-xl px-3 py-2.5 hover:bg-primary/5 transition-all"
                     style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 3%, transparent)' }}
                   >
                     <div className="flex items-center gap-1.5 mb-0.5">
                       <ScanSearch className="h-3.5 w-3.5 text-primary shrink-0" />
                       <span className="text-[11px] font-semibold text-primary">
-                        {unanalyzedNodes.length} element{unanalyzedNodes.length !== 1 ? 's' : ''} with no coverage
+                        {t('diagramRightPanel.ai.unanalyzedBanner.count', { count: unanalyzedNodes.length })}
                       </span>
                     </div>
-                    <p className="text-[10px] text-muted-foreground pl-5">Run targeted analysis on uncovered elements</p>
+                    <p className="text-[10px] text-muted-foreground pl-5">{t('diagramRightPanel.ai.emptyState.unanalyzedCard.hint')}</p>
                   </button>
                 )}
               </div>
@@ -830,20 +851,20 @@ function AIPanel({
             {pendingCount > 0 && (
               <div className="flex items-center gap-1">
                 <CheckCheck className="h-3.5 w-3.5 text-primary" />
-                <span className="font-medium text-primary text-xs">{pendingCount} to add</span>
+                <span className="font-medium text-primary text-xs">{t('diagramRightPanel.ai.approveBar.toAdd', { count: pendingCount })}</span>
               </div>
             )}
             {pendingRemovalCount > 0 && (
               <div className="flex items-center gap-1">
                 <Trash2 className="h-3.5 w-3.5" style={{ color: 'var(--risk-high)' }} />
-                <span className="font-medium text-xs" style={{ color: 'var(--risk-high)' }}>{pendingRemovalCount} removal{pendingRemovalCount !== 1 ? 's' : ''}</span>
+                <span className="font-medium text-xs" style={{ color: 'var(--risk-high)' }}>{t('diagramRightPanel.ai.approveBar.removals', { count: pendingRemovalCount })}</span>
               </div>
             )}
           </div>
           {pendingCount > 0 && (
             <Button size="sm" className="h-6 text-[11px] gap-1 rounded shrink-0" onClick={approveAll}>
               <CheckCheck className="h-3 w-3" />
-              Approve All
+              {t('diagramRightPanel.ai.approveBar.approveAll')}
             </Button>
           )}
         </div>
@@ -857,14 +878,14 @@ function AIPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about threats, data flows…"
+            placeholder={t('diagramRightPanel.ai.input.placeholder')}
             className="min-h-[40px] max-h-28 resize-none text-sm rounded-lg"
             disabled={isStreaming}
             rows={2}
           />
           <div className="flex flex-col gap-1">
             {isStreaming ? (
-              <Button size="icon" variant="outline" className="h-9 w-9 shrink-0 rounded-lg" onClick={stopStreaming} title="Stop">
+              <Button size="icon" variant="outline" className="h-9 w-9 shrink-0 rounded-lg" onClick={stopStreaming} title={t('diagramRightPanel.ai.stopTooltip')}>
                 <StopCircle className="h-4 w-4" />
               </Button>
             ) : (
@@ -875,7 +896,7 @@ function AIPanel({
           </div>
         </div>
         <p className="text-[10px] text-muted-foreground/50 mt-1.5 text-center">
-          ↵ Send · ⇧↵ New line
+          {t('diagramRightPanel.ai.input.hint')}
         </p>
       </div>
     </div>
@@ -884,12 +905,14 @@ function AIPanel({
 
 // ── Inspector Panel ───────────────────────────────────────────────────────────
 
-const NODE_TYPES_CONFIG = [
-  { value: 'process',   label: 'Process',   Icon: Cpu,      colorVar: 'var(--primary)' },
-  { value: 'datastore', label: 'Data Store', Icon: Database, colorVar: 'var(--element-datastore)' },
-  { value: 'external',  label: 'External',  Icon: Globe,    colorVar: 'var(--element-external)' },
-  { value: 'boundary',  label: 'Boundary',  Icon: Shield,   colorVar: 'var(--element-boundary)' },
-] as const;
+function getNodeTypesConfig(t: TFunction) {
+  return [
+    { value: 'process',   label: t('diagramRightPanel.inspector.nodeTypes.process'),   Icon: Cpu,      colorVar: 'var(--primary)' },
+    { value: 'datastore', label: t('diagramRightPanel.inspector.nodeTypes.datastore'), Icon: Database, colorVar: 'var(--element-datastore)' },
+    { value: 'external',  label: t('diagramRightPanel.inspector.nodeTypes.external'),  Icon: Globe,    colorVar: 'var(--element-external)' },
+    { value: 'boundary',  label: t('diagramRightPanel.inspector.nodeTypes.boundary'),  Icon: Shield,   colorVar: 'var(--element-boundary)' },
+  ] as const;
+}
 
 function getNodeIcon(nodeType?: string): React.ElementType {
   switch (nodeType?.toLowerCase()) {
@@ -899,6 +922,21 @@ function getNodeIcon(nodeType?: string): React.ElementType {
     case 'boundary': case 'trust': return Shield;
     default: return Box;
   }
+}
+
+// Maps the raw node-type discriminator (and its known synonyms) to a
+// translated, human-readable label — never displays the raw enum string.
+const NODE_TYPE_LABEL_KEYS: Record<string, string> = {
+  process: 'process', service: 'process',
+  datastore: 'dataStore', data_store: 'dataStore', store: 'dataStore', database: 'dataStore',
+  external: 'externalEntity', external_entity: 'externalEntity', user: 'externalEntity', actor: 'externalEntity',
+  boundary: 'trustBoundary', trust_boundary: 'trustBoundary', trust: 'trustBoundary',
+};
+
+function getNodeTypeLabel(t: TFunction, nodeType?: string): string {
+  if (!nodeType) return '';
+  const key = NODE_TYPE_LABEL_KEYS[nodeType.toLowerCase()];
+  return key ? t(`diagramRightPanel.elementTypes.${key}`) : nodeType;
 }
 
 function getNodeColorStyle(nodeType?: string): React.CSSProperties {
@@ -923,6 +961,8 @@ function InspectorPanel({
   onChangeNodeType: (id: string, newType: string) => void;
   onDeleteElement: () => void;
 }) {
+  const { t } = useTranslation('diagramEditorCore');
+  const NODE_TYPES_CONFIG = getNodeTypesConfig(t);
   const [elementName, setElementName] = useState('');
   const [elementDescription, setElementDescription] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -942,8 +982,8 @@ function InspectorPanel({
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted mb-3">
           <Box className="h-6 w-6 text-muted-foreground" />
         </div>
-        <p className="text-sm font-medium text-muted-foreground mb-1">No element selected</p>
-        <p className="text-xs text-muted-foreground/70">Click a node or edge to inspect it</p>
+        <p className="text-sm font-medium text-muted-foreground mb-1">{t('diagramRightPanel.inspector.emptyState.title')}</p>
+        <p className="text-xs text-muted-foreground/70">{t('diagramRightPanel.inspector.emptyState.description')}</p>
       </div>
     );
   }
@@ -966,18 +1006,18 @@ function InspectorPanel({
             <NodeIcon className="h-4.5 w-4.5" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold leading-snug truncate">{selectedElement.label || 'Element'}</p>
+            <p className="text-sm font-bold leading-snug truncate">{selectedElement.label || t('diagramRightPanel.inspector.fallbackLabel')}</p>
             <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
               {selectedElement.nodeType && (
-                <Badge variant="secondary" className="text-[10px] capitalize">{selectedElement.nodeType}</Badge>
+                <Badge variant="secondary" className="text-[10px] capitalize">{getNodeTypeLabel(t, selectedElement.nodeType)}</Badge>
               )}
-              <Badge variant="outline" className="text-[10px] capitalize">{selectedElement.type}</Badge>
+              <Badge variant="outline" className="text-[10px] capitalize">{t(`diagramRightPanel.inspector.types.${selectedElement.type}`)}</Badge>
               {activeModelId ? (
                 <Badge variant="outline" className="text-[10px]" style={{ color: 'var(--risk-low)', borderColor: 'color-mix(in srgb, var(--risk-low) 35%, transparent)', backgroundColor: 'color-mix(in srgb, var(--risk-low) 12%, transparent)' }}>
-                  Model active
+                  {t('diagramRightPanel.badges.modelActive')}
                 </Badge>
               ) : (
-                <Badge variant="outline" className="text-[10px] text-muted-foreground">No model</Badge>
+                <Badge variant="outline" className="text-[10px] text-muted-foreground">{t('diagramRightPanel.badges.noModel')}</Badge>
               )}
             </div>
           </div>
@@ -988,8 +1028,8 @@ function InspectorPanel({
       <Tabs value={activeInnerTab} onValueChange={setActiveInnerTab} className="flex-1 flex flex-col overflow-hidden min-h-0">
         <div className="px-3 pt-1.5 border-b shrink-0">
           <TabsList variant="line">
-            <TabsTrigger value="properties">Properties</TabsTrigger>
-            <TabsTrigger value="threats">Threats &amp; Mitigations</TabsTrigger>
+            <TabsTrigger value="properties">{t('diagramRightPanel.inspector.tabsList.properties')}</TabsTrigger>
+            <TabsTrigger value="threats">{t('diagramRightPanel.inspector.tabsList.threatsAndMitigations')}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -997,14 +1037,14 @@ function InspectorPanel({
           {/* Name */}
           <div>
             <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
-              <Tag className="h-2.5 w-2.5" /> ELEMENT NAME
+              <Tag className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.elementName.label')}
             </p>
             <Input
               value={elementName}
               onChange={(e) => setElementName(e.target.value)}
               onBlur={() => canWrite && onRename(selectedElement.id, elementName)}
               onKeyDown={(e) => e.key === 'Enter' && canWrite && onRename(selectedElement.id, elementName)}
-              placeholder="Enter element name"
+              placeholder={t('diagramRightPanel.inspector.fields.elementName.placeholder')}
               className="h-8 rounded-lg text-sm"
               readOnly={!canWrite}
             />
@@ -1013,13 +1053,13 @@ function InspectorPanel({
           {/* Description */}
           <div>
             <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
-              <Tag className="h-2.5 w-2.5" /> DESCRIPTION
+              <Tag className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.description.label')}
             </p>
             <Textarea
               value={elementDescription}
               onChange={(e) => setElementDescription(e.target.value)}
               onBlur={handleDescriptionBlur}
-              placeholder="Describe this element…"
+              placeholder={t('diagramRightPanel.inspector.fields.description.placeholder')}
               rows={3}
               className="rounded-lg resize-y text-sm"
               readOnly={!canWrite}
@@ -1032,7 +1072,7 @@ function InspectorPanel({
           {selectedElement.type === 'node' && canWrite && (
             <div>
               <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1">
-                <Box className="h-2.5 w-2.5" /> ELEMENT TYPE
+                <Box className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.elementType.label')}
               </p>
               <div className="grid grid-cols-4 gap-1">
                 {NODE_TYPES_CONFIG.map(({ value, label, Icon, colorVar }) => {
@@ -1050,7 +1090,7 @@ function InspectorPanel({
                         borderColor: `color-mix(in srgb, ${colorVar} 40%, transparent)`,
                         color: colorVar,
                       } : {}}
-                      title={`Change to ${label}`}
+                      title={t('diagramRightPanel.inspector.fields.elementType.changeTo', { label })}
                     >
                       <Icon className="h-3.5 w-3.5" />
                       {label}
@@ -1064,7 +1104,7 @@ function InspectorPanel({
           {/* Element ID */}
           <div>
             <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
-              <Hash className="h-2.5 w-2.5" /> ELEMENT ID
+              <Hash className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.elementId.label')}
             </p>
             <div className="flex items-center h-8 bg-muted/50 px-2.5 rounded-lg border overflow-hidden">
               <code className="text-[10px] font-mono truncate text-muted-foreground">{selectedElement.id}</code>
@@ -1077,14 +1117,14 @@ function InspectorPanel({
               <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 space-y-2">
                 <div className="flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
-                  <p className="text-xs font-semibold text-destructive">Danger Zone</p>
+                  <p className="text-xs font-semibold text-destructive">{t('diagramRightPanel.inspector.dangerZone.title')}</p>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Permanently deletes this element and all associated threats and mitigations.
+                  {t('diagramRightPanel.inspector.dangerZone.description')}
                 </p>
                 <Button variant="destructive" size="sm" className="w-full gap-1.5 h-7 text-xs" onClick={() => setDeleteDialogOpen(true)}>
                   <Trash2 className="h-3.5 w-3.5" />
-                  Delete Element
+                  {t('diagramRightPanel.inspector.dangerZone.deleteButton')}
                 </Button>
               </div>
             </>
@@ -1105,8 +1145,8 @@ function InspectorPanel({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted mb-2">
                 <AlertTriangle className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="text-sm font-semibold mb-1">No diagram selected</p>
-              <p className="text-xs text-muted-foreground">Open a diagram to manage threats.</p>
+              <p className="text-sm font-semibold mb-1">{t('diagramRightPanel.inspector.threatsTab.noDiagram.title')}</p>
+              <p className="text-xs text-muted-foreground">{t('diagramRightPanel.inspector.threatsTab.noDiagram.description')}</p>
             </div>
           )}
         </TabsContent>
@@ -1115,18 +1155,23 @@ function InspectorPanel({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Element</AlertDialogTitle>
+            <AlertDialogTitle>{t('diagramRightPanel.inspector.deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete <span className="font-semibold">"{selectedElement.label}"</span>? All threats and mitigations will also be removed. This cannot be undone.
+              <Trans
+                t={t}
+                i18nKey="diagramRightPanel.inspector.deleteDialog.description"
+                values={{ name: selectedElement.label }}
+                components={{ bold: <span className="font-semibold" /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => { setDeleteDialogOpen(false); onDeleteElement(); }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1147,6 +1192,7 @@ export default function DiagramRightPanel({
   onRename, onDescriptionChange, onChangeNodeType, onDeleteElement,
   canWrite,
 }: DiagramRightPanelProps) {
+  const { t } = useTranslation('diagramEditorCore');
   const pendingAICount = unanalyzedNodes.length + newNodesSinceSave.length;
 
   return (
@@ -1163,7 +1209,7 @@ export default function DiagramRightPanel({
           )}
         >
           <Box className="h-3.5 w-3.5" />
-          Inspector
+          {t('diagramRightPanel.tabs.inspector')}
           {selectedElement && (
             <span className="h-1.5 w-1.5 rounded-full bg-primary ml-0.5" />
           )}
@@ -1178,7 +1224,7 @@ export default function DiagramRightPanel({
           )}
         >
           <Sparkles className="h-3.5 w-3.5" />
-          AI Analysis
+          {t('diagramRightPanel.tabs.aiAnalysis')}
           {pendingAICount > 0 && (
             <span className="ml-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">
               {pendingAICount > 9 ? '9+' : pendingAICount}

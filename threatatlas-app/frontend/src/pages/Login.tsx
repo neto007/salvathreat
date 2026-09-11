@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Network, AlertCircle, Loader2, KeyRound } from 'lucide-react';
 import { authApi, oidcLoginUrl, type LDAPProviderInfo, type OIDCProviderInfo } from '@/lib/api';
 
 export default function Login() {
+  const { t } = useTranslation('auth');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [ldapUsername, setLdapUsername] = useState('');
@@ -25,14 +28,14 @@ export default function Login() {
   useEffect(() => {
     const callbackError = searchParams.get('error');
     if (callbackError) {
-      setError(`Single sign-on failed: ${callbackError}`);
+      setError(t('login.ssoFailed', { error: callbackError }));
     }
 
     Promise.allSettled([authApi.listOidcProviders(), authApi.listLdapProviders()]).then(([oidc, ldap]) => {
       setOidcProviders(oidc.status === 'fulfilled' ? oidc.value.data : []);
       setLdapProviders(ldap.status === 'fulfilled' ? ldap.value.data : []);
     });
-  }, [searchParams]);
+  }, [searchParams, t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +52,7 @@ export default function Login() {
       navigate('/');
     } catch (err: unknown) {
       const detail = axios.isAxiosError(err) ? err.response?.data?.detail : null;
-      setError(typeof detail === 'string' ? detail : 'Login failed. Please check your credentials.');
+      setError(typeof detail === 'string' ? detail : t('login.genericError'));
     } finally {
       setLoading(false);
     }
@@ -61,6 +64,9 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-linear-to-br from-background via-muted/40 to-background">
+      <div className="absolute top-4 right-4">
+        <LanguageSwitcher compact />
+      </div>
       <Card className="animate-fadeInUp w-full max-w-lg shadow-lg border-border/60 rounded-2xl">
         <CardHeader className="space-y-2 text-center pt-8 pb-6">
           <div className="flex justify-center mb-4">
@@ -68,34 +74,34 @@ export default function Login() {
               <Network className="h-8 w-8" />
             </div>
           </div>
-          <CardTitle className="text-4xl font-extrabold tracking-tight">OWASP ThreatAtlas</CardTitle>
-          <CardDescription className="text-base">Sign in to your account to continue</CardDescription>
+          <CardTitle className="text-4xl font-extrabold tracking-tight">{t('login.title')}</CardTitle>
+          <CardDescription className="text-base">{t('login.subtitle')}</CardDescription>
         </CardHeader>
         <CardContent className="pb-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="login-identifier" className="text-sm font-semibold">
-                {selectedLdap ? 'Directory username' : 'Email'}
+                {selectedLdap ? t('login.directoryUsernameLabel') : t('login.emailLabel')}
               </Label>
               <Input
                 id="login-identifier"
                 type={selectedLdap ? 'text' : 'email'}
                 value={selectedLdap ? ldapUsername : email}
                 onChange={(e) => selectedLdap ? setLdapUsername(e.target.value) : setEmail(e.target.value)}
-                placeholder={selectedLdap ? 'e.g. jdoe' : 'you@example.com'}
+                placeholder={selectedLdap ? t('login.directoryUsernamePlaceholder') : t('login.emailPlaceholder')}
                 required
                 disabled={loading}
                 className="h-11 rounded-lg border-border/60"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-semibold">Password</Label>
+              <Label htmlFor="password" className="text-sm font-semibold">{t('login.passwordLabel')}</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t('login.passwordPlaceholder')}
                 required
                 disabled={loading}
                 className="h-11 rounded-lg border-border/60"
@@ -111,10 +117,10 @@ export default function Login() {
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
+                  {t('login.signingIn')}
                 </>
               ) : (
-                selectedLdap ? `Sign in with ${selectedLdap.display_name}` : 'Sign In'
+                selectedLdap ? t('login.signInWith', { provider: selectedLdap.display_name }) : t('login.signIn')
               )}
             </Button>
           </form>
@@ -123,7 +129,7 @@ export default function Login() {
             <div className="mt-6 space-y-3">
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-border/60" />
-                <span className="mx-3 text-xs uppercase tracking-wider text-muted-foreground">or continue with</span>
+                <span className="mx-3 text-xs uppercase tracking-wider text-muted-foreground">{t('login.orContinueWith')}</span>
                 <div className="flex-grow border-t border-border/60" />
               </div>
               <div className="grid gap-2">
@@ -135,7 +141,7 @@ export default function Login() {
                     onClick={() => { setSelectedLdap(null); setError(''); }}
                     disabled={loading}
                   >
-                    Local account
+                    {t('login.localAccount')}
                   </Button>
                 )}
                 {ldapProviders.map((provider) => (
@@ -170,13 +176,26 @@ export default function Login() {
 
           <div className="mt-6 text-center text-sm">
             <p className="text-muted-foreground">
-              Don't have an account? Contact your administrator for an invitation.
+              {t('login.noAccount')}
             </p>
           </div>
         </CardContent>
       </Card>
       <div className="absolute bottom-4 left-0 right-0 text-center text-xs">
-        The project link is <a href="https://owasp.org/www-project-threatatlas/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline font-semibold transition-all">OWASP ThreatAtlas</a>
+        <Trans
+          i18nKey="login.projectLink"
+          t={t}
+          components={{
+            link: (
+              <a
+                href="https://owasp.org/www-project-threatatlas/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline font-semibold transition-all"
+              />
+            ),
+          }}
+        />
       </div>
     </div>
   );

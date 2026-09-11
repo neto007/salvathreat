@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Sheet,
   SheetContent,
@@ -21,6 +22,7 @@ import { Clock, ArrowUp, ArrowDown, Minus, RotateCcw, GitCompare, AlertTriangle,
 import { diagramVersionsApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 interface DiagramVersionSummary {
   id: number;
@@ -53,6 +55,8 @@ export default function DiagramVersionHistory({
   onRestore,
   onCompare,
 }: DiagramVersionHistoryProps) {
+  const { t, i18n } = useTranslation(['diagramCollab', 'common']);
+  const dateFnsLocale = i18n.language.startsWith('pt') ? ptBR : undefined;
   const [versions, setVersions] = useState<DiagramVersionSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
@@ -72,7 +76,7 @@ export default function DiagramVersionHistory({
       setVersions(response.data);
     } catch (error) {
       console.error('Failed to load versions:', error);
-      toast.error('Failed to load version history');
+      toast.error(t('diagramCollab:diagramVersionHistory.toast.loadError'));
     } finally {
       setLoading(false);
     }
@@ -92,10 +96,10 @@ export default function DiagramVersionHistory({
       setSelectedVersion(null);
       onRestore();
       loadVersions();
-      toast.success('Version restored successfully');
+      toast.success(t('diagramCollab:diagramVersionHistory.toast.restoreSuccess'));
     } catch (error) {
       console.error('Failed to restore version:', error);
-      toast.error('Failed to restore version');
+      toast.error(t('diagramCollab:diagramVersionHistory.toast.restoreError'));
     }
   };
 
@@ -138,7 +142,7 @@ export default function DiagramVersionHistory({
         <SheetContent className="!w-full sm:!max-w-[700px] p-0 flex flex-col">
           <div className="px-4 pt-4 pb-4 border-b">
             <SheetHeader className="space-y-3">
-              <SheetTitle className="text-2xl font-bold">Version History</SheetTitle>
+              <SheetTitle className="text-2xl font-bold">{t('diagramCollab:diagramVersionHistory.title')}</SheetTitle>
             </SheetHeader>
           </div>
 
@@ -151,7 +155,7 @@ export default function DiagramVersionHistory({
                   className="w-full"
                 >
                   <GitCompare className="h-4 w-4 mr-2" />
-                  Compare Versions {selectedForCompare[0]} and {selectedForCompare[1]}
+                  {t('diagramCollab:diagramVersionHistory.compareButton', { from: selectedForCompare[0], to: selectedForCompare[1] })}
                 </Button>
               </div>
             )}
@@ -162,11 +166,11 @@ export default function DiagramVersionHistory({
 
               {loading ? (
                 <div className="flex items-center justify-center p-8">
-                  <p className="text-sm text-muted-foreground">Loading history...</p>
+                  <p className="text-sm text-muted-foreground">{t('diagramCollab:diagramVersionHistory.loading')}</p>
                 </div>
               ) : versions.length === 0 ? (
                 <div className="flex items-center justify-center p-8">
-                  <p className="text-sm text-muted-foreground">No history available</p>
+                  <p className="text-sm text-muted-foreground">{t('diagramCollab:diagramVersionHistory.empty')}</p>
                 </div>
               ) : (
                 versions.map((version, index) => {
@@ -188,15 +192,15 @@ export default function DiagramVersionHistory({
                       >
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-bold tracking-tight">V.{version.version_number}</span>
+                            <span className="text-sm font-bold tracking-tight">{t('diagramCollab:diagramVersionHistory.versionLabel', { number: version.version_number })}</span>
                             {isCurrent && (
                               <Badge variant="default" className="h-5 px-1.5 text-[9px] font-black uppercase tracking-tighter bg-primary text-primary-foreground">
-                                Active
+                                {t('diagramCollab:diagramVersionHistory.activeBadge')}
                               </Badge>
                             )}
                             <div className="flex items-center text-[11px] text-muted-foreground font-medium bg-muted px-2 py-0.5 rounded-full">
                               <Clock className="h-3 w-3 mr-1 opacity-70" />
-                              {formatDistanceToNow(new Date(version.created_at), { addSuffix: true })}
+                              {formatDistanceToNow(new Date(version.created_at), { addSuffix: true, locale: dateFnsLocale })}
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -208,7 +212,7 @@ export default function DiagramVersionHistory({
                                 variant="ghost"
                                 className="h-7 w-7"
                                 onClick={() => handleCompareToggle(version.version_number)}
-                                title="Compare"
+                                title={t('diagramCollab:diagramVersionHistory.compareTooltip')}
                               >
                                 <GitCompare className={`h-3.5 w-3.5 ${isSelected ? 'text-primary' : ''}`} />
                               </Button>
@@ -218,7 +222,7 @@ export default function DiagramVersionHistory({
                                   variant="ghost"
                                   className="h-7 w-7"
                                   onClick={() => handleRestoreClick(version.version_number)}
-                                  title="Restore"
+                                  title={t('diagramCollab:diagramVersionHistory.restoreTooltip')}
                                 >
                                   <RotateCcw className="h-3.5 w-3.5" />
                                 </Button>
@@ -238,9 +242,9 @@ export default function DiagramVersionHistory({
                         <div className="flex items-center gap-3 flex-wrap pl-1">
                           {/* Diagram structure */}
                           <span className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground/70">
-                            <span className="font-bold text-foreground/80">{version.node_count}</span> nodes
+                            <span className="font-bold text-foreground/80">{version.node_count}</span> {t('diagramCollab:diagramVersionHistory.stats.nodes')}
                             <span className="opacity-40 mx-0.5">·</span>
-                            <span className="font-bold text-foreground/80">{version.edge_count}</span> flows
+                            <span className="font-bold text-foreground/80">{version.edge_count}</span> {t('diagramCollab:diagramVersionHistory.stats.flows')}
                           </span>
 
                           <div className="h-3 w-px bg-border/40" />
@@ -251,7 +255,7 @@ export default function DiagramVersionHistory({
                             <span style={version.threat_count > 0 ? { color: 'var(--element-threat)', fontWeight: 700 } : { color: 'var(--muted-foreground)' }}>
                               {version.threat_count}
                             </span>
-                            <span className="text-muted-foreground/60">threats</span>
+                            <span className="text-muted-foreground/60">{t('diagramCollab:diagramVersionHistory.stats.threats')}</span>
                             {previousVersion && version.threat_count !== previousVersion.threat_count && (
                               <span className="text-[9px] font-semibold ml-0.5" style={{ color: version.threat_count > previousVersion.threat_count ? 'var(--element-threat)' : 'var(--element-mitigation)' }}>
                                 {version.threat_count > previousVersion.threat_count ? `+${version.threat_count - previousVersion.threat_count}` : `${version.threat_count - previousVersion.threat_count}`}
@@ -265,7 +269,7 @@ export default function DiagramVersionHistory({
                             <span style={version.mitigation_count > 0 ? { color: 'var(--element-mitigation)', fontWeight: 700 } : { color: 'var(--muted-foreground)' }}>
                               {version.mitigation_count}
                             </span>
-                            <span className="text-muted-foreground/60">mitigations</span>
+                            <span className="text-muted-foreground/60">{t('diagramCollab:diagramVersionHistory.stats.mitigations')}</span>
                             {previousVersion && version.mitigation_count !== previousVersion.mitigation_count && (
                               <span className="text-[9px] font-semibold ml-0.5" style={{ color: version.mitigation_count > previousVersion.mitigation_count ? 'var(--element-mitigation)' : 'var(--element-threat)' }}>
                                 {version.mitigation_count > previousVersion.mitigation_count ? `+${version.mitigation_count - previousVersion.mitigation_count}` : `${version.mitigation_count - previousVersion.mitigation_count}`}
@@ -277,7 +281,7 @@ export default function DiagramVersionHistory({
 
                           {/* Risk score */}
                           <span className="flex items-center gap-1 text-[10px] font-medium">
-                            <span className="text-muted-foreground/60">risk</span>
+                            <span className="text-muted-foreground/60">{t('diagramCollab:diagramVersionHistory.stats.risk')}</span>
                             <span className="font-bold" style={version.total_risk_score > 0 ? { color: 'var(--risk-high)' } : { color: 'var(--muted-foreground)' }}>
                               {version.total_risk_score}
                             </span>
@@ -296,16 +300,15 @@ export default function DiagramVersionHistory({
       <AlertDialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Restore Version?</AlertDialogTitle>
+            <AlertDialogTitle>{t('diagramCollab:diagramVersionHistory.restoreDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will restore the diagram to version {selectedVersion}. A new version will be created
-              preserving the current state. This action can be undone by restoring another version.
+              {t('diagramCollab:diagramVersionHistory.restoreDialog.description', { version: selectedVersion })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleRestoreConfirm}>
-              Restore Version
+              {t('diagramCollab:diagramVersionHistory.restoreDialog.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

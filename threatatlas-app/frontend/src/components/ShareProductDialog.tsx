@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { collaboratorsApi, productsApi, api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,7 @@ interface ShareProductDialogProps {
 }
 
 export default function ShareProductDialog({ productId, productName, isPublic: initialIsPublic = false, onProductUpdate, trigger }: ShareProductDialogProps) {
+  const { t } = useTranslation(['productDialogs', 'common']);
   const { user: currentUser } = useAuth();
   const [open, setOpen] = useState(false);
   const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
@@ -102,9 +104,9 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
       await productsApi.update(productId, { is_public: newIsPublic });
       setIsPublic(newIsPublic);
       onProductUpdate?.();
-      toast.success(newIsPublic ? 'Product is now public' : 'Product is now private');
+      toast.success(newIsPublic ? t('shareProductDialog.toasts.visibilityPublic') : t('shareProductDialog.toasts.visibilityPrivate'));
     } catch {
-      toast.error('Failed to update visibility');
+      toast.error(t('shareProductDialog.toasts.visibilityUpdateFailed'));
     } finally {
       setVisibilityLoading(false);
     }
@@ -121,7 +123,7 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
       setAllUsers(usersRes.data);
     } catch (err) {
       console.error('Failed to load data:', err);
-      toast.error('Failed to load collaborators');
+      toast.error(t('shareProductDialog.toasts.loadCollaboratorsFailed'));
     } finally {
       setLoading(false);
     }
@@ -129,7 +131,7 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
 
   const handleAddCollaborator = async () => {
     if (!selectedUserId) {
-      setError('Please select a user');
+      setError(t('shareProductDialog.addForm.selectUserRequired'));
       return;
     }
 
@@ -148,10 +150,10 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
 
       // Reload collaborators
       await loadData();
-      toast.success('Collaborator added successfully');
+      toast.success(t('shareProductDialog.toasts.collaboratorAdded'));
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to add collaborator');
-      toast.error('Failed to add collaborator');
+      setError(err.response?.data?.detail || t('shareProductDialog.toasts.addCollaboratorFailed'));
+      toast.error(t('shareProductDialog.toasts.addCollaboratorFailed'));
     } finally {
       setAddLoading(false);
     }
@@ -161,9 +163,9 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
     try {
       await collaboratorsApi.update(productId, userId, { role: newRole });
       await loadData();
-      toast.success('Role updated successfully');
+      toast.success(t('shareProductDialog.toasts.roleUpdated'));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || 'Failed to update role');
+      toast.error(err.response?.data?.detail || t('shareProductDialog.toasts.roleUpdateFailed'));
     }
   };
 
@@ -174,9 +176,9 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
       await collaboratorsApi.remove(productId, removeCollaborator.user_id);
       setRemoveCollaborator(null);
       await loadData();
-      toast.success('Collaborator removed');
+      toast.success(t('shareProductDialog.toasts.collaboratorRemoved'));
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || 'Failed to remove collaborator');
+      toast.error(err.response?.data?.detail || t('shareProductDialog.toasts.removeCollaboratorFailed'));
     }
   };
 
@@ -193,22 +195,22 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
           {trigger || (
             <Button variant="outline" size="sm">
               <Share2 className="h-4 w-4 mr-2" />
-              Share
+              {t('shareProductDialog.trigger')}
             </Button>
           )}
         </DialogTrigger>
         <DialogContent className="!max-w-xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Share Product</DialogTitle>
+            <DialogTitle>{t('shareProductDialog.title')}</DialogTitle>
             <DialogDescription>
-              Manage who can access and edit "{productName}"
+              {t('shareProductDialog.description', { productName })}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-6 py-4">
             {/* Visibility */}
             <div className="space-y-2">
-              <h3 className="font-semibold text-sm">Visibility</h3>
+              <h3 className="font-semibold text-sm">{t('shareProductDialog.visibility.heading')}</h3>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -222,8 +224,8 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
                 >
                   <Lock className="h-4 w-4 shrink-0" />
                   <div className="text-left">
-                    <div className="font-medium">Private</div>
-                    <div className="text-xs text-muted-foreground">Only shared users</div>
+                    <div className="font-medium">{t('shareProductDialog.visibility.privateTitle')}</div>
+                    <div className="text-xs text-muted-foreground">{t('shareProductDialog.visibility.privateDescription')}</div>
                   </div>
                 </button>
                 <button
@@ -238,8 +240,8 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
                 >
                   <Globe className="h-4 w-4 shrink-0" />
                   <div className="text-left">
-                    <div className="font-medium">Public</div>
-                    <div className="text-xs text-muted-foreground">All users can view</div>
+                    <div className="font-medium">{t('shareProductDialog.visibility.publicTitle')}</div>
+                    <div className="text-xs text-muted-foreground">{t('shareProductDialog.visibility.publicDescription')}</div>
                   </div>
                 </button>
               </div>
@@ -247,17 +249,17 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
 
             {/* Add Collaborator Form */}
             <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
-              <h3 className="font-semibold text-sm">Add Collaborator</h3>
+              <h3 className="font-semibold text-sm">{t('shareProductDialog.addForm.heading')}</h3>
               <div className="grid gap-4">
                 <Field>
-                  <FieldLabel htmlFor="user">User</FieldLabel>
+                  <FieldLabel htmlFor="user">{t('shareProductDialog.addForm.userLabel')}</FieldLabel>
                   <Select value={selectedUserId} onValueChange={setSelectedUserId}>
                     <SelectTrigger id="user">
-                      <SelectValue placeholder="Select a user" />
+                      <SelectValue placeholder={t('shareProductDialog.addForm.userPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {availableUsers.length === 0 ? (
-                        <div className="p-2 text-sm text-muted-foreground">No available users</div>
+                        <div className="p-2 text-sm text-muted-foreground">{t('shareProductDialog.addForm.noAvailableUsers')}</div>
                       ) : (
                         availableUsers.map((user) => (
                           <SelectItem key={user.id} value={user.id.toString()}>
@@ -270,15 +272,15 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
                 </Field>
 
                 <Field>
-                  <FieldLabel htmlFor="role">Role</FieldLabel>
+                  <FieldLabel htmlFor="role">{t('shareProductDialog.addForm.roleLabel')}</FieldLabel>
                   <Select value={selectedRole} onValueChange={(value: any) => setSelectedRole(value)}>
                     <SelectTrigger id="role">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="owner">Owner - Can manage collaborators and edit</SelectItem>
-                      <SelectItem value="editor">Editor - Can edit product and diagrams</SelectItem>
-                      <SelectItem value="viewer">Viewer - Read-only access</SelectItem>
+                      <SelectItem value="owner">{t('shareProductDialog.addForm.roleOptions.owner')}</SelectItem>
+                      <SelectItem value="editor">{t('shareProductDialog.addForm.roleOptions.editor')}</SelectItem>
+                      <SelectItem value="viewer">{t('shareProductDialog.addForm.roleOptions.viewer')}</SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
@@ -293,12 +295,12 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
                   {addLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Adding...
+                      {t('shareProductDialog.addForm.submitting')}
                     </>
                   ) : (
                     <>
                       <UserPlus className="mr-2 h-4 w-4" />
-                      Add Collaborator
+                      {t('shareProductDialog.addForm.submit')}
                     </>
                   )}
                 </Button>
@@ -307,23 +309,23 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
 
             {/* Collaborators List */}
             <div>
-              <h3 className="font-semibold text-sm mb-3">Collaborators ({collaborators.length})</h3>
+              <h3 className="font-semibold text-sm mb-3">{t('shareProductDialog.list.heading', { count: collaborators.length })}</h3>
               {loading ? (
                 <div className="flex items-center justify-center py-8">
                   <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </div>
               ) : collaborators.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground text-sm border rounded-lg border-dashed">
-                  No collaborators yet. Add someone to share this product.
+                  {t('shareProductDialog.list.empty')}
                 </div>
               ) : (
                 <div className="border rounded-lg">
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>User</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
+                        <TableHead>{t('shareProductDialog.list.columns.user')}</TableHead>
+                        <TableHead>{t('shareProductDialog.list.columns.email')}</TableHead>
+                        <TableHead>{t('shareProductDialog.list.columns.role')}</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -345,9 +347,9 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="owner">Owner</SelectItem>
-                                <SelectItem value="editor">Editor</SelectItem>
-                                <SelectItem value="viewer">Viewer</SelectItem>
+                                <SelectItem value="owner">{t('shareProductDialog.list.roleOptions.owner')}</SelectItem>
+                                <SelectItem value="editor">{t('shareProductDialog.list.roleOptions.editor')}</SelectItem>
+                                <SelectItem value="viewer">{t('shareProductDialog.list.roleOptions.viewer')}</SelectItem>
                               </SelectContent>
                             </Select>
                           </TableCell>
@@ -375,20 +377,23 @@ export default function ShareProductDialog({ productId, productName, isPublic: i
       <AlertDialog open={!!removeCollaborator} onOpenChange={() => setRemoveCollaborator(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Collaborator</AlertDialogTitle>
+            <AlertDialogTitle>{t('shareProductDialog.removeDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove{' '}
-              <strong>{removeCollaborator?.user_full_name || removeCollaborator?.user_username}</strong>{' '}
-              from this product? They will lose access immediately.
+              <Trans
+                t={t}
+                i18nKey="shareProductDialog.removeDialog.description"
+                values={{ name: removeCollaborator?.user_full_name || removeCollaborator?.user_username }}
+                components={{ strong: <strong /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRemoveCollaborator}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Remove
+              {t('shareProductDialog.removeDialog.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

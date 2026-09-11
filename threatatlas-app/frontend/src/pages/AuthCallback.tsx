@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function AuthCallback() {
+  const { t } = useTranslation('auth');
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { loginWithToken } = useAuth();
@@ -17,18 +19,18 @@ export default function AuthCallback() {
     const providerError = params.get('error');
 
     if (providerError) {
-      setError(`Sign-in failed: ${providerError}`);
+      setError(t('authCallback.signInFailed', { error: providerError }));
       return;
     }
     if (!token) {
-      setError('Missing access token in callback.');
+      setError(t('authCallback.missingToken'));
       return;
     }
 
     loginWithToken(token)
       .then(() => navigate('/', { replace: true }))
-      .catch(() => setError('Failed to finalize sign-in. Please try again.'));
-  }, [params, loginWithToken, navigate]);
+      .catch(() => setError(t('authCallback.finalizeFailed')));
+  }, [params, loginWithToken, navigate, t]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/30 to-background p-4">
@@ -40,11 +42,11 @@ export default function AuthCallback() {
               className="text-sm text-primary underline"
               onClick={() => navigate('/login', { replace: true })}
             >
-              Back to sign in
+              {t('authCallback.backToSignIn')}
             </button>
           </>
         ) : (
-          <p className="text-muted-foreground">Finishing sign-in…</p>
+          <p className="text-muted-foreground">{t('authCallback.finishingSignIn')}</p>
         )}
       </div>
     </div>

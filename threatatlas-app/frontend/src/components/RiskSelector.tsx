@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Slider } from '@/components/ui/slider';
 
 interface RiskSelectorProps {
@@ -8,31 +9,16 @@ interface RiskSelectorProps {
   onImpactChange: (value: number) => void;
 }
 
-const likelihoodLabels: Record<number, string> = {
-  1: 'Rare',
-  2: 'Unlikely',
-  3: 'Possible',
-  4: 'Likely',
-  5: 'Certain',
-};
-
-const impactLabels: Record<number, string> = {
-  1: 'Negligible',
-  2: 'Minor',
-  3: 'Moderate',
-  4: 'Major',
-  5: 'Severe',
-};
-
 interface SliderRowProps {
   label: string;
   value: number | null;
   stepLabels: Record<number, string>;
+  notSetLabel: string;
   onChange: (v: number) => void;
   onCommit: (v: number) => void;
 }
 
-function SliderRow({ label, value, stepLabels, onChange, onCommit }: SliderRowProps) {
+function SliderRow({ label, value, stepLabels, notSetLabel, onChange, onCommit }: SliderRowProps) {
   // Local state so dragging doesn't bubble up API calls on every tick
   const [local, setLocal] = useState<number>(value ?? 1);
 
@@ -53,7 +39,7 @@ function SliderRow({ label, value, stepLabels, onChange, onCommit }: SliderRowPr
             {local} — {stepLabels[local]}
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground italic">Not set</span>
+          <span className="text-xs text-muted-foreground italic">{notSetLabel}</span>
         )}
       </div>
 
@@ -91,6 +77,7 @@ function SliderRow({ label, value, stepLabels, onChange, onCommit }: SliderRowPr
 }
 
 export function RiskSelector({ likelihood, impact, onLikelihoodChange, onImpactChange }: RiskSelectorProps) {
+  const { t } = useTranslation('mitigationsRisk');
   const [localLikelihood, setLocalLikelihood] = useState<number>(likelihood ?? 1);
   const [localImpact, setLocalImpact] = useState<number>(impact ?? 1);
 
@@ -100,19 +87,39 @@ export function RiskSelector({ likelihood, impact, onLikelihoodChange, onImpactC
     setLocalImpact(impact ?? 1);
   }, [likelihood, impact]);
 
+  const likelihoodLabels: Record<number, string> = {
+    1: t('riskSelector.likelihood.1'),
+    2: t('riskSelector.likelihood.2'),
+    3: t('riskSelector.likelihood.3'),
+    4: t('riskSelector.likelihood.4'),
+    5: t('riskSelector.likelihood.5'),
+  };
+
+  const impactLabels: Record<number, string> = {
+    1: t('riskSelector.impact.1'),
+    2: t('riskSelector.impact.2'),
+    3: t('riskSelector.impact.3'),
+    4: t('riskSelector.impact.4'),
+    5: t('riskSelector.impact.5'),
+  };
+
+  const notSetLabel = t('riskSelector.notSet');
+
   return (
     <div className="space-y-5">
       <SliderRow
-        label="Likelihood"
+        label={t('riskSelector.likelihood.label')}
         value={likelihood}
         stepLabels={likelihoodLabels}
+        notSetLabel={notSetLabel}
         onChange={setLocalLikelihood}
         onCommit={onLikelihoodChange}
       />
       <SliderRow
-        label="Impact"
+        label={t('riskSelector.impact.label')}
         value={impact}
         stepLabels={impactLabels}
+        notSetLabel={notSetLabel}
         onChange={setLocalImpact}
         onCommit={onImpactChange}
       />

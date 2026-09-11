@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -119,6 +120,7 @@ export default function ThreatCard({
   onOpen,
   onNavigateToDiagram,
 }: ThreatCardProps) {
+  const { t } = useTranslation('threats');
   const [jiraDialogOpen, setJiraDialogOpen] = useState(false);
 
   // ── Build the Jira preview payload ────────────────────────────────────────
@@ -154,8 +156,8 @@ export default function ThreatCard({
       project_key: projectKey,
     });
     toast.success(
-      `Jira issue ${r.data.key} created`,
-      { action: { label: 'Open', onClick: () => window.open(r.data.url, '_blank') } }
+      t('threatCard.jiraIssueCreated', { key: r.data.key }),
+      { action: { label: t('threatCard.open'), onClick: () => window.open(r.data.url, '_blank') } }
     );
   };
 
@@ -196,24 +198,24 @@ export default function ThreatCard({
             <div className="flex items-center gap-1.5 shrink-0">
               {threat.severity && (
                 <Badge variant="outline" className={cn('capitalize text-[11px]', getSeverityClasses(threat.severity))}>
-                  {threat.severity}
+                  {t(`enums.severity.${threat.severity}`)}
                 </Badge>
               )}
               {threat.status === 'accepted' && threat.acceptance_justification ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Badge variant="outline" className={cn('capitalize text-[11px]', getStatusClasses(threat.status))}>
-                      {threat.status}
+                      {t(`enums.status.${threat.status}`, { defaultValue: threat.status })}
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-xs">
-                    <p className="text-xs font-semibold mb-0.5">Acceptance Justification</p>
+                    <p className="text-xs font-semibold mb-0.5">{t('threatCard.acceptanceJustification')}</p>
                     <p className="text-xs">{threat.acceptance_justification}</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <Badge variant="outline" className={cn('capitalize text-[11px]', getStatusClasses(threat.status))}>
-                  {threat.status}
+                  {t(`enums.status.${threat.status}`, { defaultValue: threat.status })}
                 </Badge>
               )}
               {threat.risk_score !== null && (
@@ -224,7 +226,7 @@ export default function ThreatCard({
                       {threat.risk_score}
                     </Badge>
                   </TooltipTrigger>
-                  <TooltipContent>Risk score</TooltipContent>
+                  <TooltipContent>{t('threatCard.riskScoreTooltip')}</TooltipContent>
                 </Tooltip>
               )}
               {hasComments && (
@@ -237,13 +239,13 @@ export default function ThreatCard({
                       variant="ghost"
                       size="sm"
                       className="h-7 w-7 p-0 shrink-0 opacity-0 group-hover/threat:opacity-100 hover:bg-primary/10 rounded-lg transition-all"
-                      aria-label="View in diagram"
+                      aria-label={t('labels.viewInDiagram')}
                       onClick={(e) => { e.stopPropagation(); onNavigateToDiagram(); }}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>View in diagram</TooltipContent>
+                  <TooltipContent>{t('labels.viewInDiagram')}</TooltipContent>
                 </Tooltip>
               )}
 
@@ -255,7 +257,7 @@ export default function ThreatCard({
                       variant="ghost"
                       size="sm"
                       className="h-7 w-7 p-0 shrink-0 opacity-0 group-hover/threat:opacity-100 hover:bg-primary/10 rounded-lg transition-all"
-                      aria-label="Create GitHub issue"
+                      aria-label={t('threatCard.createGithubIssue')}
                       onClick={(e) => e.stopPropagation()}
                       asChild
                     >
@@ -264,7 +266,7 @@ export default function ThreatCard({
                       </a>
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Create GitHub issue</TooltipContent>
+                  <TooltipContent>{t('threatCard.createGithubIssue')}</TooltipContent>
                 </Tooltip>
               )}
 
@@ -276,13 +278,13 @@ export default function ThreatCard({
                       variant="ghost"
                       size="sm"
                       className="h-7 w-7 p-0 shrink-0 opacity-0 group-hover/threat:opacity-100 hover:bg-[#2684FF]/10 rounded-lg transition-all"
-                      aria-label="Create Jira issue"
+                      aria-label={t('threatCard.createJiraIssue')}
                       onClick={(e) => { e.stopPropagation(); setJiraDialogOpen(true); }}
                     >
                       <img src="/images/ticketing/jira.svg" alt="Jira" className="h-3.5 w-3.5" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>Create Jira issue</TooltipContent>
+                  <TooltipContent>{t('threatCard.createJiraIssue')}</TooltipContent>
                 </Tooltip>
               )}
 
@@ -313,7 +315,7 @@ export default function ThreatCard({
                 <span className="text-border/60">&middot;</span>
                 <span className="inline-flex items-center gap-1.5">
                   <Shield className="h-3 w-3" style={{ color: 'var(--risk-low)' }} />
-                  <span className="font-medium">{linkedMitigations.length} Mitigation{linkedMitigations.length > 1 ? 's' : ''}</span>
+                  <span className="font-medium">{t('threatCard.mitigationCount', { count: linkedMitigations.length })}</span>
                 </span>
                 <div className="inline-flex items-center gap-2">
                   <Progress value={mitigationProgress} className="h-1 w-16" />
@@ -355,7 +357,7 @@ export default function ThreatCard({
                       )}
                     </div>
                     <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0 capitalize shrink-0 ml-auto', getStatusClasses(mit.status))}>
-                      {mit.status}
+                      {t(`enums.status.${mit.status}`, { defaultValue: mit.status })}
                     </Badge>
                     {mit.comments && mit.comments !== '[]' && (
                       <MessageSquare className="h-3 w-3 text-muted-foreground/50 shrink-0" />

@@ -661,6 +661,9 @@ model users {
   scim_external_id                                            String?                            @unique(map: "ix_users_scim_external_id") @db.VarChar(256)
   ldap_provider                                               String?                            @db.VarChar(64)
   ldap_dn                                                     String?                            @db.VarChar(1024)
+  // UI/AI response language ("en", "pt"). Bun-only addition, not a port —
+  // see docs/bun-migration-findings.md. Not present in the Python schema.
+  locale                                                       String                             @default("en") @db.VarChar(10)
   ai_configs                                                  ai_configs[]
   ai_conversations                                            ai_conversations[]
   api_tokens                                                  api_tokens[]

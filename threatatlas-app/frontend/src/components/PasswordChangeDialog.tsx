@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +21,7 @@ interface PasswordChangeDialogProps {
 }
 
 export default function PasswordChangeDialog({ collapsed = false, trigger }: PasswordChangeDialogProps) {
+  const { t } = useTranslation(['auth', 'common']);
   const [open, setOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -35,13 +37,13 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
 
     // Validate passwords match
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match');
+      setError(t('passwordChange.mismatch'));
       return;
     }
 
     // Validate password length
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long');
+      setError(t('passwordChange.tooShort'));
       return;
     }
 
@@ -64,7 +66,7 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
         setSuccess(false);
       }, 2000);
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Failed to change password');
+      setError(err.response?.data?.detail || t('passwordChange.genericError'));
     } finally {
       setLoading(false);
     }
@@ -88,21 +90,21 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
         {trigger ?? (
           <Button variant="ghost" size="sm" className={collapsed ? "h-8 w-8 p-0" : "w-full justify-start"}>
             <Key className={`h-4 w-4 ${collapsed ? "" : "mr-2"}`} />
-            {!collapsed && "Change Password"}
+            {!collapsed && t('passwordChange.trigger')}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Change Password</DialogTitle>
+          <DialogTitle>{t('passwordChange.title')}</DialogTitle>
           <DialogDescription>
-            Update your account password. Make sure to use a strong password.
+            {t('passwordChange.description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-4">
             <Field>
-              <FieldLabel htmlFor="current-password">Current Password *</FieldLabel>
+              <FieldLabel htmlFor="current-password">{t('passwordChange.currentPasswordLabel')}</FieldLabel>
               <InputGroup>
                 <InputGroupAddon>
                   <Lock className="h-4 w-4" />
@@ -112,7 +114,7 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
                   type="password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
+                  placeholder={t('passwordChange.currentPasswordPlaceholder')}
                   required
                   disabled={loading}
                 />
@@ -120,7 +122,7 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="new-password">New Password *</FieldLabel>
+              <FieldLabel htmlFor="new-password">{t('passwordChange.newPasswordLabel')}</FieldLabel>
               <InputGroup>
                 <InputGroupAddon>
                   <Lock className="h-4 w-4" />
@@ -130,16 +132,16 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
+                  placeholder={t('passwordChange.newPasswordPlaceholder')}
                   required
                   disabled={loading}
                 />
               </InputGroup>
-              <FieldError>{error.includes('New password') ? error : ''}</FieldError>
+              <FieldError>{error === t('passwordChange.mismatch') ? error : ''}</FieldError>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="confirm-password">Confirm New Password *</FieldLabel>
+              <FieldLabel htmlFor="confirm-password">{t('passwordChange.confirmPasswordLabel')}</FieldLabel>
               <InputGroup>
                 <InputGroupAddon>
                   <Lock className="h-4 w-4" />
@@ -149,14 +151,14 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter new password"
+                  placeholder={t('passwordChange.confirmPasswordPlaceholder')}
                   required
                   disabled={loading}
                 />
               </InputGroup>
             </Field>
 
-            {error && !error.includes('New password') && (
+            {error && error !== t('passwordChange.mismatch') && (
               <div className="text-sm text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20 animate-in fade-in zoom-in duration-200">
                 {error}
               </div>
@@ -168,7 +170,7 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
                 borderWidth: '1px',
                 borderColor: 'color-mix(in srgb, var(--element-mitigation) 30%, transparent)'
               }}>
-                Password changed successfully!
+                {t('passwordChange.success')}
               </div>
             )}
           </div>
@@ -179,7 +181,7 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
               onClick={() => handleOpenChange(false)}
               disabled={loading}
             >
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button
               type="submit"
@@ -188,10 +190,10 @@ export default function PasswordChangeDialog({ collapsed = false, trigger }: Pas
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Changing...
+                  {t('passwordChange.changing')}
                 </>
               ) : (
-                'Change Password'
+                t('passwordChange.submit')
               )}
             </Button>
           </DialogFooter>

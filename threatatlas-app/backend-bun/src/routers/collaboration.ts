@@ -167,6 +167,7 @@ async function toAuthUserFresh(userId: number): Promise<AuthUser | null> {
 		effectiveRole: computeEffectiveRole(row.role, groupRoles),
 		ldapProvider: row.ldap_provider,
 		createdAt: row.created_at,
+		locale: row.locale,
 	};
 }
 

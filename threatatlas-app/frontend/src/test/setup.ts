@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom'
 
+// Initializes i18next (English resources) so components using useTranslation()
+// render real text instead of raw translation keys during tests.
+import '@/i18n'
+
 // Radix UI components (DropdownMenu, Tooltip, Popover) use ResizeObserver
 // and Element.scrollIntoView, which jsdom doesn't implement.
 global.ResizeObserver = class ResizeObserver {

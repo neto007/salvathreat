@@ -1,0 +1,290 @@
+{
+  "dashboard": {
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "fallbackName": "there",
+      "header": "{{greeting}}, {{name}}"
+    },
+    "summary_one": "{{count}} product · {{threats}} threats · {{mitigations}} mitigations",
+    "summary_other": "{{count}} products · {{threats}} threats · {{mitigations}} mitigations",
+    "actions": {
+      "products": "Products",
+      "newDiagram": "New Diagram"
+    },
+    "unknown": "Unknown",
+    "kpi": {
+      "totalThreats": {
+        "label": "Total Threats",
+        "sub": "{{count}} active"
+      },
+      "critical": {
+        "label": "Critical",
+        "subActive": "Immediate action",
+        "subNone": "None outstanding"
+      },
+      "highRisk": {
+        "label": "High Risk",
+        "subActive": "Priority attention",
+        "subNone": "None outstanding"
+      },
+      "mitigated": {
+        "label": "Mitigated",
+        "sub": "{{percent}}% coverage"
+      },
+      "atRisk": {
+        "label": "At Risk",
+        "allClear": "All clear",
+        "criticalBadge": "{{count}}C",
+        "highBadge": "{{count}}H",
+        "more": "+{{count}} more"
+      }
+    },
+    "stats": {
+      "totalThreats": {
+        "title": "Total Threats",
+        "description": "Across all diagrams",
+        "trendActive": "{{count}} active",
+        "trendNone": "No active threats"
+      },
+      "criticalRisk": {
+        "title": "Critical Risk",
+        "description": "Highest priority",
+        "trendActive": "Immediate action",
+        "trendNone": "None"
+      },
+      "highRisk": {
+        "title": "High Risk",
+        "description": "Requires attention",
+        "trendActive": "Priority action",
+        "trendNone": "None"
+      },
+      "mitigated": {
+        "title": "Mitigated",
+        "description": "Threats addressed",
+        "trend": "{{percent}}% coverage"
+      }
+    },
+    "threatsList": {
+      "title": "All Threats",
+      "searchPlaceholder": "Search threats…",
+      "statusFilter": {
+        "all": "All Statuses",
+        "identified": "Identified",
+        "mitigated": "Mitigated",
+        "accepted": "Accepted"
+      },
+      "severityFilter": {
+        "all": "All",
+        "label": "{{abbr}} ({{count}})"
+      }
+    },
+    "severity": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "statusLabels": {
+      "identified": "Identified",
+      "mitigated": "Mitigated",
+      "accepted": "Accepted"
+    },
+    "empty": {
+      "title": "No threats found",
+      "filtered": "Try adjusting your filters.",
+      "noData": "No threats have been modeled yet. Open a diagram and run an AI analysis."
+    },
+    "toast": {
+      "loadError": "Failed to load dashboard data",
+      "updateCommentsError": "Failed to update comments",
+      "updateStatusSuccess": "Status updated to {{status}}",
+      "updateStatusError": "Failed to update status",
+      "updateRiskError": "Failed to update risk assessment"
+    }
+  },
+  "analytics": {
+    "toast": {
+      "loadError": "Failed to load analytics data"
+    },
+    "kpi": {
+      "totalThreats": {
+        "title": "Total Threats",
+        "sub": "Across {{count}} products"
+      },
+      "mitigationRatio": {
+        "title": "Mitigation Ratio",
+        "sub": "{{count}} fully mitigated"
+      },
+      "criticalAssets": {
+        "title": "Critical Assets at Risk",
+        "sub": "{{count}} high/critical unmitigated"
+      },
+      "riskReduction": {
+        "title": "Risk Reduction",
+        "sub": "{{count}} active controls ({{percent}}%)"
+      }
+    },
+    "charts": {
+      "severity": {
+        "title": "Risk Severities",
+        "description": "Identified threats by risk tier across all models"
+      },
+      "mitigationTrajectory": {
+        "title": "Mitigation Trajectory",
+        "description": "Tracking organizational mitigation implementations",
+        "centerLabel": "Controls",
+        "empty": "No mitigations recorded yet."
+      },
+      "topCategories": {
+        "title": "Top Threat Taxonomies",
+        "description": "Most frequent categorizations observed system-wide"
+      },
+      "threatStatus": {
+        "title": "Resolution Posture",
+        "description": "Status mapping of all modeled threats"
+      }
+    },
+    "config": {
+      "threatStatus": {
+        "identified": "Identified",
+        "mitigated": "Mitigated",
+        "accepted": "Accepted"
+      },
+      "mitigationStatus": {
+        "proposed": "Proposed",
+        "implemented": "Implemented",
+        "verified": "Verified"
+      },
+      "severity": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "category": {
+        "count": "Threats",
+        "chart1": "Chart 1",
+        "chart2": "Chart 2",
+        "chart3": "Chart 3",
+        "chart4": "Chart 4",
+        "chart5": "Chart 5"
+      }
+    },
+    "topRiskProducts": {
+      "title": "Top Risk Products",
+      "description": "Most open high/critical threats without active mitigation",
+      "empty": "No products with unmitigated high-risk threats.",
+      "openBadge": "{{count}} open"
+    },
+    "staleDiagrams": {
+      "title": "Stale Models",
+      "description": "Diagrams not updated recently — may need review",
+      "empty": "All models are up to date."
+    },
+    "riskMatrix": {
+      "title": "Risk Matrix",
+      "description": "Likelihood vs Impact heatmap ({{count}} threats with risk scores)",
+      "impactHeader": "IMPACT",
+      "likelihoodHeader": "LIKELIHOOD",
+      "levels": {
+        "veryLow": "Very Low",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "veryHigh": "Very High"
+      },
+      "empty": {
+        "title": "No threats with risk assessments yet.",
+        "hint": "Assign likelihood and impact to threats to populate the matrix."
+      },
+      "tooltip": {
+        "likelihoodImpact": "Likelihood: {{likelihood}} / Impact: {{impact}}",
+        "riskScore_one": "Risk score {{score}} · {{count}} threat",
+        "riskScore_other": "Risk score {{score}} · {{count}} threats"
+      },
+      "legend": {
+        "low": "Low (1–5)",
+        "medium": "Medium (6–11)",
+        "high": "High (12–19)",
+        "critical": "Critical (20–25)"
+      }
+    },
+    "riskTrend": {
+      "title": "Risk Trend Over Time",
+      "description": "Threat and mitigation counts across diagram versions",
+      "selectPlaceholder": "Select diagram",
+      "loadError": "Failed to load version history",
+      "notEnough": {
+        "title": "Not enough versions to show a trend.",
+        "hint": "Save at least 2 diagram versions to see progress over time."
+      },
+      "config": {
+        "threats": "Threats",
+        "mitigations": "Mitigations"
+      },
+      "tooltip": {
+        "riskScore": "Risk score: {{score}}"
+      }
+    },
+    "crossProduct": {
+      "title": "Cross-Product Risk Breakdown",
+      "description": "Threat severity distribution across all products",
+      "unscored": "Unscored",
+      "tooltipTotal": "Total: {{total}}"
+    }
+  },
+  "approvals": {
+    "page": {
+      "title": "My Approvals",
+      "subtitle": "Risk acceptances assigned to you for formal review"
+    },
+    "toast": {
+      "loadError": "Failed to load approvals.",
+      "approveSuccess": "Risk acceptance approved.",
+      "rejectSuccess": "Risk acceptance rejected.",
+      "submitError": "Failed to submit review. Please try again."
+    },
+    "kpi": {
+      "pendingReview": "Pending Review",
+      "overdue": "Overdue",
+      "reviewed": "Reviewed"
+    },
+    "columns": {
+      "pending": "Pending Review",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "empty": {
+      "pending": { "title": "No pending items", "sub": "All caught up!" },
+      "approved": { "title": "None approved yet", "sub": "Approved items appear here." },
+      "rejected": { "title": "None rejected yet", "sub": "Rejected items appear here." }
+    },
+    "statusBadge": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "pending": "Pending review"
+    },
+    "card": {
+      "justification": "Justification",
+      "acceptedBy": "Accepted by <bold>{{name}}</bold>",
+      "acceptedOn": "on <bold>{{date}}</bold>",
+      "reviewBy": "Review by <bold>{{date}}</bold>",
+      "overdue": "Overdue",
+      "reviewedOn": "Reviewed {{date}}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "confirmApproval": "Confirm approval",
+      "optionalNotePlaceholder": "Optional note…",
+      "approving": "Approving…",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "rejectionNoteLabel": "Rejection note",
+      "required": "(required)",
+      "rejectionNotePlaceholder": "Explain why this acceptance is being rejected…",
+      "rejecting": "Rejecting…",
+      "confirmRejection": "Confirm Rejection"
+    }
+  }
+}

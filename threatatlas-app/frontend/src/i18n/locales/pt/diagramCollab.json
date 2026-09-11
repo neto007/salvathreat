@@ -1,0 +1,114 @@
+{
+  "diagramVersionHistory": {
+    "title": "Histórico de Versões",
+    "compareButton": "Comparar Versões {{from}} e {{to}}",
+    "loading": "Carregando histórico...",
+    "empty": "Nenhum histórico disponível",
+    "activeBadge": "Ativa",
+    "versionLabel": "V.{{number}}",
+    "compareTooltip": "Comparar",
+    "restoreTooltip": "Restaurar",
+    "stats": {
+      "nodes": "nós",
+      "flows": "fluxos",
+      "threats": "ameaças",
+      "mitigations": "mitigações",
+      "risk": "risco"
+    },
+    "restoreDialog": {
+      "title": "Restaurar Versão?",
+      "description": "Isso vai restaurar o diagrama para a versão {{version}}. Uma nova versão será criada preservando o estado atual. Essa ação pode ser desfeita restaurando outra versão.",
+      "confirm": "Restaurar Versão"
+    },
+    "toast": {
+      "loadError": "Falha ao carregar o histórico de versões",
+      "restoreSuccess": "Versão restaurada com sucesso",
+      "restoreError": "Falha ao restaurar a versão"
+    }
+  },
+  "diagramVersionComparison": {
+    "dialogTitle": "Comparar Versões {{from}} → {{to}}",
+    "loading": "Carregando comparação...",
+    "tabs": {
+      "summary": "Resumo",
+      "visual": "Visual",
+      "structure": "Estrutura",
+      "threats": "Ameaças",
+      "mitigations": "Mitigações"
+    },
+    "changeType": {
+      "added": "Adicionado",
+      "removed": "Removido",
+      "modified": "Modificado"
+    },
+    "noChange": "Sem alteração",
+    "before": "Antes:",
+    "after": "Depois:",
+    "statusLabel": "Status:",
+    "element": "Elemento: {{element}}",
+    "notAvailable": "N/D",
+    "summary": {
+      "versionHeading": "Versão {{version}}",
+      "nodesLabel": "Nós:",
+      "edgesLabel": "Fluxos:",
+      "riskScoreLabel": "Pontuação de Risco:",
+      "riskScoreChangeTitle": "Variação da Pontuação de Risco",
+      "totalRiskScoreDelta": "Variação Total da Pontuação de Risco:",
+      "changesOverview": "Visão Geral das Alterações",
+      "nodesAdded": "{{count}} nós adicionados",
+      "edgesAdded": "{{count}} fluxos adicionados",
+      "nodesRemoved": "{{count}} nós removidos",
+      "edgesRemoved": "{{count}} fluxos removidos",
+      "nodesModified": "{{count}} nós modificados",
+      "edgesModified": "{{count}} fluxos modificados",
+      "threatsAdded": "{{count}} ameaças adicionadas",
+      "mitigationsAdded": "{{count}} mitigações adicionadas",
+      "threatsRemoved": "{{count}} ameaças removidas",
+      "mitigationsRemoved": "{{count}} mitigações removidas"
+    },
+    "structure": {
+      "nodesHeading": "Nós",
+      "edgesHeading": "Fluxos",
+      "typeLabel": "Tipo: {{type}}",
+      "unknownType": "desconhecido",
+      "modifiedProperties": "Propriedades modificadas",
+      "noNodeChanges": "Nenhuma alteração em nós",
+      "noEdgeChanges": "Nenhuma alteração em fluxos"
+    },
+    "threats": {
+      "riskScoreValue": "Pontuação de Risco: {{score}}",
+      "severityValue": "Severidade: {{severity}}",
+      "riskValue": "Risco: {{score}}",
+      "noChanges": "Nenhuma alteração em ameaças"
+    },
+    "mitigations": {
+      "fallbackName": "Mitigação #{{id}}",
+      "noChanges": "Nenhuma alteração em mitigações"
+    },
+    "toast": {
+      "loadError": "Falha ao carregar a comparação de versões"
+    }
+  },
+  "diagramDiffCanvas": {
+    "loading": "Renderizando diferença visual…",
+    "empty": "Não há dados de canvas para comparar nessas versões.",
+    "legend": {
+      "added": "Adicionado",
+      "removed": "Removido",
+      "modified": "Modificado",
+      "unchanged": "Inalterado"
+    },
+    "toast": {
+      "loadError": "Falha ao carregar os canvases das versões"
+    }
+  },
+  "commentSection": {
+    "unknownUser": "Usuário Desconhecido",
+    "systemAuthor": "Sistema",
+    "legacyAuthor": "Legado",
+    "editAria": "Editar comentário",
+    "deleteAria": "Excluir comentário",
+    "placeholder": "Escreva um comentário...",
+    "addComment": "Adicionar comentário"
+  }
+}

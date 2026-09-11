@@ -1,13 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, X } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, type Locale } from 'date-fns';
+import { enUS, ptBR } from 'date-fns/locale';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { notificationsApi, type AppNotification } from '@/lib/api';
 
+const DATE_FNS_LOCALES: Record<string, Locale> = { en: enUS, pt: ptBR };
+
 export default function NotificationBell() {
+  const { t, i18n } = useTranslation('shell');
+  const dateFnsLocale = DATE_FNS_LOCALES[i18n.language] ?? enUS;
   const navigate = useNavigate();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -110,7 +116,7 @@ export default function NotificationBell() {
           variant="ghost"
           size="icon"
           className="relative h-9 w-9 rounded-lg hover:bg-muted/70"
-          aria-label="Notifications"
+          aria-label={t('notifications.ariaLabel')}
         >
           <Bell className="h-4 w-4" />
           {hasUnread && (
@@ -120,7 +126,7 @@ export default function NotificationBell() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0" sideOffset={8}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-          <span className="font-semibold text-sm">Notifications</span>
+          <span className="font-semibold text-sm">{t('notifications.title')}</span>
           {hasUnread && (
             <Button
               variant="ghost"
@@ -128,7 +134,7 @@ export default function NotificationBell() {
               className="h-7 text-xs text-muted-foreground hover:text-foreground"
               onClick={handleMarkAllRead}
             >
-              Mark all read
+              {t('notifications.markAllRead')}
             </Button>
           )}
         </div>
@@ -136,7 +142,7 @@ export default function NotificationBell() {
         {notifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-muted-foreground text-sm gap-2">
             <Bell className="h-6 w-6 opacity-30" />
-            <span>You're all caught up</span>
+            <span>{t('notifications.empty')}</span>
           </div>
         ) : (
           <ScrollArea className="max-h-[360px]">
@@ -153,13 +159,13 @@ export default function NotificationBell() {
                     <p className="text-sm font-semibold leading-tight truncate">{n.title}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 truncate">{n.message}</p>
                     <p className="text-[10px] text-muted-foreground/70 mt-1">
-                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(n.created_at), { addSuffix: true, locale: dateFnsLocale })}
                     </p>
                   </div>
                   <button
                     onClick={(e) => handleDelete(e, n.id)}
                     className="shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground rounded p-0.5"
-                    aria-label="Dismiss"
+                    aria-label={t('notifications.dismiss')}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

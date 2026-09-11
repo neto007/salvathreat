@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Upload, FileWarning, Cpu, Database, Users, Box, ArrowRight, RefreshCw, Sparkles } from 'lucide-react';
+import i18n from '@/i18n';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -57,11 +59,11 @@ interface ParsedEdge {
 
 // ── Node type UI metadata ──────────────────────────────────────────────────
 
-const NODE_TYPES: { value: NodeType; label: string; icon: React.ElementType; colorVar: string }[] = [
-  { value: 'process',   label: 'Process',        icon: Cpu,      colorVar: 'var(--element-process)' },
-  { value: 'datastore', label: 'Data Store',      icon: Database, colorVar: 'var(--element-datastore)' },
-  { value: 'external',  label: 'External Entity', icon: Users,    colorVar: 'var(--element-external)' },
-  { value: 'boundary',  label: 'Trust Boundary',  icon: Box,      colorVar: 'var(--element-boundary)' },
+const NODE_TYPES: { value: NodeType; labelKey: string; icon: React.ElementType; colorVar: string }[] = [
+  { value: 'process',   labelKey: 'nodeTypes.process',  icon: Cpu,      colorVar: 'var(--element-process)' },
+  { value: 'datastore', labelKey: 'nodeTypes.datastore', icon: Database, colorVar: 'var(--element-datastore)' },
+  { value: 'external',  labelKey: 'nodeTypes.external', icon: Users,    colorVar: 'var(--element-external)' },
+  { value: 'boundary',  labelKey: 'nodeTypes.boundary', icon: Box,      colorVar: 'var(--element-boundary)' },
 ];
 
 function NodeTypeIcon({ type, className }: { type: NodeType; className?: string }) {
@@ -108,44 +110,45 @@ function stripHtml(s: string): string {
  */
 function shapeDefaultName(style: string): string {
   const s = style.toLowerCase();
+  const st = (key: string) => i18n.t(`importDrawio:shapeNames.${key}`);
   // AWS compute
-  if (s.includes('lambda'))                          return 'Lambda Function';
-  if (s.includes('api_gateway') || s.includes('apigw')) return 'API Gateway';
-  if (s.includes('fargate'))                         return 'Fargate Task';
-  if (s.includes('ecs'))                             return 'ECS Service';
-  if (s.includes('eks'))                             return 'EKS Cluster';
-  if (s.includes('ec2'))                             return 'EC2 Instance';
-  if (s.includes('eventbridge'))                     return 'EventBridge';
+  if (s.includes('lambda'))                          return st('lambda');
+  if (s.includes('api_gateway') || s.includes('apigw')) return st('apiGateway');
+  if (s.includes('fargate'))                         return st('fargate');
+  if (s.includes('ecs'))                             return st('ecs');
+  if (s.includes('eks'))                             return st('eks');
+  if (s.includes('ec2'))                             return st('ec2');
+  if (s.includes('eventbridge'))                     return st('eventbridge');
   // AWS storage / messaging
-  if (s.includes('dynamodb') || s.includes('dynamo_db')) return 'DynamoDB';
-  if (s.includes('kinesis'))                         return 'Kinesis';
-  if (s.includes('elasticache'))                     return 'ElastiCache';
-  if (s.includes('aurora'))                          return 'Aurora';
-  if (s.includes('rds'))                             return 'RDS';
-  if (s.includes('documentdb'))                      return 'DocumentDB';
-  if (s.includes('sqs'))                             return 'SQS Queue';
-  if (s.includes('sns'))                             return 'SNS Topic';
-  if (s.includes('s3'))                              return 'S3 Bucket';
-  if (s.includes('efs'))                             return 'EFS';
+  if (s.includes('dynamodb') || s.includes('dynamo_db')) return st('dynamodb');
+  if (s.includes('kinesis'))                         return st('kinesis');
+  if (s.includes('elasticache'))                     return st('elasticache');
+  if (s.includes('aurora'))                          return st('aurora');
+  if (s.includes('rds'))                             return st('rds');
+  if (s.includes('documentdb'))                      return st('documentdb');
+  if (s.includes('sqs'))                             return st('sqs');
+  if (s.includes('sns'))                             return st('sns');
+  if (s.includes('s3'))                              return st('s3');
+  if (s.includes('efs'))                             return st('efs');
   // GCP
-  if (s.includes('gcp2.function'))                   return 'Cloud Function';
-  if (s.includes('gcp2.kubernetes'))                 return 'GKE Cluster';
-  if (s.includes('gcp2.cloud_sql'))                  return 'Cloud SQL';
-  if (s.includes('gcp2.cloud_storage'))              return 'Cloud Storage';
-  if (s.includes('gcp2.cloud_pub_sub'))              return 'Pub/Sub';
+  if (s.includes('gcp2.function'))                   return st('gcpFunction');
+  if (s.includes('gcp2.kubernetes'))                 return st('gcpKubernetes');
+  if (s.includes('gcp2.cloud_sql'))                  return st('gcpCloudSql');
+  if (s.includes('gcp2.cloud_storage'))              return st('gcpCloudStorage');
+  if (s.includes('gcp2.cloud_pub_sub'))              return st('gcpPubSub');
   // Azure
-  if (s.includes('azure.function'))                  return 'Azure Function';
-  if (s.includes('azure.kubernetes'))                return 'AKS Cluster';
-  if (s.includes('azure.sql'))                       return 'Azure SQL';
-  if (s.includes('azure.blob'))                      return 'Blob Storage';
-  if (s.includes('azure.cosmos_db'))                 return 'Cosmos DB';
-  if (s.includes('azure.queue'))                     return 'Azure Queue';
-  if (s.includes('azure.app_service'))               return 'App Service';
+  if (s.includes('azure.function'))                  return st('azureFunction');
+  if (s.includes('azure.kubernetes'))                return st('azureKubernetes');
+  if (s.includes('azure.sql'))                       return st('azureSql');
+  if (s.includes('azure.blob'))                      return st('azureBlob');
+  if (s.includes('azure.cosmos_db'))                 return st('azureCosmosDb');
+  if (s.includes('azure.queue'))                     return st('azureQueue');
+  if (s.includes('azure.app_service'))               return st('azureAppService');
   // Generic shapes
-  if (s.includes('cylinder') || s.includes('database')) return 'Database';
-  if (s.includes('umlactor') || s.includes('shape=actor')) return 'User';
-  if (s.includes('ellipse') || s.includes('doubleellipse')) return 'Process';
-  if (s.includes('swimlane'))                        return 'Trust Boundary';
+  if (s.includes('cylinder') || s.includes('database')) return st('database');
+  if (s.includes('umlactor') || s.includes('shape=actor')) return st('user');
+  if (s.includes('ellipse') || s.includes('doubleellipse')) return st('process');
+  if (s.includes('swimlane'))                        return st('trustBoundary');
   return '';
 }
 
@@ -456,8 +459,8 @@ async function resolveDoc(xmlStr: string): Promise<Document> {
   const parser = new DOMParser();
   const parse = (s: string): Document => {
     const d = parser.parseFromString(s, 'text/xml');
-    if (d.querySelector('parsererror')) throw new Error('XML parse error — file may be corrupt or not a draw.io export.');
-    if (!d.documentElement) throw new Error('XML parse error — file may be corrupt or not a draw.io export.');
+    if (d.querySelector('parsererror')) throw new Error(i18n.t('importDrawio:errors.xmlParse'));
+    if (!d.documentElement) throw new Error(i18n.t('importDrawio:errors.xmlParse'));
     return d;
   };
 
@@ -643,7 +646,7 @@ async function parseDrawioXml(xmlStr: string): Promise<{ nodes: ParsedNode[]; ed
     const t = detectNodeType(cell.style, cell.label, cell.width, cell.height);
     const node: ParsedNode = {
       id:            `drawio-${cell.id}`,
-      label:         cell.label || shapeDefaultName(cell.style) || `Element ${cell.id}`,
+      label:         cell.label || shapeDefaultName(cell.style) || i18n.t('importDrawio:defaults.element', { id: cell.id }),
       type:          t,
       layoutType:    t,
       x:             ax,
@@ -673,7 +676,7 @@ async function parseDrawioXml(xmlStr: string): Promise<{ nodes: ParsedNode[]; ed
       id:           `drawio-edge-${cell.id}-${ts}`,
       source:       srcKey,
       target:       tgtKey,
-      label:        cell.label || 'Data Flow',
+      label:        cell.label || i18n.t('importDrawio:defaults.dataFlow'),
       sourceHandle,
       targetHandle,
       edgeStyle:    cell.style,
@@ -684,7 +687,7 @@ async function parseDrawioXml(xmlStr: string): Promise<{ nodes: ParsedNode[]; ed
   const nodes = Array.from(nodeMap.values())
     .sort((a, b) => (a.layoutType === 'boundary' ? 0 : 1) - (b.layoutType === 'boundary' ? 0 : 1));
 
-  if (nodes.length === 0) throw new Error('No diagram elements found in file.');
+  if (nodes.length === 0) throw new Error(i18n.t('importDrawio:errors.noElementsFound'));
   return { nodes, edges };
 }
 
@@ -738,7 +741,7 @@ function parseThreatDragonJson(json: Record<string, unknown>): {
 } {
   // v2: cells directly on diagram; v1: diagramJson.cells
   let cells: ThreatDragonCell[] = [];
-  let diagramName = 'Threat Dragon Import';
+  let diagramName = i18n.t('importDrawio:defaults.threatDragonImport');
 
   if (json.detail && typeof json.detail === 'object') {
     // v2 format: { detail: { diagrams: [{ cells, ... }] } }
@@ -794,13 +797,13 @@ function parseThreatDragonJson(json: Record<string, unknown>): {
 
         const label = cell.labels?.[0]
           ?? cell.data?.name
-          ?? 'Data Flow';
+          ?? i18n.t('importDrawio:defaults.dataFlow');
 
         edges.push({
           id: `td-edge-${id}-${ts}`,
           source: `td-${sourceId}`,
           target: `td-${targetId}`,
-          label: typeof label === 'string' ? label : 'Data Flow',
+          label: typeof label === 'string' ? label : i18n.t('importDrawio:defaults.dataFlow'),
           sourceHandle: 'source-right',
           targetHandle: 'target-left',
           edgeStyle: pairCount > 0 ? `curvature=${0.3 * pairCount}` : '',
@@ -820,7 +823,7 @@ function parseThreatDragonJson(json: Record<string, unknown>): {
     const label = cell.data?.name
       ?? cell.attrs?.text?.text
       ?? (cell.attrs as Record<string, { text?: string }>)?.label?.text
-      ?? `Element ${id}`;
+      ?? i18n.t('importDrawio:defaults.element', { id });
     const nodeType = mapTdType(cell);
 
     nodes.push({
@@ -872,7 +875,7 @@ function parseThreatDragonJson(json: Record<string, unknown>): {
     }
   }
 
-  if (nodes.length === 0) throw new Error('No diagram elements found in Threat Dragon file.');
+  if (nodes.length === 0) throw new Error(i18n.t('importDrawio:errors.noElementsFoundThreatDragon'));
   return { nodes, edges, threats, diagramName };
 }
 
@@ -894,7 +897,7 @@ function parseThreatAtlasExport(json: Record<string, unknown>): {
   diagramName: string;
 } {
   const diagrams = json.diagrams as ThreatAtlasExportDiagram[];
-  if (!diagrams?.length) throw new Error('No diagrams found in ThreatAtlas export.');
+  if (!diagrams?.length) throw new Error(i18n.t('importDrawio:errors.noDiagramsInExport'));
 
   // Import first diagram (user can re-import to get others)
   const diagram = diagrams[0];
@@ -914,7 +917,7 @@ function parseThreatAtlasExport(json: Record<string, unknown>): {
     id: e.id,
     source: e.source,
     target: e.target,
-    label: e.label ?? 'Data Flow',
+    label: e.label ?? i18n.t('importDrawio:defaults.dataFlow'),
     sourceHandle: e.sourceHandle ?? 'source-right',
     targetHandle: e.targetHandle ?? 'target-left',
     edgeStyle: '',
@@ -940,6 +943,7 @@ interface ImportDrawioButtonProps {
 type Step = 'upload' | 'remap';
 
 export function ImportDrawioButton({ productId, onImportSuccess, open: controlledOpen, onOpenChange: controlledOnOpenChange, targetDiagramId, initialName }: ImportDrawioButtonProps) {
+  const { t } = useTranslation(['importDrawio', 'common']);
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open  = isControlled ? controlledOpen : internalOpen;
@@ -978,7 +982,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
   };
 
   const handleParse = async () => {
-    if (!file || !name.trim()) { setParseError('Please select a file and provide a diagram name.'); return; }
+    if (!file || !name.trim()) { setParseError(t('importDrawio:errors.missingFileOrName')); return; }
     try {
       setParsing(true); setParseError(null);
 
@@ -995,7 +999,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           const rawNodes = json.nodes as { id: string; position?: { x: number; y: number }; data?: { label?: string; type?: string }; width?: number; height?: number; x?: number; y?: number; label?: string; type?: string }[];
           const n: ParsedNode[] = rawNodes.map(node => ({
             id: node.id,
-            label: node.data?.label ?? node.label ?? `Element ${node.id}`,
+            label: node.data?.label ?? node.label ?? t('importDrawio:defaults.element', { id: node.id }),
             type: (node.data?.type ?? node.type ?? 'external') as NodeType,
             layoutType: (node.data?.type ?? node.type ?? 'external') as NodeType,
             x: node.position?.x ?? node.x ?? 0,
@@ -1009,7 +1013,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
             id: edge.id,
             source: edge.source,
             target: edge.target,
-            label: edge.label ?? edge.data?.label ?? 'Data Flow',
+            label: edge.label ?? edge.data?.label ?? t('importDrawio:defaults.dataFlow'),
             sourceHandle: edge.sourceHandle ?? 'source-right',
             targetHandle: edge.targetHandle ?? 'target-left',
             edgeStyle: '',
@@ -1020,10 +1024,10 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           const importThreats = (json.threats as unknown[]) ?? [];
           const importMitigations = (json.mitigations as unknown[]) ?? [];
           setImportedThreats([]);
-          if (!name.trim() || name === file.name.replace(/\.json$/i, '')) setName((json.name as string) ?? 'Imported Diagram');
+          if (!name.trim() || name === file.name.replace(/\.json$/i, '')) setName((json.name as string) ?? t('importDrawio:defaults.importedDiagram'));
           setStep('remap');
           if (importThreats.length > 0 || importMitigations.length > 0) {
-            toast.info(`Found ${importThreats.length} threats and ${importMitigations.length} mitigations — they will be restored on import.`);
+            toast.info(t('importDrawio:toasts.foundThreatsAndMitigations', { threatCount: importThreats.length, mitigationCount: importMitigations.length }));
           }
           return;
         }
@@ -1094,7 +1098,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           });
           setNodes(enriched);
         } catch {
-          toast.warning('AI classification failed — using automatic detection instead.');
+          toast.warning(t('importDrawio:errors.aiClassificationFailed'));
           setNodes(n);
         } finally {
           setAiParsing(false);
@@ -1106,7 +1110,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
       setEdges(e);
       setStep('remap');
     } catch (err) {
-      setParseError(err instanceof Error ? err.message : 'Failed to parse file.');
+      setParseError(err instanceof Error ? err.message : t('importDrawio:errors.parseFailed'));
     } finally {
       setParsing(false);
       setAiParsing(false);
@@ -1196,7 +1200,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
 
       if (isReplaceMode) {
         await diagramsApi.update(targetDiagramId!, { name: name.trim(), diagram_data: diagramData });
-        toast.success(`Diagram replaced — ${nodes.length} elements, ${edges.length} flows`);
+        toast.success(t('importDrawio:toasts.diagramReplaced', { nodeCount: nodes.length, edgeCount: edges.length }));
         handleOpenChange(false);
         onImportSuccess(targetDiagramId!);
       } else {
@@ -1224,7 +1228,7 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
               const modelRes = await modelsApi.create({
                 diagram_id: diagramId,
                 framework_id: frameworkId,
-                name: `${name.trim()} — Imported Threats`,
+                name: t('importDrawio:defaults.modelName', { name: name.trim() }),
               });
               modelId = modelRes.data.id;
             } catch {
@@ -1238,14 +1242,14 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
               const node = nodes.find(n => n.id === elementId);
               const elementType = node?.type ?? 'process';
 
-              for (const t of tdThreats) {
+              for (const threat of tdThreats) {
                 try {
                   // Create the threat as a custom knowledge base entry
                   const threatRes = await threatsApi.create({
                     framework_id: frameworkId,
-                    name: t.title ?? 'Imported Threat',
-                    description: t.description ?? '',
-                    category: t.type ?? 'imported',
+                    name: threat.title ?? t('importDrawio:defaults.importedThreat'),
+                    description: threat.description ?? '',
+                    category: threat.type ?? 'imported',
                     is_custom: true,
                   });
                   const threatId = threatRes.data.id;
@@ -1257,10 +1261,10 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
                     medium: { likelihood: 3, impact: 3 },
                     low: { likelihood: 2, impact: 2 },
                   };
-                  const sev = severityMap[(t.severity ?? '').toLowerCase()] ?? null;
+                  const sev = severityMap[(threat.severity ?? '').toLowerCase()] ?? null;
 
                   // Map TD status to ThreatAtlas status
-                  const tdStatus = (t.status ?? 'open').toLowerCase();
+                  const tdStatus = (threat.status ?? 'open').toLowerCase();
                   const statusMap: Record<string, string> = {
                     open: 'identified',
                     mitigated: 'mitigated',
@@ -1284,13 +1288,13 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
                   threatCount++;
 
                   // Create mitigation if present
-                  if (t.mitigation) {
+                  if (threat.mitigation) {
                     try {
                       const mitRes = await mitigationsApi.create({
                         framework_id: frameworkId,
-                        name: `Mitigate: ${t.title ?? 'Imported Threat'}`,
-                        description: t.mitigation,
-                        category: t.type ?? 'imported',
+                        name: t('importDrawio:defaults.mitigatePrefix', { title: threat.title ?? t('importDrawio:defaults.importedThreat') }),
+                        description: threat.mitigation,
+                        category: threat.type ?? 'imported',
                         is_custom: true,
                       });
 
@@ -1316,26 +1320,29 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           } // end if (modelId)
         }
 
-        const parts = [`${nodes.length} elements`, `${edges.length} flows`];
-        if (threatCount > 0) parts.push(`${threatCount} threats`);
-        if (mitigationCount > 0) parts.push(`${mitigationCount} mitigations`);
-        toast.success(`"${name}" imported — ${parts.join(', ')}`);
+        const parts = [
+          t('importDrawio:toasts.parts.elements', { count: nodes.length }),
+          t('importDrawio:toasts.parts.flows', { count: edges.length }),
+        ];
+        if (threatCount > 0) parts.push(t('importDrawio:toasts.parts.threats', { count: threatCount }));
+        if (mitigationCount > 0) parts.push(t('importDrawio:toasts.parts.mitigations', { count: mitigationCount }));
+        toast.success(t('importDrawio:toasts.imported', { name, summary: parts.join(', ') }));
         handleOpenChange(false);
         onImportSuccess(diagramId);
       }
     } catch {
-      toast.error('Import failed. Please try again.');
+      toast.error(t('importDrawio:errors.importFailed'));
     } finally { setImporting(false); }
   };
 
-  const typeCounts = NODE_TYPES.map(t => ({ ...t, count: nodes.filter(n => n.type === t.value).length }));
+  const typeCounts = NODE_TYPES.map(nt => ({ ...nt, count: nodes.filter(n => n.type === nt.value).length }));
 
   return (
     <>
       {!isControlled && (
         <Button variant="outline" size="sm" className="h-10 px-3" onClick={() => setOpen(true)}>
           <Upload className="h-4 w-4 mr-2" />
-          Import Draw.io or JSON
+          {t('importDrawio:trigger.importButton')}
         </Button>
       )}
 
@@ -1346,37 +1353,41 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           {step === 'upload' && (
             <>
               <DialogHeader>
-                <DialogTitle>{isReplaceMode ? 'Replace Current Diagram' : 'Import Draw.io or JSON'}</DialogTitle>
+                <DialogTitle>{isReplaceMode ? t('importDrawio:upload.replaceTitle') : t('importDrawio:upload.title')}</DialogTitle>
                 <DialogDescription>
                   {isReplaceMode
-                    ? 'Upload a Draw.io or JSON file to replace the content of this diagram. The existing elements will be overwritten.'
-                    : <>Supports <code className="font-mono text-xs">.drawio</code>, <code className="font-mono text-xs">.xml</code> or <code className="font-mono text-xs">.json</code> files — including Threat Dragon exports, ThreatAtlas exports, multi-page, compressed, and cloud-exported formats.</>
+                    ? t('importDrawio:upload.replaceDescription')
+                    : <Trans
+                        t={t}
+                        i18nKey="importDrawio:upload.description"
+                        components={[<code className="font-mono text-xs" />]}
+                      />
                   }
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4 py-2">
                 <div className="space-y-2">
-                  <Label htmlFor="drawio-file">File</Label>
+                  <Label htmlFor="drawio-file">{t('importDrawio:upload.fileLabel')}</Label>
                   <Input id="drawio-file" type="file" accept=".xml,.drawio,.json" onChange={handleFileChange} disabled={parsing} />
-                  {file && <p className="text-xs text-muted-foreground">{file.name} — {(file.size / 1024).toFixed(1)} KB</p>}
+                  {file && <p className="text-xs text-muted-foreground">{t('importDrawio:upload.fileInfo', { filename: file.name, size: (file.size / 1024).toFixed(1) })}</p>}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="drawio-name">Diagram Name</Label>
-                  <Input id="drawio-name" value={name} onChange={e => setName(e.target.value)} placeholder="My threat model" disabled={parsing} />
+                  <Label htmlFor="drawio-name">{t('importDrawio:upload.nameLabel')}</Label>
+                  <Input id="drawio-name" value={name} onChange={e => setName(e.target.value)} placeholder={t('importDrawio:upload.namePlaceholder')} disabled={parsing} />
                 </div>
 
                 <div className="rounded-lg border border-border/60 bg-muted/30 p-3 space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground">Automatic shape mapping</p>
+                  <p className="text-xs font-medium text-muted-foreground">{t('importDrawio:upload.mappingHeading')}</p>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-2"><Cpu      className="h-3.5 w-3.5" style={{ color: 'var(--element-process)'   }} /><span>Ellipse / BPMN task → <strong>Process</strong></span></div>
-                    <div className="flex items-center gap-2"><Database className="h-3.5 w-3.5" style={{ color: 'var(--element-datastore)' }} /><span>Cylinder / DB / Cloud storage → <strong>Data Store</strong></span></div>
-                    <div className="flex items-center gap-2"><Users    className="h-3.5 w-3.5" style={{ color: 'var(--element-external)'  }} /><span>Rectangle / Actor → <strong>External Entity</strong></span></div>
-                    <div className="flex items-center gap-2"><Box      className="h-3.5 w-3.5" style={{ color: 'var(--element-boundary)'  }} /><span>Swimlane / Dashed container → <strong>Trust Boundary</strong></span></div>
+                    <div className="flex items-center gap-2"><Cpu      className="h-3.5 w-3.5" style={{ color: 'var(--element-process)'   }} /><span><Trans t={t} i18nKey="importDrawio:upload.mapping.process" components={{ strong: <strong /> }} /></span></div>
+                    <div className="flex items-center gap-2"><Database className="h-3.5 w-3.5" style={{ color: 'var(--element-datastore)' }} /><span><Trans t={t} i18nKey="importDrawio:upload.mapping.datastore" components={{ strong: <strong /> }} /></span></div>
+                    <div className="flex items-center gap-2"><Users    className="h-3.5 w-3.5" style={{ color: 'var(--element-external)'  }} /><span><Trans t={t} i18nKey="importDrawio:upload.mapping.external" components={{ strong: <strong /> }} /></span></div>
+                    <div className="flex items-center gap-2"><Box      className="h-3.5 w-3.5" style={{ color: 'var(--element-boundary)'  }} /><span><Trans t={t} i18nKey="importDrawio:upload.mapping.boundary" components={{ strong: <strong /> }} /></span></div>
                   </div>
                   <p className="text-xs text-muted-foreground/70 pt-1">
-                    Edge connectors are routed to the geometrically optimal side of each element.
+                    {t('importDrawio:upload.mappingFooter')}
                   </p>
                 </div>
 
@@ -1384,11 +1395,11 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
                   <Sparkles className="h-4 w-4 mt-0.5 shrink-0" style={{ color: useAiAssist ? 'var(--matcha-600)' : 'var(--muted-foreground)' }} />
                   <div className="flex-1 space-y-0.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">AI Assist</span>
+                      <span className="text-sm font-medium">{t('importDrawio:upload.aiAssist.label')}</span>
                       <Switch checked={useAiAssist} onCheckedChange={setUseAiAssist} />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Uses the configured AI model to classify elements more accurately from labels and context — especially useful for complex or custom-styled diagrams.
+                      {t('importDrawio:upload.aiAssist.description')}
                     </p>
                   </div>
                 </div>
@@ -1402,11 +1413,11 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
               </div>
 
               <DialogFooter>
-                <Button variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+                <Button variant="outline" onClick={() => handleOpenChange(false)}>{t('common:actions.cancel')}</Button>
                 <Button onClick={handleParse} disabled={!file || !name.trim() || parsing || aiParsing}>
-                  {parsing ? 'Parsing…' : aiParsing ? (
-                    <><Sparkles className="h-4 w-4 mr-1.5 animate-pulse" style={{ color: 'var(--matcha-300)' }} />AI classifying…</>
-                  ) : 'Parse & Review'}
+                  {parsing ? t('importDrawio:upload.parseButton.parsing') : aiParsing ? (
+                    <><Sparkles className="h-4 w-4 mr-1.5 animate-pulse" style={{ color: 'var(--matcha-300)' }} />{t('importDrawio:upload.parseButton.aiClassifying')}</>
+                  ) : t('importDrawio:upload.parseButton.default')}
                   {!parsing && !aiParsing && <ArrowRight className="h-4 w-4 ml-1.5" />}
                 </Button>
               </DialogFooter>
@@ -1417,42 +1428,47 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
           {step === 'remap' && (
             <>
               <DialogHeader>
-                <DialogTitle>Review Element Mapping</DialogTitle>
+                <DialogTitle>{t('importDrawio:remap.title')}</DialogTitle>
                 <DialogDescription>
-                  {nodes.length} elements and {edges.length} data flows detected.
+                  {t('importDrawio:remap.summary', { nodeCount: nodes.length, edgeCount: edges.length })}
                   {nodes.some(n => n.aiSuggestedType) && (
-                    <> <span style={{ color: 'var(--matcha-600)' }} className="font-medium">AI classified {nodes.filter(n => n.aiSuggestedType).length} elements</span> — review and adjust below.</>
+                    <Trans
+                      t={t}
+                      i18nKey="importDrawio:remap.aiClassifiedNote"
+                      values={{ count: nodes.filter(n => n.aiSuggestedType).length }}
+                      components={{ highlight: <span style={{ color: 'var(--matcha-600)' }} className="font-medium" /> }}
+                    />
                   )}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-wrap gap-2 py-1">
-                {typeCounts.filter(t => t.count > 0).map(t => {
-                  const Icon = t.icon;
+                {typeCounts.filter(nt => nt.count > 0).map(nt => {
+                  const Icon = nt.icon;
                   return (
-                    <Badge key={t.value} variant="outline" className="gap-1.5 font-normal">
-                      <Icon className="h-3 w-3" style={{ color: t.colorVar }} />
-                      {t.count} {t.label}{t.count !== 1 ? 's' : ''}
+                    <Badge key={nt.value} variant="outline" className="gap-1.5 font-normal">
+                      <Icon className="h-3 w-3" style={{ color: nt.colorVar }} />
+                      {t(`importDrawio:remap.typeCounts.${nt.value}`, { count: nt.count })}
                     </Badge>
                   );
                 })}
                 {edges.length > 0 && (
                   <Badge variant="outline" className="gap-1.5 font-normal text-muted-foreground">
-                    {edges.length} data flow{edges.length !== 1 ? 's' : ''}
+                    {t('importDrawio:remap.dataFlowCount', { count: edges.length })}
                   </Badge>
                 )}
                 {nodes.some(n => n.aiSuggestedType) && (
                   <Badge variant="outline" className="gap-1.5 font-normal" style={{ borderColor: 'color-mix(in srgb, var(--matcha-600) 40%, transparent)', color: 'var(--matcha-600)' }}>
                     <Sparkles className="h-3 w-3" />
-                    AI assisted
+                    {t('importDrawio:remap.aiAssistedBadge')}
                   </Badge>
                 )}
               </div>
 
               <div className="rounded-lg border border-border/60 overflow-hidden">
                 <div className="grid grid-cols-[1fr_160px] px-3 py-2 bg-muted text-xs font-medium text-muted-foreground border-b border-border/50">
-                  <span>Element</span>
-                  <span>DFD Type</span>
+                  <span>{t('importDrawio:remap.table.element')}</span>
+                  <span>{t('importDrawio:remap.table.dfdType')}</span>
                 </div>
                 <ScrollArea className="h-120">
                   <div className="divide-y divide-border/40">
@@ -1470,13 +1486,13 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              {NODE_TYPES.map(t => {
-                                const Icon = t.icon;
+                              {NODE_TYPES.map(nt => {
+                                const Icon = nt.icon;
                                 return (
-                                  <SelectItem key={t.value} value={t.value}>
+                                  <SelectItem key={nt.value} value={nt.value}>
                                     <div className="flex items-center gap-2">
-                                      <Icon className="h-3.5 w-3.5" style={{ color: t.colorVar }} />
-                                      {t.label}
+                                      <Icon className="h-3.5 w-3.5" style={{ color: nt.colorVar }} />
+                                      {t(`importDrawio:${nt.labelKey}`)}
                                     </div>
                                   </SelectItem>
                                 );
@@ -1490,13 +1506,17 @@ export function ImportDrawioButton({ productId, onImportSuccess, open: controlle
               </div>
 
               <DialogFooter className="gap-2 sm:gap-0">
-                <Button variant="ghost" size="sm" className="mr-auto text-muted-foreground" onClick={handleAutoRemap} title="Re-run automatic detection">
+                <Button variant="ghost" size="sm" className="mr-auto text-muted-foreground" onClick={handleAutoRemap} title={t('importDrawio:remap.autoDetect.title')}>
                   <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                  Auto-detect
+                  {t('importDrawio:remap.autoDetect.button')}
                 </Button>
-                <Button variant="outline" onClick={() => setStep('upload')}>Back</Button>
+                <Button variant="outline" onClick={() => setStep('upload')}>{t('common:actions.back')}</Button>
                 <Button onClick={handleImport} disabled={importing}>
-                  {importing ? (isReplaceMode ? 'Replacing…' : 'Importing…') : (isReplaceMode ? `Replace with ${nodes.length} elements` : `Import ${nodes.length} elements`)}
+                  {importing
+                    ? (isReplaceMode ? t('importDrawio:remap.importButton.replacing') : t('importDrawio:remap.importButton.importing'))
+                    : (isReplaceMode
+                        ? t('importDrawio:remap.importButton.replace', { count: nodes.length })
+                        : t('importDrawio:remap.importButton.import', { count: nodes.length }))}
                 </Button>
               </DialogFooter>
             </>

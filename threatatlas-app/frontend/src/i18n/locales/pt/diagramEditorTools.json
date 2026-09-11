@@ -1,0 +1,131 @@
+{
+  "elementPropertiesSheet": {
+    "defaultTitle": "Propriedades do Elemento",
+    "badges": {
+      "modelActive": "Modelo ativo",
+      "noModelSelected": "Nenhum modelo selecionado"
+    },
+    "tabs": {
+      "properties": "Propriedades",
+      "threats": "Ameaças e Mitigações"
+    },
+    "fields": {
+      "name": {
+        "label": "Nome do Elemento",
+        "placeholder": "Digite o nome do elemento"
+      },
+      "description": {
+        "label": "Descrição",
+        "placeholder": "Descreva este elemento: seu papel, nível de confiança, dados tratados, responsáveis, etc."
+      }
+    },
+    "typePicker": {
+      "label": "Tipo do Elemento",
+      "changeTo": "Mudar para {{label}}"
+    },
+    "nodeTypes": {
+      "process": "Processo",
+      "datastore": "Armazenamento de Dados",
+      "external": "Externo",
+      "boundary": "Fronteira"
+    },
+    "metadata": {
+      "idLabel": "ID do Elemento"
+    },
+    "dangerZone": {
+      "title": "Zona de Risco",
+      "description": "Exclui permanentemente este elemento e todas as ameaças e mitigações associadas. Essa ação não pode ser desfeita.",
+      "deleteButton": "Excluir Elemento"
+    },
+    "emptyState": {
+      "noDiagram": {
+        "title": "Nenhum diagrama selecionado",
+        "description": "Abra um diagrama para gerenciar ameaças e mitigações."
+      }
+    },
+    "deleteDialog": {
+      "title": "Excluir Elemento",
+      "description": "Excluir <name>{{elementName}}</name>? Todas as ameaças e mitigações vinculadas a este elemento também serão removidas. Essa ação não pode ser desfeita."
+    }
+  },
+  "newDiagramWizard": {
+    "toast": {
+      "blankFailed": "Falha ao criar o diagrama.",
+      "templateFailed": "Falha ao criar o diagrama a partir do modelo.",
+      "modelFailed": "Falha ao criar o modelo de ameaças."
+    },
+    "defaultModelName": "Modelo de Ameaças {{framework}}",
+    "defaultTemplateName": "DFD {{template}}",
+    "choose": {
+      "title": "Novo Diagrama",
+      "description": "Comece com uma tela em branco, um modelo pronto ou importe um arquivo Draw.io/JSON existente.",
+      "blank": {
+        "title": "Tela em Branco",
+        "subtitle": "Comece do zero"
+      },
+      "template": {
+        "title": "A partir de um Modelo",
+        "subtitle": "DFDs pré-construídos"
+      },
+      "import": {
+        "title": "Importar Draw.io ou JSON",
+        "subtitle": ".drawio, .xml ou .json"
+      }
+    },
+    "blankStep": {
+      "title": "Nomeie seu diagrama",
+      "description": "Dê um nome a este diagrama — você pode alterá-lo depois.",
+      "nameLabel": "Nome do diagrama",
+      "namePlaceholder": "ex.: DFD do Serviço de Pagamento",
+      "creating": "Criando…",
+      "next": "Próximo →",
+      "create": "Criar Diagrama"
+    },
+    "templateStep": {
+      "title": "Escolha um Modelo",
+      "description": "Selecione um DFD pré-construído para começar rapidamente.",
+      "previewLabel": "Pré-visualização",
+      "nameLabel": "Nome do diagrama",
+      "creating": "Criando…",
+      "next": "Próximo →",
+      "create": "Criar a partir do Modelo"
+    },
+    "modelStep": {
+      "title": "Adicionar um Modelo de Ameaças?",
+      "description": "Configure um framework de modelagem de ameaças para começar a analisar este diagrama. Você pode adicionar um depois.",
+      "frameworkLabel": "Framework",
+      "frameworkPlaceholder": "Selecione o framework…",
+      "modelNameLabel": "Nome do modelo",
+      "modelNamePlaceholder": "ex.: Modelo de Ameaças STRIDE",
+      "defaultName": "Modelo de Ameaças",
+      "skip": "Pular",
+      "creating": "Criando…",
+      "createAndOpen": "Criar Modelo e Abrir"
+    },
+    "back": "Voltar"
+  },
+  "componentThreatsPanel": {
+    "loadingKb": "Carregando ameaças da base de conhecimento…",
+    "summaryWithFramework": "{{threatCount}} ameaças · {{mitigationCount}} mitigações ({{framework}})",
+    "summary": "{{threatCount}} ameaças · {{mitigationCount}} mitigações",
+    "noModelWarning": "Nenhum modelo ativo selecionado — crie ou selecione um modelo de ameaças para adicioná-las ao diagrama.",
+    "emptyState": "Nenhuma ameaça vinculada a este componente para o framework ativo.",
+    "mitigationsBadge": "{{count}}M",
+    "footer": {
+      "selectionSummary": "<t>{{threatCount}}A</t> · <m>{{mitCount}}M</m> selecionadas",
+      "skip": "Pular",
+      "addToDiagram": "Adicionar ao diagrama",
+      "adding": "Adicionando…"
+    },
+    "toast": {
+      "loadFailed": "Falha ao carregar as ameaças do componente",
+      "noModel": "Nenhum modelo ativo — crie ou selecione um modelo de ameaças primeiro",
+      "applyFailed": "Falha ao aplicar ameaças/mitigações",
+      "threatWord_one": "ameaça",
+      "threatWord_other": "ameaças",
+      "mitigationWord_one": "mitigação",
+      "mitigationWord_other": "mitigações",
+      "applied": "Foram adicionadas {{threatCount}} {{threatWord}} e {{mitigationCount}} {{mitigationWord}} para {{nodeName}}"
+    }
+  }
+}

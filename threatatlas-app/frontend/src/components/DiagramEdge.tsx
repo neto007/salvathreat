@@ -6,6 +6,7 @@ import {
   useReactFlow,
   type EdgeProps,
 } from '@xyflow/react';
+import { useTranslation } from 'react-i18next';
 
 function DiagramEdge({
   id,
@@ -22,6 +23,7 @@ function DiagramEdge({
   markerEnd,
   style,
 }: EdgeProps) {
+  const { t } = useTranslation('diagramEditorCore');
   const { setEdges } = useReactFlow();
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
 
@@ -183,7 +185,7 @@ function DiagramEdge({
               onMouseDown={onMidpointMouseDown}
               onDoubleClick={onMidpointDblClick}
               className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-md cursor-grab active:cursor-grabbing hover:scale-125 transition-transform"
-              title="Drag to reshape • Double-click to reset"
+              title={t('diagramEdge.midpointTooltip')}
             />
           </div>
         )}

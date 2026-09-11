@@ -204,7 +204,13 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 	const activeModelId = activeModelIdParam ? Number(activeModelIdParam) : null;
 	const frameworkId = frameworkIdParam ? Number(frameworkIdParam) : null;
 
-	const generator = streamChat(conv, userMessage, activeModelId, frameworkId);
+	const generator = streamChat(
+		conv,
+		userMessage,
+		activeModelId,
+		frameworkId,
+		user.locale,
+	);
 	const encoder = new TextEncoder();
 	const stream = new ReadableStream<Uint8Array>({
 		async pull(controller) {

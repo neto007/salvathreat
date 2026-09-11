@@ -1,0 +1,131 @@
+{
+  "elementPropertiesSheet": {
+    "defaultTitle": "Element Properties",
+    "badges": {
+      "modelActive": "Model active",
+      "noModelSelected": "No model selected"
+    },
+    "tabs": {
+      "properties": "Properties",
+      "threats": "Threats & Mitigations"
+    },
+    "fields": {
+      "name": {
+        "label": "Element Name",
+        "placeholder": "Enter element name"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Describe this element: its role, trust level, data handled, owners, etc."
+      }
+    },
+    "typePicker": {
+      "label": "Element Type",
+      "changeTo": "Change to {{label}}"
+    },
+    "nodeTypes": {
+      "process": "Process",
+      "datastore": "Data Store",
+      "external": "External",
+      "boundary": "Boundary"
+    },
+    "metadata": {
+      "idLabel": "Element ID"
+    },
+    "dangerZone": {
+      "title": "Danger Zone",
+      "description": "Permanently deletes this element and all associated threats and mitigations. This cannot be undone.",
+      "deleteButton": "Delete Element"
+    },
+    "emptyState": {
+      "noDiagram": {
+        "title": "No diagram selected",
+        "description": "Open a diagram to manage threats and mitigations."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete Element",
+      "description": "Delete <name>{{elementName}}</name>? All threats and mitigations linked to this element will also be removed. This cannot be undone."
+    }
+  },
+  "newDiagramWizard": {
+    "toast": {
+      "blankFailed": "Failed to create diagram.",
+      "templateFailed": "Failed to create diagram from template.",
+      "modelFailed": "Failed to create model."
+    },
+    "defaultModelName": "{{framework}} Threat Model",
+    "defaultTemplateName": "{{template}} DFD",
+    "choose": {
+      "title": "New Diagram",
+      "description": "Start with a blank canvas, a template, or import an existing Draw.io/JSON file.",
+      "blank": {
+        "title": "Blank Canvas",
+        "subtitle": "Start from scratch"
+      },
+      "template": {
+        "title": "From Template",
+        "subtitle": "Pre-built DFDs"
+      },
+      "import": {
+        "title": "Import Draw.io or JSON",
+        "subtitle": ".drawio, .xml or .json"
+      }
+    },
+    "blankStep": {
+      "title": "Name your diagram",
+      "description": "Give this diagram a name — you can always change it later.",
+      "nameLabel": "Diagram name",
+      "namePlaceholder": "e.g. Payment Service DFD",
+      "creating": "Creating…",
+      "next": "Next →",
+      "create": "Create Diagram"
+    },
+    "templateStep": {
+      "title": "Choose a Template",
+      "description": "Select a pre-built DFD to get started quickly.",
+      "previewLabel": "Preview",
+      "nameLabel": "Diagram name",
+      "creating": "Creating…",
+      "next": "Next →",
+      "create": "Create from Template"
+    },
+    "modelStep": {
+      "title": "Add a Threat Model?",
+      "description": "Set up a threat model framework to start analyzing this diagram. You can always add one later.",
+      "frameworkLabel": "Framework",
+      "frameworkPlaceholder": "Select framework…",
+      "modelNameLabel": "Model name",
+      "modelNamePlaceholder": "e.g. STRIDE Threat Model",
+      "defaultName": "Threat Model",
+      "skip": "Skip",
+      "creating": "Creating…",
+      "createAndOpen": "Create Model & Open"
+    },
+    "back": "Back"
+  },
+  "componentThreatsPanel": {
+    "loadingKb": "Loading KB threats…",
+    "summaryWithFramework": "{{threatCount}} threats · {{mitigationCount}} mitigations ({{framework}})",
+    "summary": "{{threatCount}} threats · {{mitigationCount}} mitigations",
+    "noModelWarning": "No active model selected — create or select a threat model to add these to the diagram.",
+    "emptyState": "No threats linked to this component for the active framework.",
+    "mitigationsBadge": "{{count}}M",
+    "footer": {
+      "selectionSummary": "<t>{{threatCount}}T</t> · <m>{{mitCount}}M</m> selected",
+      "skip": "Skip",
+      "addToDiagram": "Add to diagram",
+      "adding": "Adding…"
+    },
+    "toast": {
+      "loadFailed": "Failed to load component threats",
+      "noModel": "No active model — create or select a threat model first",
+      "applyFailed": "Failed to apply threats/mitigations",
+      "threatWord_one": "threat",
+      "threatWord_other": "threats",
+      "mitigationWord_one": "mitigation",
+      "mitigationWord_other": "mitigations",
+      "applied": "Added {{threatCount}} {{threatWord}} and {{mitigationCount}} {{mitigationWord}} for {{nodeName}}"
+    }
+  }
+}

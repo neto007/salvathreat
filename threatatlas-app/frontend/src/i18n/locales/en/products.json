@@ -1,0 +1,256 @@
+{
+  "products": {
+    "newProduct": "New Product",
+    "statusLabels": {
+      "design": "Design",
+      "development": "Development",
+      "testing": "Testing",
+      "deployment": "Deployment",
+      "production": "Production"
+    },
+    "empty": {
+      "title": "No products yet",
+      "descriptionWrite": "Create your first product to start threat modeling and secure your applications",
+      "descriptionReadOnly": "No products available. Contact an administrator to create products.",
+      "createFirst": "Create First Product"
+    },
+    "card": {
+      "share": "Share",
+      "edit": "Edit",
+      "delete": "Delete",
+      "noDescription": "No description",
+      "diagramsHeading": "Diagrams",
+      "noDiagrams": "No diagrams yet",
+      "createDiagram": "Create Diagram",
+      "deleteDiagramTooltip": "Delete diagram",
+      "showLess": "Show less",
+      "moreDiagrams_one": "+{{count}} more diagram",
+      "moreDiagrams_other": "+{{count}} more diagrams",
+      "viewDetails": "View Details",
+      "newDiagram": "New Diagram"
+    },
+    "editDialog": {
+      "title": "Edit Product",
+      "description": "Update the product information. All fields except name are optional.",
+      "nameLabel": "Name *",
+      "descriptionLabel": "Description",
+      "statusLabel": "Project status",
+      "notSpecified": "Not specified",
+      "businessAreaLabel": "Business area",
+      "businessAreaPlaceholder": "e.g. Payments, Identity",
+      "ownerLabel": "Product Owner",
+      "selectUserPlaceholder": "Select a user…",
+      "repositoryUrlLabel": "Repository URL",
+      "repositoryUrlPlaceholder": "https://github.com/...",
+      "confluenceUrlLabel": "Confluence URL",
+      "confluenceUrlPlaceholder": "https://company.atlassian.net/wiki/...",
+      "applicationUrlLabel": "Application URL",
+      "applicationUrlPlaceholder": "https://app.example.com",
+      "jiraProjectKeyLabel": "Jira Project Key",
+      "jiraProjectKeyHint": "(optional — default board for this product)",
+      "jiraProjectKeyPlaceholder": "e.g. SEC",
+      "saveChanges": "Save Changes"
+    },
+    "deleteDialog": {
+      "title": "Delete Product",
+      "description": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone and will delete all associated diagrams and threats."
+    },
+    "deleteDiagramDialog": {
+      "title": "Delete Diagram",
+      "description": "Are you sure you want to delete this diagram? This action cannot be undone and will remove all associated threats and mitigations."
+    },
+    "toasts": {
+      "loadFailed": "Failed to load products",
+      "updated": "Product updated",
+      "updateFailed": "Failed to update product",
+      "deleted": "Product deleted",
+      "deleteFailed": "Failed to delete product",
+      "diagramDeleted": "Diagram deleted",
+      "diagramDeleteFailed": "Failed to delete diagram"
+    }
+  },
+  "productDetails": {
+    "backToProducts": "Back to Products",
+    "notFound": {
+      "title": "Product not found",
+      "description": "The requested product could not be found."
+    },
+    "downloadMenu": {
+      "trigger": "Download",
+      "label": "Export this product",
+      "diagramsJson": "Diagrams (JSON)",
+      "threatsMitigationsCsv": "Threats & Mitigations (CSV)",
+      "fullReportHtml": "Full report (HTML)",
+      "fullReportPdf": "Full report (PDF)",
+      "threatModelMarkdown": "Threat model report (Markdown)",
+      "fullReportDocx": "Full report (Word .docx)",
+      "allFilesZip": "All files (ZIP bundle)"
+    },
+    "info": {
+      "noDescriptionTitle": "No description",
+      "noDescriptionHint": "Edit this product to add a description.",
+      "statusLabel": "Status",
+      "businessAreaLabel": "Business area",
+      "ownerLabel": "Owner",
+      "repositoryLabel": "Repository",
+      "confluenceLabel": "Confluence",
+      "applicationLabel": "Application",
+      "jiraProjectLabel": "Jira Project",
+      "createdOn": "Created {{date}}",
+      "updatedOn": "Updated {{date}}"
+    },
+    "stats": {
+      "totalThreats": "Total Threats",
+      "criticalHighCount": "{{count}} critical/high",
+      "noHighRisk": "No high-risk threats",
+      "critical": "Critical",
+      "criticalHint": "Require immediate action",
+      "mitigationRatio": "Mitigation Ratio",
+      "activeMitigations": "Active Mitigations",
+      "totalControls": "{{count}} total controls"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "threats": "Threats",
+      "mitigations": "Mitigations",
+      "analytics": "Analytics"
+    },
+    "overview": {
+      "diagramsTitle": "Diagrams ({{count}})",
+      "diagramsDescription": "Data flow diagrams for this product",
+      "newDiagram": "New Diagram",
+      "emptyTitle": "No diagrams yet",
+      "emptyDescription": "Create your first diagram to start threat modeling",
+      "createDiagram": "Create Diagram",
+      "modelsTooltip_one": "{{count}} model",
+      "modelsTooltip_other": "{{count}} models",
+      "threatsTooltip": "{{count}} threats",
+      "mitigationsTooltip": "{{count}} mitigations"
+    },
+    "threatsTab": {
+      "title": "Threats ({{count}})",
+      "emptyTitle": "No threats found",
+      "emptyDescription": "Start by creating diagrams and attaching threats to elements."
+    },
+    "mitigationStatusLabels": {
+      "proposed": "Proposed",
+      "implemented": "Implemented",
+      "verified": "Verified"
+    },
+    "mitigations": {
+      "emptyTitle": "No mitigations yet",
+      "emptyDescription": "Mitigations are added from within diagram threat models.",
+      "filterLabel": "Filter",
+      "filterAll": "All statuses",
+      "filterCount": "{{filtered}} of {{total}}",
+      "unknownDiagram": "Unknown",
+      "table": {
+        "mitigation": "Mitigation",
+        "category": "Category",
+        "element": "Element",
+        "diagram": "Diagram",
+        "status": "Status",
+        "linkedThreat": "Linked Threat"
+      }
+    },
+    "diagramUnknown": "Unknown Diagram",
+    "frameworkUnknown": "Unknown",
+    "newDiagramDialog": {
+      "title": "New Diagram",
+      "chooseDescription": "Start with a blank canvas or import an existing Draw.io/JSON file.",
+      "blankCanvas": "Blank Canvas",
+      "blankCanvasHint": "Start from scratch",
+      "importOption": "Import Draw.io or JSON",
+      "importHint": ".drawio, .xml or .json file",
+      "steps": {
+        "diagram": "Diagram",
+        "framework": "Framework"
+      },
+      "defaultName": "New Diagram",
+      "modelNameWithFramework": "{{framework}} Analysis",
+      "modelNameFallback": "Analysis",
+      "selectFrameworksTitle": "Select Frameworks",
+      "nameStepDescription": "Give your diagram a name.",
+      "frameworkStepDescription": "Choose the threat modeling frameworks to apply.",
+      "nameLabel": "Diagram name",
+      "nameRequired": "Diagram name is required.",
+      "frameworkRequired": "Select at least one framework.",
+      "creating": "Creating…",
+      "createAndOpen": "Create & Open"
+    },
+    "toasts": {
+      "loadFailed": "Failed to load product data",
+      "commentsUpdated": "Comments updated",
+      "commentsUpdateFailed": "Failed to update comments",
+      "riskAccepted": "Risk acceptance submitted",
+      "threatMitigated": "Threat marked as mitigated",
+      "statusUpdated": "Status updated",
+      "statusUpdateFailed": "Failed to update status",
+      "riskUpdateFailed": "Failed to update risk assessment",
+      "diagramCreated": "Diagram created",
+      "diagramCreateFailed": "Failed to create diagram",
+      "pdfGenerateFailed": "Failed to generate PDF report."
+    },
+    "analytics": {
+      "emptyTitle": "No data yet",
+      "emptyDescription": "Analytics will appear once threats and mitigations are added to this product's diagrams.",
+      "uncategorized": "Uncategorized",
+      "severity": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "threatStatus": {
+        "identified": "Identified",
+        "mitigated": "Mitigated",
+        "accepted": "Accepted"
+      },
+      "severityChart": {
+        "title": "Risk Severity",
+        "description": "Threats by severity level"
+      },
+      "threatStatusChart": {
+        "title": "Threat Status",
+        "description": "Resolution status of all threats",
+        "centerLabel": "Threats"
+      },
+      "mitigationStatusChart": {
+        "title": "Mitigation Status",
+        "description": "Implementation progress of controls",
+        "centerLabel": "Controls",
+        "empty": "No mitigations yet"
+      },
+      "categoryChart": {
+        "title": "Threat Categories",
+        "description": "Most frequent threat categories",
+        "tooltipLabel": "Threats",
+        "empty": "No categories yet"
+      },
+      "riskMatrix": {
+        "title": "Risk Matrix",
+        "description": "Likelihood vs Impact heatmap ({{count}} threats with risk scores)",
+        "impactAxis": "IMPACT",
+        "likelihoodAxis": "LIKELIHOOD",
+        "levels": {
+          "veryLow": "Very Low",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "veryHigh": "Very High"
+        },
+        "cellTooltipHeader": "Likelihood: {{likelihood}} / Impact: {{impact}}",
+        "noThreats": "No threats",
+        "moreThreats": "+{{count}} more",
+        "empty": "No threats with risk assessments yet.",
+        "emptyHint": "Assign likelihood and impact to threats to populate the matrix.",
+        "legend": {
+          "low": "Low (1–5)",
+          "medium": "Medium (6–11)",
+          "high": "High (12–19)",
+          "critical": "Critical (20–25)"
+        }
+      }
+    }
+  }
+}

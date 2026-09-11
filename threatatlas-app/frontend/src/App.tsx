@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/Sidebar';
 import GlobalSearch from '@/components/GlobalSearch';
@@ -40,21 +41,23 @@ import NotificationBell from '@/components/NotificationBell';
 function HeaderBreadcrumb() {
   const location = useLocation();
   const { extra } = useBreadcrumb();
+  const { t } = useTranslation('shell');
 
   const getPageInfo = () => {
     if (location.pathname.startsWith('/products/')) {
-      return { title: 'Product Details', parent: { title: 'Products', href: '/products' } };
+      return { title: t('pageTitles.productDetails'), parent: { title: t('pageTitles.products'), href: '/products' } };
     }
     switch (location.pathname) {
-      case '/': return { title: 'Dashboard' };
-      case '/products': return { title: 'Products' };
-      case '/diagrams': return { title: 'Diagrams', parent: { title: 'Products', href: '/products' } };
-      case '/analytics': return { title: 'Analytics' };
-      case '/approvals': return { title: 'Approvals' };
-      case '/knowledge': return { title: 'Knowledge Base' };
-      case '/users': return { title: 'User Management' };
-      case '/settings': return { title: 'Settings' };
-      case '/changelog': return { title: 'Changelog' };
+      case '/': return { title: t('pageTitles.dashboard') };
+      case '/products': return { title: t('pageTitles.products') };
+      case '/diagrams': return { title: t('pageTitles.diagrams'), parent: { title: t('pageTitles.products'), href: '/products' } };
+      case '/analytics': return { title: t('pageTitles.analytics') };
+      case '/approvals': return { title: t('pageTitles.approvals') };
+      case '/knowledge': return { title: t('pageTitles.knowledgeBase') };
+      case '/users': return { title: t('pageTitles.userManagement') };
+      case '/settings': return { title: t('pageTitles.settings') };
+      case '/changelog': return { title: t('pageTitles.changelog') };
+      // "ThreatAtlas" is the brand name — intentionally not translated (see rule 4)
       default: return { title: 'ThreatAtlas' };
     }
   };
@@ -70,7 +73,7 @@ function HeaderBreadcrumb() {
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
-            <span className="hidden sm:inline">Home</span>
+            <span className="hidden sm:inline">{t('breadcrumb.home')}</span>
           </BreadcrumbLink>
         </BreadcrumbItem>
         {/* Only show static route crumbs when there are no dynamic overrides */}
@@ -102,7 +105,7 @@ function HeaderBreadcrumb() {
                   value={crumb.value ?? ''}
                   onChange={e => crumb.onChange!(e.target.value)}
                   className="h-7 border-none bg-transparent hover:bg-muted focus-visible:bg-muted transition-all duration-200 w-[100px] hover:w-[180px] focus:w-[180px] font-semibold text-sm focus-visible:ring-0 px-2"
-                  placeholder="Diagram name"
+                  placeholder={t('breadcrumb.diagramNamePlaceholder')}
                 />
               ) : crumb.href ? (
                 <BreadcrumbLink href={crumb.href} className="text-muted-foreground hover:text-foreground transition-colors">

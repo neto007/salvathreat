@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -64,6 +65,7 @@ function flattenResults(results: SearchResults): SearchResult[] {
 }
 
 export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
+  const { t } = useTranslation('shell');
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResults>({ products: [], diagrams: [], threats: [], mitigations: [] });
@@ -211,11 +213,11 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search products, diagrams, threats, mitigations..."
+            placeholder={t('globalSearch.placeholder')}
             className="border-0 shadow-none focus-visible:ring-0 p-0 text-sm h-auto"
           />
           <kbd className="hidden sm:inline-flex items-center gap-1 rounded border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground shrink-0">
-            ESC
+            {t('globalSearch.escHint')}
           </kbd>
         </div>
 
@@ -225,30 +227,30 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
             {showEmpty ? (
               <div className="py-10 text-center">
                 <Search className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground">No results for "{query}"</p>
+                <p className="text-sm text-muted-foreground">{t('globalSearch.noResults', { query })}</p>
               </div>
             ) : (
               <>
                 <ResultSection
-                  title="Products"
+                  title={t('globalSearch.categories.products')}
                   items={results.products}
                   icon={<Box className="h-3.5 w-3.5" />}
                   renderMeta={(p) => p.description ?? ''}
                 />
                 <ResultSection
-                  title="Diagrams"
+                  title={t('globalSearch.categories.diagrams')}
                   items={results.diagrams}
                   icon={<Grid3x3 className="h-3.5 w-3.5" />}
                   renderMeta={(d) => (d as DiagramResult).product_name}
                 />
                 <ResultSection
-                  title="Threats"
+                  title={t('globalSearch.categories.threats')}
                   items={results.threats}
                   icon={<AlertTriangle className="h-3.5 w-3.5" />}
-                  renderMeta={(t) => `${(t as ThreatResult).framework_name} · ${(t as ThreatResult).category}`}
+                  renderMeta={(item) => `${(item as ThreatResult).framework_name} · ${(item as ThreatResult).category}`}
                 />
                 <ResultSection
-                  title="Mitigations"
+                  title={t('globalSearch.categories.mitigations')}
                   items={results.mitigations}
                   icon={<Shield className="h-3.5 w-3.5" />}
                   renderMeta={(m) => (m as MitigationResult).category}
@@ -262,7 +264,7 @@ export function GlobalSearch({ open, onOpenChange }: GlobalSearchProps) {
         {query.length < 2 && !loading && (
           <div className="py-8 text-center px-4">
             <p className="text-sm text-muted-foreground">
-              Type at least 2 characters to search across products, diagrams, threats, and mitigations.
+              {t('globalSearch.hint')}
             </p>
           </div>
         )}

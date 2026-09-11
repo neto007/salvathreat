@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +40,7 @@ export default function NewDiagramWizard({
   onCreated,
 }: NewDiagramWizardProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation('diagramEditorTools');
 
   const [step, setStep] = useState<Step>('choose');
   const [name, setName] = useState('');
@@ -66,12 +68,12 @@ export default function NewDiagramWizard({
           setFrameworks(r.data);
           if (r.data.length > 0) {
             setFrameworkId(r.data[0].id);
-            setModelName(r.data[0].name + ' Threat Model');
+            setModelName(t('newDiagramWizard.defaultModelName', { framework: r.data[0].name }));
           }
         }).catch(() => {});
       }
     }
-  }, [open, withModelStep]);
+  }, [open, withModelStep, t]);
 
   const finish = (id: number) => {
     onCreated?.(id);
@@ -95,14 +97,14 @@ export default function NewDiagramWizard({
       const res = await diagramsApi.create({ product_id: productId, name: name.trim(), diagram_data: { nodes: [], edges: [] } });
       afterDiagramCreated(res.data.id);
     } catch {
-      toast.error('Failed to create diagram.');
+      toast.error(t('newDiagramWizard.toast.blankFailed'));
     } finally {
       setCreating(false);
     }
   };
 
   const createFromTemplate = async () => {
-    const tmpl = DIAGRAM_TEMPLATES.find(t => t.id === selectedTemplate);
+    const tmpl = DIAGRAM_TEMPLATES.find(tpl => tpl.id === selectedTemplate);
     if (!productId || !tmpl || !name.trim()) return;
     try {
       setCreating(true);
@@ -113,7 +115,7 @@ export default function NewDiagramWizard({
       });
       afterDiagramCreated(res.data.id);
     } catch {
-      toast.error('Failed to create diagram from template.');
+      toast.error(t('newDiagramWizard.toast.templateFailed'));
     } finally {
       setCreating(false);
     }
@@ -124,9 +126,9 @@ export default function NewDiagramWizard({
     if (createModel && frameworkId) {
       try {
         setCreatingModel(true);
-        await modelsApi.create({ diagram_id: diagramId, framework_id: frameworkId, name: modelName || 'Threat Model' });
+        await modelsApi.create({ diagram_id: diagramId, framework_id: frameworkId, name: modelName || t('newDiagramWizard.modelStep.defaultName') });
       } catch {
-        toast.error('Failed to create model.');
+        toast.error(t('newDiagramWizard.toast.modelFailed'));
       } finally {
         setCreatingModel(false);
       }
@@ -134,7 +136,7 @@ export default function NewDiagramWizard({
     finish(diagramId);
   };
 
-  const selectedTmpl = DIAGRAM_TEMPLATES.find(t => t.id === selectedTemplate);
+  const selectedTmpl = DIAGRAM_TEMPLATES.find(tpl => tpl.id === selectedTemplate);
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onOpenChange(false); }}>
@@ -142,8 +144,8 @@ export default function NewDiagramWizard({
         {step === 'choose' && (
           <>
             <DialogHeader>
-              <DialogTitle>New Diagram</DialogTitle>
-              <DialogDescription>Start with a blank canvas, a template, or import an existing Draw.io/JSON file.</DialogDescription>
+              <DialogTitle>{t('newDiagramWizard.choose.title')}</DialogTitle>
+              <DialogDescription>{t('newDiagramWizard.choose.description')}</DialogDescription>
             </DialogHeader>
 
             <div className="grid grid-cols-3 gap-3 py-2">
@@ -155,8 +157,8 @@ export default function NewDiagramWizard({
                   <Grid3x3 className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-xs text-center">Blank Canvas</p>
-                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">Start from scratch</p>
+                  <p className="font-semibold text-xs text-center">{t('newDiagramWizard.choose.blank.title')}</p>
+                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">{t('newDiagramWizard.choose.blank.subtitle')}</p>
                 </div>
               </button>
 
@@ -168,8 +170,8 @@ export default function NewDiagramWizard({
                   <Package className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-xs text-center text-primary">From Template</p>
-                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">Pre-built DFDs</p>
+                  <p className="font-semibold text-xs text-center text-primary">{t('newDiagramWizard.choose.template.title')}</p>
+                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">{t('newDiagramWizard.choose.template.subtitle')}</p>
                 </div>
               </button>
 
@@ -181,14 +183,14 @@ export default function NewDiagramWizard({
                   <Upload className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold text-xs text-center">Import Draw.io or JSON</p>
-                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">.drawio, .xml or .json</p>
+                  <p className="font-semibold text-xs text-center">{t('newDiagramWizard.choose.import.title')}</p>
+                  <p className="text-[10px] text-muted-foreground text-center mt-0.5">{t('newDiagramWizard.choose.import.subtitle')}</p>
                 </div>
               </button>
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common:actions.cancel')}</Button>
             </DialogFooter>
           </>
         )}
@@ -196,17 +198,17 @@ export default function NewDiagramWizard({
         {step === 'blank' && (
           <>
             <DialogHeader>
-              <DialogTitle>Name your diagram</DialogTitle>
-              <DialogDescription>Give this diagram a name — you can always change it later.</DialogDescription>
+              <DialogTitle>{t('newDiagramWizard.blankStep.title')}</DialogTitle>
+              <DialogDescription>{t('newDiagramWizard.blankStep.description')}</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-2 py-2">
-              <Label htmlFor="ndw-blank-name">Diagram name</Label>
+              <Label htmlFor="ndw-blank-name">{t('newDiagramWizard.blankStep.nameLabel')}</Label>
               <Input
                 id="ndw-blank-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Payment Service DFD"
+                placeholder={t('newDiagramWizard.blankStep.namePlaceholder')}
                 autoFocus
                 onKeyDown={(e) => e.key === 'Enter' && createBlank()}
               />
@@ -217,11 +219,11 @@ export default function NewDiagramWizard({
                 className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline mr-auto"
                 onClick={() => setStep('choose')}
               >
-                Back
+                {t('newDiagramWizard.back')}
               </button>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common:actions.cancel')}</Button>
               <Button onClick={createBlank} disabled={!name.trim() || creating}>
-                {creating ? 'Creating…' : withModelStep ? 'Next →' : 'Create Diagram'}
+                {creating ? t('newDiagramWizard.blankStep.creating') : withModelStep ? t('newDiagramWizard.blankStep.next') : t('newDiagramWizard.blankStep.create')}
               </Button>
             </DialogFooter>
           </>
@@ -230,25 +232,25 @@ export default function NewDiagramWizard({
         {step === 'template' && (
           <>
             <DialogHeader>
-              <DialogTitle>Choose a Template</DialogTitle>
-              <DialogDescription>Select a pre-built DFD to get started quickly.</DialogDescription>
+              <DialogTitle>{t('newDiagramWizard.templateStep.title')}</DialogTitle>
+              <DialogDescription>{t('newDiagramWizard.templateStep.description')}</DialogDescription>
             </DialogHeader>
 
             <div className="grid grid-cols-2 gap-2 py-2">
-              {DIAGRAM_TEMPLATES.map(t => (
+              {DIAGRAM_TEMPLATES.map(tpl => (
                 <button
-                  key={t.id}
-                  onClick={() => { setSelectedTemplate(t.id); if (!name.trim()) setName(t.name + ' DFD'); }}
+                  key={tpl.id}
+                  onClick={() => { setSelectedTemplate(tpl.id); if (!name.trim()) setName(t('newDiagramWizard.defaultTemplateName', { template: tpl.name })); }}
                   className={`flex items-start gap-3 rounded-xl border-2 p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-                    selectedTemplate === t.id
+                    selectedTemplate === tpl.id
                       ? 'border-primary bg-primary/8'
                       : 'border-border/60 bg-muted/30 hover:border-primary/40 hover:bg-muted/50'
                   }`}
                 >
-                  <span className="text-xl shrink-0">{t.icon}</span>
+                  <span className="text-xl shrink-0">{tpl.icon}</span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-xs">{t.name}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{t.description}</p>
+                    <p className="font-semibold text-xs">{tpl.name}</p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{tpl.description}</p>
                   </div>
                 </button>
               ))}
@@ -257,7 +259,7 @@ export default function NewDiagramWizard({
             {selectedTmpl && (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs text-muted-foreground">Preview</Label>
+                  <Label className="text-xs text-muted-foreground">{t('newDiagramWizard.templateStep.previewLabel')}</Label>
                   <DiagramMiniPreview
                     className="h-44 w-full rounded-lg border bg-muted/20 overflow-hidden"
                     nodes={selectedTmpl.nodes as any}
@@ -265,12 +267,12 @@ export default function NewDiagramWizard({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="ndw-template-name" className="text-xs">Diagram name</Label>
+                  <Label htmlFor="ndw-template-name" className="text-xs">{t('newDiagramWizard.templateStep.nameLabel')}</Label>
                   <Input
                     id="ndw-template-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder={selectedTmpl.name + ' DFD'}
+                    placeholder={t('newDiagramWizard.defaultTemplateName', { template: selectedTmpl.name })}
                     autoFocus
                     onKeyDown={(e) => e.key === 'Enter' && createFromTemplate()}
                   />
@@ -283,11 +285,11 @@ export default function NewDiagramWizard({
                 className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline mr-auto"
                 onClick={() => setStep('choose')}
               >
-                Back
+                {t('newDiagramWizard.back')}
               </button>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common:actions.cancel')}</Button>
               <Button onClick={createFromTemplate} disabled={!selectedTemplate || !name.trim() || creating}>
-                {creating ? 'Creating…' : withModelStep ? 'Next →' : 'Create from Template'}
+                {creating ? t('newDiagramWizard.templateStep.creating') : withModelStep ? t('newDiagramWizard.templateStep.next') : t('newDiagramWizard.templateStep.create')}
               </Button>
             </DialogFooter>
           </>
@@ -296,25 +298,25 @@ export default function NewDiagramWizard({
         {step === 'model' && (
           <>
             <DialogHeader>
-              <DialogTitle>Add a Threat Model?</DialogTitle>
+              <DialogTitle>{t('newDiagramWizard.modelStep.title')}</DialogTitle>
               <DialogDescription>
-                Set up a threat model framework to start analyzing this diagram. You can always add one later.
+                {t('newDiagramWizard.modelStep.description')}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label>Framework</Label>
+                <Label>{t('newDiagramWizard.modelStep.frameworkLabel')}</Label>
                 <Select
                   value={frameworkId ? frameworkId.toString() : undefined}
                   onValueChange={v => {
                     const id = Number(v);
                     setFrameworkId(id);
                     const fw = frameworks.find(f => f.id === id);
-                    if (fw) setModelName(fw.name + ' Threat Model');
+                    if (fw) setModelName(t('newDiagramWizard.defaultModelName', { framework: fw.name }));
                   }}
                 >
-                  <SelectTrigger><SelectValue placeholder="Select framework…" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder={t('newDiagramWizard.modelStep.frameworkPlaceholder')} /></SelectTrigger>
                   <SelectContent>
                     {frameworks.map(fw => (
                       <SelectItem key={fw.id} value={fw.id.toString()}>{fw.name}</SelectItem>
@@ -323,18 +325,18 @@ export default function NewDiagramWizard({
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Model name</Label>
-                <Input value={modelName} onChange={e => setModelName(e.target.value)} placeholder="e.g. STRIDE Threat Model" />
+                <Label>{t('newDiagramWizard.modelStep.modelNameLabel')}</Label>
+                <Input value={modelName} onChange={e => setModelName(e.target.value)} placeholder={t('newDiagramWizard.modelStep.modelNamePlaceholder')} />
               </div>
             </div>
 
             <DialogFooter className="gap-2">
               <Button variant="ghost" className="mr-auto text-muted-foreground" onClick={() => finishWithModel(false)}>
-                Skip
+                {t('newDiagramWizard.modelStep.skip')}
               </Button>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{t('common:actions.cancel')}</Button>
               <Button onClick={() => finishWithModel(true)} disabled={!frameworkId || !modelName.trim() || creatingModel}>
-                {creatingModel ? 'Creating…' : 'Create Model & Open'}
+                {creatingModel ? t('newDiagramWizard.modelStep.creating') : t('newDiagramWizard.modelStep.createAndOpen')}
               </Button>
             </DialogFooter>
           </>

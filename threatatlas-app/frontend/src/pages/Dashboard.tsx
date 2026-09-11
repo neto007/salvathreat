@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { diagramThreatsApi, diagramMitigationsApi, diagramsApi, productsApi, modelsApi, frameworksApi, jiraApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -127,6 +128,7 @@ function DashboardSkeleton() {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation('dashboard');
   const { user } = useAuth();
   const [threats, setThreats] = useState<DiagramThreat[]>([]);
   const [mitigations, setMitigations] = useState<DiagramMitigation[]>([]);
@@ -190,7 +192,7 @@ export default function Dashboard() {
       });
     } catch (error) {
       console.error('Error loading dashboard data:', error);
-      toast.error('Failed to load dashboard data');
+      toast.error(t('dashboard.toast.loadError'));
     } finally {
       setLoading(false);
     }
@@ -231,11 +233,11 @@ export default function Dashboard() {
 
   const getProductAndDiagramNames = (threat: DiagramThreat) => {
     const diagram = diagrams.find(d => d.id === threat.diagram_id);
-    if (!diagram) return { productName: 'Unknown', diagramName: 'Unknown' };
+    if (!diagram) return { productName: t('dashboard.unknown'), diagramName: t('dashboard.unknown') };
     const product = products.find(p => p.id === diagram.product_id);
     return {
-      productName: product?.name || 'Unknown',
-      diagramName: diagram.name || 'Unknown'
+      productName: product?.name || t('dashboard.unknown'),
+      diagramName: diagram.name || t('dashboard.unknown')
     };
   };
 
@@ -245,7 +247,7 @@ export default function Dashboard() {
       return { modelName: model.name, frameworkName: model.framework_name };
     }
     const framework = frameworks.find(f => f.id === threat.threat.framework_id);
-    return { modelName: null, frameworkName: framework?.name || 'Unknown' };
+    return { modelName: null, frameworkName: framework?.name || t('dashboard.unknown') };
   };
 
   const navigateToDiagram = (threat: DiagramThreat) => {
@@ -263,7 +265,7 @@ export default function Dashboard() {
       await loadData();
     } catch (error) {
       console.error('Error updating:', error);
-      toast.error('Failed to update comments');
+      toast.error(t('dashboard.toast.updateCommentsError'));
     }
   };
 
@@ -280,10 +282,11 @@ export default function Dashboard() {
         } : {}),
       });
       await loadData();
-      toast.success(`Status updated to ${status}`);
+      const statusLabel = t(`dashboard.statusLabels.${status}`, { defaultValue: status });
+      toast.success(t('dashboard.toast.updateStatusSuccess', { status: statusLabel }));
     } catch (error) {
       console.error('Error updating status:', error);
-      toast.error('Failed to update status');
+      toast.error(t('dashboard.toast.updateStatusError'));
     }
   };
 
@@ -294,7 +297,7 @@ export default function Dashboard() {
       await loadData();
     } catch (error) {
       console.error('Error updating risk:', error);
-      toast.error('Failed to update risk assessment');
+      toast.error(t('dashboard.toast.updateRiskError'));
     }
   };
 
@@ -312,43 +315,43 @@ export default function Dashboard() {
 
   const stats = [
     {
-      title: 'Total Threats',
+      title: t('dashboard.stats.totalThreats.title'),
       value: threats.length,
-      description: 'Across all diagrams',
+      description: t('dashboard.stats.totalThreats.description'),
       icon: AlertTriangle,
       iconColor: 'var(--risk-high)',
       iconBg: 'var(--risk-high-muted)',
-      trend: identifiedCount > 0 ? `${identifiedCount} active` : 'No active threats',
+      trend: identifiedCount > 0 ? t('dashboard.stats.totalThreats.trendActive', { count: identifiedCount }) : t('dashboard.stats.totalThreats.trendNone'),
       trendPositive: identifiedCount === 0,
     },
     {
-      title: 'Critical Risk',
+      title: t('dashboard.stats.criticalRisk.title'),
       value: riskStats.critical,
-      description: 'Highest priority',
+      description: t('dashboard.stats.criticalRisk.description'),
       icon: AlertTriangle,
       iconColor: 'var(--risk-critical)',
       iconBg: 'var(--risk-critical-muted)',
-      trend: riskStats.critical > 0 ? 'Immediate action' : 'None',
+      trend: riskStats.critical > 0 ? t('dashboard.stats.criticalRisk.trendActive') : t('dashboard.stats.criticalRisk.trendNone'),
       trendPositive: riskStats.critical === 0,
     },
     {
-      title: 'High Risk',
+      title: t('dashboard.stats.highRisk.title'),
       value: riskStats.high,
-      description: 'Requires attention',
+      description: t('dashboard.stats.highRisk.description'),
       icon: TrendingUp,
       iconColor: 'var(--risk-high)',
       iconBg: 'var(--risk-high-muted)',
-      trend: riskStats.high > 0 ? 'Priority action' : 'None',
+      trend: riskStats.high > 0 ? t('dashboard.stats.highRisk.trendActive') : t('dashboard.stats.highRisk.trendNone'),
       trendPositive: riskStats.high === 0,
     },
     {
-      title: 'Mitigated',
+      title: t('dashboard.stats.mitigated.title'),
       value: mitigatedCount,
-      description: 'Threats addressed',
+      description: t('dashboard.stats.mitigated.description'),
       icon: CheckCircle2,
       iconColor: 'var(--risk-low)',
       iconBg: 'var(--risk-low-muted)',
-      trend: `${coveragePercent}% coverage`,
+      trend: t('dashboard.stats.mitigated.trend', { percent: coveragePercent }),
       trendPositive: true,
       showProgress: true,
       progressValue: coveragePercent,
@@ -388,8 +391,9 @@ export default function Dashboard() {
     };
   }).filter(p => p.total > 0).sort((a, b) => b.critical - a.critical || b.high - a.high).slice(0, 5);
 
-  const displayName = user?.full_name || user?.username || user?.email || 'there';
-  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
+  const displayName = user?.full_name || user?.username || user?.email || t('dashboard.greeting.fallbackName');
+  const currentHour = new Date().getHours();
+  const greeting = currentHour < 12 ? t('dashboard.greeting.morning') : currentHour < 18 ? t('dashboard.greeting.afternoon') : t('dashboard.greeting.evening');
 
   return (
     <div className="flex-1 space-y-5 p-4 md:p-6 lg:p-8 animate-fadeIn">
@@ -397,17 +401,17 @@ export default function Dashboard() {
       {/* ── Header ── */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{greeting}, {displayName.split(' ')[0]} 👋</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('dashboard.greeting.header', { greeting, name: displayName.split(' ')[0] })} 👋</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {products.length} product{products.length !== 1 ? 's' : ''} · {threats.length} threats · {mitigations.length} mitigations
+            {t('dashboard.summary', { count: products.length, threats: threats.length, mitigations: mitigations.length })}
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
           <Button variant="outline" size="sm" onClick={() => navigate('/products')}>
-            <Package className="h-3.5 w-3.5 mr-1.5" />Products
+            <Package className="h-3.5 w-3.5 mr-1.5" />{t('dashboard.actions.products')}
           </Button>
           <Button size="sm" onClick={() => navigate('/diagrams')}>
-            <Grid3x3 className="h-3.5 w-3.5 mr-1.5" />New Diagram
+            <Grid3x3 className="h-3.5 w-3.5 mr-1.5" />{t('dashboard.actions.newDiagram')}
           </Button>
         </div>
       </div>
@@ -416,10 +420,10 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {/* 4 metric cards */}
         {[
-          { label: 'Total Threats', value: threats.length, sub: `${identifiedCount} active`, color: 'text-foreground', bg: 'bg-muted/40', icon: AlertTriangle, iconColor: 'var(--risk-high)' },
-          { label: 'Critical', value: riskStats.critical, sub: riskStats.critical > 0 ? 'Immediate action' : 'None outstanding', color: riskStats.critical > 0 ? 'text-red-600' : 'text-muted-foreground', bg: riskStats.critical > 0 ? 'bg-red-500/8' : 'bg-muted/40', icon: Flame, iconColor: 'var(--risk-critical)' },
-          { label: 'High Risk', value: riskStats.high, sub: riskStats.high > 0 ? 'Priority attention' : 'None outstanding', color: riskStats.high > 0 ? 'text-orange-600' : 'text-muted-foreground', bg: riskStats.high > 0 ? 'bg-orange-500/8' : 'bg-muted/40', icon: TrendingUp, iconColor: 'var(--risk-high)' },
-          { label: 'Mitigated', value: mitigatedCount, sub: `${coveragePercent}% coverage`, color: 'text-emerald-600', bg: 'bg-emerald-500/8', icon: CheckCircle2, iconColor: 'var(--risk-low)', progress: coveragePercent },
+          { label: t('dashboard.kpi.totalThreats.label'), value: threats.length, sub: t('dashboard.kpi.totalThreats.sub', { count: identifiedCount }), color: 'text-foreground', bg: 'bg-muted/40', icon: AlertTriangle, iconColor: 'var(--risk-high)' },
+          { label: t('dashboard.kpi.critical.label'), value: riskStats.critical, sub: riskStats.critical > 0 ? t('dashboard.kpi.critical.subActive') : t('dashboard.kpi.critical.subNone'), color: riskStats.critical > 0 ? 'text-red-600' : 'text-muted-foreground', bg: riskStats.critical > 0 ? 'bg-red-500/8' : 'bg-muted/40', icon: Flame, iconColor: 'var(--risk-critical)' },
+          { label: t('dashboard.kpi.highRisk.label'), value: riskStats.high, sub: riskStats.high > 0 ? t('dashboard.kpi.highRisk.subActive') : t('dashboard.kpi.highRisk.subNone'), color: riskStats.high > 0 ? 'text-orange-600' : 'text-muted-foreground', bg: riskStats.high > 0 ? 'bg-orange-500/8' : 'bg-muted/40', icon: TrendingUp, iconColor: 'var(--risk-high)' },
+          { label: t('dashboard.kpi.mitigated.label'), value: mitigatedCount, sub: t('dashboard.kpi.mitigated.sub', { percent: coveragePercent }), color: 'text-emerald-600', bg: 'bg-emerald-500/8', icon: CheckCircle2, iconColor: 'var(--risk-low)', progress: coveragePercent },
         ].map(({ label, value, sub, color, bg, icon: Icon, iconColor, progress }) => (
           <Card key={label} className={cn('rounded-xl border-border/60 shadow-xs', bg)}>
             <CardContent className="pt-3 pb-3">
@@ -438,11 +442,11 @@ export default function Dashboard() {
         <Card className="rounded-xl border-border/60 shadow-xs bg-muted/40 row-span-1">
           <CardContent className="pt-3 pb-2">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">At Risk</p>
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{t('dashboard.kpi.atRisk.label')}</p>
               <Shield className="h-3.5 w-3.5 text-destructive" />
             </div>
             {productThreatCounts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">All clear</p>
+              <p className="text-sm text-muted-foreground">{t('dashboard.kpi.atRisk.allClear')}</p>
             ) : (
               <div className="space-y-1">
                 {productThreatCounts.slice(0, 3).map(p => (
@@ -450,13 +454,13 @@ export default function Dashboard() {
                     className="w-full flex items-center gap-1.5 py-0.5 hover:text-primary transition-colors text-left group">
                     <span className="text-xs font-medium truncate flex-1 group-hover:text-primary">{p.name}</span>
                     <div className="flex gap-0.5 shrink-0">
-                      {p.critical > 0 && <span className="text-[8px] font-bold px-1 rounded" style={{ backgroundColor: 'var(--risk-critical-muted)', color: 'var(--risk-critical)' }}>{p.critical}C</span>}
-                      {p.high > 0 && <span className="text-[8px] font-bold px-1 rounded" style={{ backgroundColor: 'var(--risk-high-muted)', color: 'var(--risk-high)' }}>{p.high}H</span>}
+                      {p.critical > 0 && <span className="text-[8px] font-bold px-1 rounded" style={{ backgroundColor: 'var(--risk-critical-muted)', color: 'var(--risk-critical)' }}>{t('dashboard.kpi.atRisk.criticalBadge', { count: p.critical })}</span>}
+                      {p.high > 0 && <span className="text-[8px] font-bold px-1 rounded" style={{ backgroundColor: 'var(--risk-high-muted)', color: 'var(--risk-high)' }}>{t('dashboard.kpi.atRisk.highBadge', { count: p.high })}</span>}
                     </div>
                   </button>
                 ))}
                 {productThreatCounts.length > 3 && (
-                  <p className="text-[10px] text-muted-foreground">+{productThreatCounts.length - 3} more</p>
+                  <p className="text-[10px] text-muted-foreground">{t('dashboard.kpi.atRisk.more', { count: productThreatCounts.length - 3 })}</p>
                 )}
               </div>
             )}
@@ -469,21 +473,21 @@ export default function Dashboard() {
         <div className="flex flex-col md:flex-row md:items-center gap-2">
           <h2 className="text-base font-semibold flex items-center gap-2 shrink-0">
             <AlertTriangle className="h-4.5 w-4.5" style={{ color: 'var(--risk-high)' }} />
-            All Threats
+            {t('dashboard.threatsList.title')}
             <span className="text-sm font-normal text-muted-foreground">({filteredThreats.length})</span>
           </h2>
           <div className="flex flex-1 gap-2 flex-wrap">
             <div className="relative flex-1 min-w-[160px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <Input placeholder="Search threats…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9 h-8 text-sm" />
+              <Input placeholder={t('dashboard.threatsList.searchPlaceholder')} value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-9 h-8 text-sm" />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-36 h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="identified">Identified</SelectItem>
-                <SelectItem value="mitigated">Mitigated</SelectItem>
-                <SelectItem value="accepted">Accepted</SelectItem>
+                <SelectItem value="all">{t('dashboard.threatsList.statusFilter.all')}</SelectItem>
+                <SelectItem value="identified">{t('dashboard.threatsList.statusFilter.identified')}</SelectItem>
+                <SelectItem value="mitigated">{t('dashboard.threatsList.statusFilter.mitigated')}</SelectItem>
+                <SelectItem value="accepted">{t('dashboard.threatsList.statusFilter.accepted')}</SelectItem>
               </SelectContent>
             </Select>
             <div className="flex gap-1">
@@ -492,7 +496,7 @@ export default function Dashboard() {
                   className={cn('h-8 px-2.5 text-xs rounded-lg border transition-colors capitalize font-medium',
                     severityFilter === sev ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:border-primary/40'
                   )}>
-                  {sev === 'all' ? 'All' : `${sev.slice(0,3).toUpperCase()} (${riskStats[sev]})`}
+                  {sev === 'all' ? t('dashboard.threatsList.severityFilter.all') : t('dashboard.threatsList.severityFilter.label', { abbr: t(`dashboard.severity.${sev}`).slice(0, 3).toUpperCase(), count: riskStats[sev] })}
                 </button>
               ))}
             </div>
@@ -505,9 +509,9 @@ export default function Dashboard() {
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl mb-3" style={{ background: 'var(--risk-high-muted)' }}>
                 <AlertTriangle className="h-8 w-8" style={{ color: 'var(--risk-high)' }} />
               </div>
-              <h3 className="text-lg font-medium mb-1">No threats found</h3>
+              <h3 className="text-lg font-medium mb-1">{t('dashboard.empty.title')}</h3>
               <p className="text-sm text-muted-foreground text-center max-w-sm">
-                {searchTerm || statusFilter !== 'all' || severityFilter !== 'all' ? 'Try adjusting your filters.' : 'No threats have been modeled yet. Open a diagram and run an AI analysis.'}
+                {searchTerm || statusFilter !== 'all' || severityFilter !== 'all' ? t('dashboard.empty.filtered') : t('dashboard.empty.noData')}
               </p>
             </CardContent>
           </Card>

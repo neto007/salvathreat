@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Sheet,
   SheetContent,
@@ -38,10 +39,10 @@ import { cn } from '@/lib/utils';
 import { getElementColor } from '@/lib/designSystem';
 
 const NODE_TYPES = [
-  { value: 'process',   label: 'Process',   Icon: Cpu,      colorVar: 'var(--primary)' },
-  { value: 'datastore', label: 'Data Store', Icon: Database, colorVar: 'var(--element-datastore)' },
-  { value: 'external',  label: 'External',  Icon: Globe,    colorVar: 'var(--element-external)' },
-  { value: 'boundary',  label: 'Boundary',  Icon: Shield,   colorVar: 'var(--element-boundary)' },
+  { value: 'process',   labelKey: 'process',   Icon: Cpu,      colorVar: 'var(--primary)' },
+  { value: 'datastore', labelKey: 'datastore', Icon: Database, colorVar: 'var(--element-datastore)' },
+  { value: 'external',  labelKey: 'external',  Icon: Globe,    colorVar: 'var(--element-external)' },
+  { value: 'boundary',  labelKey: 'boundary',  Icon: Shield,   colorVar: 'var(--element-boundary)' },
 ] as const;
 
 interface ElementPropertiesSheetProps {
@@ -105,6 +106,7 @@ export default function ElementPropertiesSheet({
   onDelete,
   portalContainer,
 }: ElementPropertiesSheetProps) {
+  const { t } = useTranslation('diagramEditorTools');
   const [elementName, setElementName] = useState('');
   const [elementDescription, setElementDescription] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -148,7 +150,7 @@ export default function ElementPropertiesSheet({
               </div>
               <div className="flex-1 min-w-0">
                 <SheetTitle className="text-base font-bold leading-snug mb-1.5 truncate">
-                  {selectedElement?.label || 'Element Properties'}
+                  {selectedElement?.label || t('elementPropertiesSheet.defaultTitle')}
                 </SheetTitle>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {selectedElement?.nodeType && (
@@ -169,11 +171,11 @@ export default function ElementPropertiesSheet({
                         backgroundColor: 'color-mix(in srgb, var(--risk-low) 12%, transparent)',
                       }}
                     >
-                      Model active
+                      {t('elementPropertiesSheet.badges.modelActive')}
                     </Badge>
                   ) : (
                     <Badge variant="outline" className="text-[11px] text-muted-foreground">
-                      No model selected
+                      {t('elementPropertiesSheet.badges.noModelSelected')}
                     </Badge>
                   )}
                 </div>
@@ -185,8 +187,8 @@ export default function ElementPropertiesSheet({
             <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
               <div className="px-4 pt-2 border-b shrink-0">
                 <TabsList variant="line">
-                  <TabsTrigger value="properties">Properties</TabsTrigger>
-                  <TabsTrigger value="threats">Threats &amp; Mitigations</TabsTrigger>
+                  <TabsTrigger value="properties">{t('elementPropertiesSheet.tabs.properties')}</TabsTrigger>
+                  <TabsTrigger value="threats">{t('elementPropertiesSheet.tabs.threats')}</TabsTrigger>
                 </TabsList>
               </div>
 
@@ -194,29 +196,29 @@ export default function ElementPropertiesSheet({
               <TabsContent value="properties" className="flex-1 overflow-y-auto mt-0 px-4 py-4 space-y-4">
                 {/* Name */}
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Tag className="h-3 w-3" /> ELEMENT NAME
+                  <p className="text-xs font-bold text-muted-foreground tracking-wider uppercase mb-1.5 flex items-center gap-1.5">
+                    <Tag className="h-3 w-3" /> {t('elementPropertiesSheet.fields.name.label')}
                   </p>
                   <Input
                     value={elementName}
                     onChange={(e) => setElementName(e.target.value)}
                     onBlur={() => onRename(elementName)}
                     onKeyDown={(e) => e.key === 'Enter' && onRename(elementName)}
-                    placeholder="Enter element name"
+                    placeholder={t('elementPropertiesSheet.fields.name.placeholder')}
                     className="h-9 rounded-lg"
                   />
                 </div>
 
                 {/* Description (free-form notes — persisted in node.data.description) */}
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Tag className="h-3 w-3" /> DESCRIPTION
+                  <p className="text-xs font-bold text-muted-foreground tracking-wider uppercase mb-1.5 flex items-center gap-1.5">
+                    <Tag className="h-3 w-3" /> {t('elementPropertiesSheet.fields.description.label')}
                   </p>
                   <Textarea
                     value={elementDescription}
                     onChange={(e) => setElementDescription(e.target.value)}
                     onBlur={handleDescriptionBlur}
-                    placeholder="Describe this element: its role, trust level, data handled, owners, etc."
+                    placeholder={t('elementPropertiesSheet.fields.description.placeholder')}
                     rows={3}
                     className="rounded-lg resize-y"
                   />
@@ -227,12 +229,13 @@ export default function ElementPropertiesSheet({
                 {/* Element type picker — nodes only */}
                 {selectedElement.type === 'node' && onChangeType && (
                   <div>
-                    <p className="text-xs font-bold text-muted-foreground tracking-wider mb-2 flex items-center gap-1.5">
-                      <Box className="h-3 w-3" /> ELEMENT TYPE
+                    <p className="text-xs font-bold text-muted-foreground tracking-wider uppercase mb-2 flex items-center gap-1.5">
+                      <Box className="h-3 w-3" /> {t('elementPropertiesSheet.typePicker.label')}
                     </p>
                     <div className="grid grid-cols-4 gap-1.5">
-                      {NODE_TYPES.map(({ value, label, Icon, colorVar }) => {
+                      {NODE_TYPES.map(({ value, labelKey, Icon, colorVar }) => {
                         const active = (selectedElement.nodeType ?? 'process') === value;
+                        const label = t(`elementPropertiesSheet.nodeTypes.${labelKey}`);
                         return (
                           <button
                             key={value}
@@ -248,7 +251,7 @@ export default function ElementPropertiesSheet({
                               borderColor: `color-mix(in srgb, ${colorVar} 40%, transparent)`,
                               color: colorVar,
                             } : {}}
-                            title={`Change to ${label}`}
+                            title={t('elementPropertiesSheet.typePicker.changeTo', { label })}
                           >
                             <Icon className="h-4 w-4" />
                             {label}
@@ -261,8 +264,8 @@ export default function ElementPropertiesSheet({
 
                 {/* Metadata */}
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <Hash className="h-3 w-3" /> ELEMENT ID
+                  <p className="text-xs font-bold text-muted-foreground tracking-wider uppercase mb-1.5 flex items-center gap-1.5">
+                    <Hash className="h-3 w-3" /> {t('elementPropertiesSheet.metadata.idLabel')}
                   </p>
                   <div className="flex items-center h-9 bg-muted/50 px-3 rounded-lg border overflow-hidden">
                     <code className="text-xs font-mono truncate text-muted-foreground">
@@ -277,10 +280,10 @@ export default function ElementPropertiesSheet({
                 <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 text-destructive" />
-                    <p className="text-sm font-semibold text-destructive">Danger Zone</p>
+                    <p className="text-sm font-semibold text-destructive">{t('elementPropertiesSheet.dangerZone.title')}</p>
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Permanently deletes this element and all associated threats and mitigations. This cannot be undone.
+                    {t('elementPropertiesSheet.dangerZone.description')}
                   </p>
                   <Button
                     variant="destructive"
@@ -289,7 +292,7 @@ export default function ElementPropertiesSheet({
                     onClick={() => setDeleteDialogOpen(true)}
                   >
                     <Trash2 className="h-4 w-4" />
-                    Delete Element
+                    {t('elementPropertiesSheet.dangerZone.deleteButton')}
                   </Button>
                 </div>
               </TabsContent>
@@ -309,8 +312,8 @@ export default function ElementPropertiesSheet({
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted mb-3">
                       <AlertTriangle className="h-6 w-6 text-muted-foreground" />
                     </div>
-                    <p className="text-sm font-semibold mb-1">No diagram selected</p>
-                    <p className="text-xs text-muted-foreground">Open a diagram to manage threats and mitigations.</p>
+                    <p className="text-sm font-semibold mb-1">{t('elementPropertiesSheet.emptyState.noDiagram.title')}</p>
+                    <p className="text-xs text-muted-foreground">{t('elementPropertiesSheet.emptyState.noDiagram.description')}</p>
                   </div>
                 )}
               </TabsContent>
@@ -323,18 +326,23 @@ export default function ElementPropertiesSheet({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Element</AlertDialogTitle>
+            <AlertDialogTitle>{t('elementPropertiesSheet.deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete <span className="font-semibold">"{selectedElement?.label}"</span>? All threats and mitigations linked to this element will also be removed. This cannot be undone.
+              <Trans
+                i18nKey="elementPropertiesSheet.deleteDialog.description"
+                t={t}
+                values={{ elementName: `"${selectedElement?.label}"` }}
+                components={{ name: <span className="font-semibold" /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => { setDeleteDialogOpen(false); onDelete(); }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

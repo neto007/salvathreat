@@ -133,6 +133,7 @@ describe("users router (shared DB — cleans up after itself)", () => {
 			"role",
 			"effective_role",
 			"ldap_provider",
+			"locale",
 			"created_at",
 		]);
 		expect(body).toMatchObject({

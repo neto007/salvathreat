@@ -1,0 +1,168 @@
+{
+  "userManagement": {
+    "toasts": {
+      "loadDataFailed": "Falha ao carregar os dados dos usuários. Tente novamente.",
+      "invitationSent": "Convite enviado com sucesso.",
+      "invitationSendFailed": "Falha ao enviar o convite.",
+      "invitationResent": "E-mail de convite reenviado com sucesso.",
+      "invitationResendFailed": "Falha ao reenviar o convite.",
+      "userCreated": "Usuário criado com sucesso.",
+      "userCreateFailed": "Falha ao criar o usuário.",
+      "userUpdated": "Usuário atualizado com sucesso.",
+      "userUpdateFailed": "Falha ao atualizar o usuário.",
+      "userDeleted": "Usuário excluído com sucesso.",
+      "userDeleteFailed": "Falha ao excluir o usuário.",
+      "invitationRevoked": "Convite revogado com sucesso.",
+      "invitationRevokeFailed": "Falha ao revogar o convite."
+    },
+    "errors": {
+      "unexpected": "Ocorreu um erro inesperado",
+      "fixFollowing": "Corrija o seguinte:"
+    },
+    "confirm": {
+      "revokeInvitation": "Tem certeza de que deseja revogar este convite?"
+    },
+    "buttons": {
+      "createUser": "Criar Usuário",
+      "inviteUser": "Convidar Usuário"
+    },
+    "createDialog": {
+      "title": "Criar Novo Usuário",
+      "description": "Crie uma conta de usuário diretamente (sem necessidade de e-mail de convite)",
+      "usernameLabel": "Nome de usuário *",
+      "usernamePlaceholder": "nomedeusuario",
+      "emailLabel": "Endereço de e-mail *",
+      "emailPlaceholder": "usuario@exemplo.com",
+      "fullNameLabel": "Nome completo",
+      "fullNamePlaceholder": "João da Silva",
+      "passwordLabel": "Senha *",
+      "passwordPlaceholder": "Mínimo de 8 caracteres",
+      "roleLabel": "Função *",
+      "roleOptions": {
+        "admin": "{{role}} - Acesso total",
+        "standard": "{{role}} - Cria e edita os próprios recursos",
+        "readOnly": "{{role}} - Somente visualização"
+      },
+      "cancel": "Cancelar",
+      "creating": "Criando...",
+      "submit": "Criar Usuário"
+    },
+    "inviteDialog": {
+      "title": "Convidar Novo Usuário",
+      "description": "Envie um e-mail de convite para adicionar um novo usuário ao ThreatAtlas",
+      "emailLabel": "Endereço de e-mail *",
+      "roleLabel": "Função *",
+      "cancel": "Cancelar",
+      "sending": "Enviando...",
+      "submit": "Enviar Convite"
+    },
+    "activeUsersCard": {
+      "title": "Usuários Ativos",
+      "description": "Usuários com contas ativas no sistema",
+      "empty": {
+        "title": "Nenhum usuário encontrado",
+        "description": "Convide usuários para começar"
+      },
+      "table": {
+        "status": "Status",
+        "username": "Nome de usuário",
+        "email": "E-mail",
+        "fullName": "Nome completo",
+        "role": "Função",
+        "joined": "Ingressou em",
+        "actions": "Ações"
+      },
+      "edit": "Editar",
+      "delete": "Excluir"
+    },
+    "pendingInvitationsCard": {
+      "title": "Convites Pendentes",
+      "description": "Convites que foram enviados mas ainda não foram aceitos",
+      "empty": {
+        "title": "Nenhum convite pendente",
+        "description": "Envie convites para adicionar novos membros à equipe"
+      },
+      "table": {
+        "email": "E-mail",
+        "role": "Função",
+        "sent": "Enviado",
+        "expires": "Expira",
+        "actions": "Ações"
+      },
+      "resend": "Reenviar",
+      "revoke": "Revogar"
+    },
+    "editDialog": {
+      "title": "Editar Usuário: {{username}}",
+      "description": "Atualize os dados do usuário ou defina uma nova senha",
+      "usernameLabel": "Nome de usuário",
+      "emailLabel": "Endereço de e-mail",
+      "fullNameLabel": "Nome completo",
+      "passwordLabel": "Nova senha",
+      "passwordPlaceholder": "Deixe em branco para manter a senha atual",
+      "roleLabel": "Função",
+      "statusLabel": "Status da conta",
+      "statusActive": "Ativo - O usuário pode fazer login",
+      "statusInactive": "Inativo - O usuário está bloqueado",
+      "cancel": "Cancelar",
+      "saving": "Salvando...",
+      "submit": "Salvar Alterações"
+    },
+    "deleteDialog": {
+      "title": "Confirmar Exclusão",
+      "description": "Tem certeza de que deseja excluir permanentemente <strong>{{username}}</strong>?",
+      "warning": "Esta ação não pode ser desfeita. Todos os dados associados, incluindo produtos, diagramas e convites, serão removidos permanentemente do sistema.",
+      "cancel": "Cancelar",
+      "submit": "Excluir Usuário"
+    }
+  },
+  "groupsSection": {
+    "cardTitle": "Grupos",
+    "cardDescription": "Conceda funções aos usuários por meio da associação a grupos. A função efetiva de um usuário é a mais permissiva entre sua função direta e a de qualquer grupo ao qual ele pertença.",
+    "newGroup": "Novo Grupo",
+    "dialog": {
+      "createTitle": "Criar Grupo",
+      "editTitle": "Editar Grupo",
+      "description": "Um grupo é um conjunto nomeado de usuários que compartilham uma função. A sincronização SCIM popula grupos automaticamente a partir do seu IdP.",
+      "nameLabel": "Nome *",
+      "namePlaceholder": "Modeladores de Ameaças",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Descrição opcional",
+      "roleLabel": "Função concedida *",
+      "roleOptions": {
+        "admin": "{{role}} — acesso total",
+        "standard": "{{role}} — cria e edita os próprios recursos",
+        "readOnly": "{{role}} — somente visualização"
+      },
+      "cancel": "Cancelar",
+      "create": "Criar",
+      "save": "Salvar"
+    },
+    "empty": "Nenhum grupo ainda. Crie um acima ou deixe a sincronização SCIM populá-los a partir do seu IdP.",
+    "table": {
+      "name": "Nome",
+      "description": "Descrição",
+      "role": "Função",
+      "source": "Origem",
+      "actions": "Ações"
+    },
+    "source": {
+      "scim": "SCIM",
+      "local": "local"
+    },
+    "members": "Membros",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "confirmDelete": "Excluir o grupo \"{{name}}\"? Os membros não serão excluídos — eles apenas perderão a concessão de função deste grupo.",
+    "errors": {
+      "unexpected": "Ocorreu um erro inesperado"
+    },
+    "membersDialog": {
+      "title": "Membros de {{groupName}}",
+      "description": "Clique em um usuário para adicioná-lo ou removê-lo deste grupo. As alterações são aplicadas imediatamente.",
+      "member": "Membro",
+      "add": "Adicionar",
+      "close": "Fechar"
+    }
+  }
+}

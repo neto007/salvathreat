@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { Trans, useTranslation } from 'react-i18next';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,6 +75,7 @@ interface Invitation {
 }
 
 export default function UserManagement() {
+  const { t, i18n } = useTranslation(['userManagement', 'common']);
   const { isAdmin, user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [users, setUsers] = useState<User[]>([]);
@@ -130,7 +132,7 @@ export default function UserManagement() {
       setInvitations(invitationsRes.data);
     } catch (err) {
       console.error('Failed to load data:', err);
-      toast.error('Failed to load user data. Please try again.');
+      toast.error(t('userManagement.toasts.loadDataFailed'));
     } finally {
       setLoading(false);
     }
@@ -138,16 +140,16 @@ export default function UserManagement() {
 
   const formatError = (err: any): React.ReactNode => {
     const detail = err.response?.data?.detail;
-    if (!detail) return 'An unexpected error occurred';
-    
+    if (!detail) return t('userManagement.errors.unexpected');
+
     if (typeof detail === 'string') return detail;
-    
+
     if (Array.isArray(detail)) {
       return (
         <div className="space-y-1">
           <p className="font-semibold text-xs mb-1 opacity-80 flex items-center">
             <AlertTriangle className="h-3 w-3 mr-1" />
-            Please fix the following:
+            {t('userManagement.errors.fixFollowing')}
           </p>
           <ul className="list-disc list-inside space-y-0.5 text-xs">
             {detail.map((d: any, i: number) => (
@@ -180,13 +182,13 @@ export default function UserManagement() {
       setInviteEmail('');
       setInviteRole('standard');
       setInviteDialogOpen(false);
-      toast.success('Invitation sent successfully.');
+      toast.success(t('userManagement.toasts.invitationSent'));
 
       // Reload data
       await loadData();
     } catch (err: any) {
       setInviteError(formatError(err));
-      toast.error('Failed to send invitation.');
+      toast.error(t('userManagement.toasts.invitationSendFailed'));
     } finally {
       setInviteLoading(false);
     }
@@ -195,9 +197,9 @@ export default function UserManagement() {
   const handleResendInvitation = async (id: number) => {
     try {
       await api.post(`/invitations/${id}/resend`);
-      toast.success('Invitation email resent successfully.');
+      toast.success(t('userManagement.toasts.invitationResent'));
     } catch (err: any) {
-      toast.error('Failed to resend invitation.');
+      toast.error(t('userManagement.toasts.invitationResendFailed'));
     }
   };
 
@@ -221,13 +223,13 @@ export default function UserManagement() {
       setCreatePassword('');
       setCreateRole('standard');
       setCreateDialogOpen(false);
-      toast.success('User created successfully.');
+      toast.success(t('userManagement.toasts.userCreated'));
 
       // Reload data
       await loadData();
     } catch (err: any) {
       setCreateError(formatError(err));
-      toast.error('Failed to create user.');
+      toast.error(t('userManagement.toasts.userCreateFailed'));
     } finally {
       setCreateLoading(false);
     }
@@ -268,11 +270,11 @@ export default function UserManagement() {
 
       setEditDialogOpen(false);
       setEditingUser(null);
-      toast.success('User updated successfully.');
+      toast.success(t('userManagement.toasts.userUpdated'));
       await loadData();
     } catch (err: any) {
       setEditError(formatError(err));
-      toast.error('Failed to update user.');
+      toast.error(t('userManagement.toasts.userUpdateFailed'));
     } finally {
       setEditLoading(false);
     }
@@ -285,24 +287,24 @@ export default function UserManagement() {
       await api.delete(`/users/${userToDelete.id}`);
       setDeleteDialogOpen(false);
       setUserToDelete(null);
-      toast.success('User deleted successfully.');
+      toast.success(t('userManagement.toasts.userDeleted'));
       await loadData();
     } catch (err: any) {
-      toast.error('Failed to delete user.');
+      toast.error(t('userManagement.toasts.userDeleteFailed'));
     }
   };
 
   const handleRevokeInvitation = async (id: number) => {
-    if (!confirm('Are you sure you want to revoke this invitation?')) {
+    if (!confirm(t('userManagement.confirm.revokeInvitation'))) {
       return;
     }
 
     try {
       await api.delete(`/invitations/${id}`);
-      toast.success('Invitation revoked successfully.');
+      toast.success(t('userManagement.toasts.invitationRevoked'));
       await loadData();
     } catch (err: any) {
-      toast.error('Failed to revoke invitation.');
+      toast.error(t('userManagement.toasts.invitationRevokeFailed'));
     }
   };
 
@@ -322,18 +324,19 @@ export default function UserManagement() {
   const getRoleLabel = (role: string) => {
     switch (role) {
       case 'admin':
-        return 'Admin';
+        return t('common:roles.admin');
       case 'standard':
-        return 'Standard';
+        return t('common:roles.standard');
       case 'read_only':
-        return 'Read-only';
+        return t('common:roles.read_only');
       default:
         return role;
     }
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    const dateLocale = i18n.language.startsWith('pt') ? 'pt-BR' : 'en-US';
+    return new Date(dateString).toLocaleDateString(dateLocale, {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -360,64 +363,64 @@ export default function UserManagement() {
             <DialogTrigger asChild>
               <Button size="lg" variant="outline" className="shadow-md">
                 <UserPlus className="h-4 w-4 mr-2" />
-                Create User
+                {t('userManagement.buttons.createUser')}
               </Button>
             </DialogTrigger>
             <DialogContent className="!max-w-xl max-h-[90vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>Create New User</DialogTitle>
+                <DialogTitle>{t('userManagement.createDialog.title')}</DialogTitle>
                 <DialogDescription>
-                  Create a user account directly (no invitation email required)
+                  {t('userManagement.createDialog.description')}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="create-username">Username *</Label>
+                  <Label htmlFor="create-username">{t('userManagement.createDialog.usernameLabel')}</Label>
                   <Input
                     id="create-username"
                     value={createUsername}
                     onChange={(e) => setCreateUsername(e.target.value)}
-                    placeholder="username"
+                    placeholder={t('userManagement.createDialog.usernamePlaceholder')}
                     required
                     disabled={createLoading}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-email">Email Address *</Label>
+                  <Label htmlFor="create-email">{t('userManagement.createDialog.emailLabel')}</Label>
                   <Input
                     id="create-email"
                     type="email"
                     value={createEmail}
                     onChange={(e) => setCreateEmail(e.target.value)}
-                    placeholder="user@example.com"
+                    placeholder={t('userManagement.createDialog.emailPlaceholder')}
                     required
                     disabled={createLoading}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-fullname">Full Name</Label>
+                  <Label htmlFor="create-fullname">{t('userManagement.createDialog.fullNameLabel')}</Label>
                   <Input
                     id="create-fullname"
                     value={createFullName}
                     onChange={(e) => setCreateFullName(e.target.value)}
-                    placeholder="John Doe"
+                    placeholder={t('userManagement.createDialog.fullNamePlaceholder')}
                     disabled={createLoading}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-password">Password *</Label>
+                  <Label htmlFor="create-password">{t('userManagement.createDialog.passwordLabel')}</Label>
                   <Input
                     id="create-password"
                     type="password"
                     value={createPassword}
                     onChange={(e) => setCreatePassword(e.target.value)}
-                    placeholder="Minimum 8 characters"
+                    placeholder={t('userManagement.createDialog.passwordPlaceholder')}
                     required
                     disabled={createLoading}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-role">Role *</Label>
+                  <Label htmlFor="create-role">{t('userManagement.createDialog.roleLabel')}</Label>
                   <Select
                     value={createRole}
                     onValueChange={(value: any) => setCreateRole(value)}
@@ -427,9 +430,9 @@ export default function UserManagement() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="admin">Admin - Full access</SelectItem>
-                      <SelectItem value="standard">Standard - Create & edit own resources</SelectItem>
-                      <SelectItem value="read_only">Read-only - View only</SelectItem>
+                      <SelectItem value="admin">{t('userManagement.createDialog.roleOptions.admin', { role: t('common:roles.admin') })}</SelectItem>
+                      <SelectItem value="standard">{t('userManagement.createDialog.roleOptions.standard', { role: t('common:roles.standard') })}</SelectItem>
+                      <SelectItem value="read_only">{t('userManagement.createDialog.roleOptions.readOnly', { role: t('common:roles.read_only') })}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -445,18 +448,18 @@ export default function UserManagement() {
                   onClick={() => setCreateDialogOpen(false)}
                   disabled={createLoading}
                 >
-                  Cancel
+                  {t('userManagement.createDialog.cancel')}
                 </Button>
                 <Button onClick={handleCreateUser} disabled={createLoading || !createUsername || !createEmail || !createPassword}>
                   {createLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating...
+                      {t('userManagement.createDialog.creating')}
                     </>
                   ) : (
                     <>
                       <UserPlus className="mr-2 h-4 w-4" />
-                      Create User
+                      {t('userManagement.createDialog.submit')}
                     </>
                   )}
                 </Button>
@@ -468,31 +471,31 @@ export default function UserManagement() {
             <DialogTrigger asChild>
               <Button size="lg" className="shadow-md">
                 <Mail className="h-4 w-4 mr-2" />
-                Invite User
+                {t('userManagement.buttons.inviteUser')}
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Invite New User</DialogTitle>
+                <DialogTitle>{t('userManagement.inviteDialog.title')}</DialogTitle>
                 <DialogDescription>
-                  Send an invitation email to add a new user to ThreatAtlas
+                  {t('userManagement.inviteDialog.description')}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email Address *</Label>
+                  <Label htmlFor="email">{t('userManagement.inviteDialog.emailLabel')}</Label>
                   <Input
                     id="email"
                     type="email"
                     value={inviteEmail}
                     onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="user@example.com"
+                    placeholder={t('userManagement.createDialog.emailPlaceholder')}
                     required
                     disabled={inviteLoading}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="role">Role *</Label>
+                  <Label htmlFor="role">{t('userManagement.inviteDialog.roleLabel')}</Label>
                   <Select
                     value={inviteRole}
                     onValueChange={(value: any) => setInviteRole(value)}
@@ -502,9 +505,9 @@ export default function UserManagement() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="admin">Admin - Full access</SelectItem>
-                      <SelectItem value="standard">Standard - Create & edit own resources</SelectItem>
-                      <SelectItem value="read_only">Read-only - View only</SelectItem>
+                      <SelectItem value="admin">{t('userManagement.createDialog.roleOptions.admin', { role: t('common:roles.admin') })}</SelectItem>
+                      <SelectItem value="standard">{t('userManagement.createDialog.roleOptions.standard', { role: t('common:roles.standard') })}</SelectItem>
+                      <SelectItem value="read_only">{t('userManagement.createDialog.roleOptions.readOnly', { role: t('common:roles.read_only') })}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -520,18 +523,18 @@ export default function UserManagement() {
                   onClick={() => setInviteDialogOpen(false)}
                   disabled={inviteLoading}
                 >
-                  Cancel
+                  {t('userManagement.inviteDialog.cancel')}
                 </Button>
                 <Button onClick={handleInviteUser} disabled={inviteLoading || !inviteEmail}>
                   {inviteLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending...
+                      {t('userManagement.inviteDialog.sending')}
                     </>
                   ) : (
                     <>
                       <Mail className="mr-2 h-4 w-4" />
-                      Send Invitation
+                      {t('userManagement.inviteDialog.submit')}
                     </>
                   )}
                 </Button>
@@ -543,8 +546,8 @@ export default function UserManagement() {
 
       <Card>
         <CardHeader className="border-b">
-          <CardTitle>Active Users</CardTitle>
-          <CardDescription>Users with active accounts in the system</CardDescription>
+          <CardTitle>{t('userManagement.activeUsersCard.title')}</CardTitle>
+          <CardDescription>{t('userManagement.activeUsersCard.description')}</CardDescription>
         </CardHeader>
         <CardContent>
           {users.length === 0 ? (
@@ -552,20 +555,20 @@ export default function UserManagement() {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60 mb-3">
                 <UserPlus className="h-7 w-7 text-muted-foreground" />
               </div>
-              <h3 className="text-base font-semibold mb-1">No users found</h3>
-              <p className="text-sm text-muted-foreground">Invite users to get started</p>
+              <h3 className="text-base font-semibold mb-1">{t('userManagement.activeUsersCard.empty.title')}</h3>
+              <p className="text-sm text-muted-foreground">{t('userManagement.activeUsersCard.empty.description')}</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Username</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Full Name</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Joined</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.status')}</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.username')}</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.email')}</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.fullName')}</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.role')}</TableHead>
+                  <TableHead>{t('userManagement.activeUsersCard.table.joined')}</TableHead>
+                  <TableHead className="text-right">{t('userManagement.activeUsersCard.table.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -599,7 +602,7 @@ export default function UserManagement() {
                           onClick={() => openEditDialog(user)}
                         >
                           <Pencil className="h-4 w-4 mr-2" />
-                          Edit
+                          {t('userManagement.activeUsersCard.edit')}
                         </Button>
                         {currentUser?.id !== user.id && (
                           <Button
@@ -612,7 +615,7 @@ export default function UserManagement() {
                             }}
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
+                            {t('userManagement.activeUsersCard.delete')}
                           </Button>
                         )}
                       </div>
@@ -627,9 +630,9 @@ export default function UserManagement() {
 
       <Card>
         <CardHeader className="border-b">
-          <CardTitle>Pending Invitations</CardTitle>
+          <CardTitle>{t('userManagement.pendingInvitationsCard.title')}</CardTitle>
           <CardDescription>
-            Invitations that have been sent but not yet accepted
+            {t('userManagement.pendingInvitationsCard.description')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -638,18 +641,18 @@ export default function UserManagement() {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/60 mb-3">
                 <Mail className="h-7 w-7 text-muted-foreground" />
               </div>
-              <h3 className="text-base font-semibold mb-1">No pending invitations</h3>
-              <p className="text-sm text-muted-foreground">Send invitations to add new team members</p>
+              <h3 className="text-base font-semibold mb-1">{t('userManagement.pendingInvitationsCard.empty.title')}</h3>
+              <p className="text-sm text-muted-foreground">{t('userManagement.pendingInvitationsCard.empty.description')}</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead>Expires</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('userManagement.pendingInvitationsCard.table.email')}</TableHead>
+                  <TableHead>{t('userManagement.pendingInvitationsCard.table.role')}</TableHead>
+                  <TableHead>{t('userManagement.pendingInvitationsCard.table.sent')}</TableHead>
+                  <TableHead>{t('userManagement.pendingInvitationsCard.table.expires')}</TableHead>
+                  <TableHead className="text-right">{t('userManagement.pendingInvitationsCard.table.actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -675,7 +678,7 @@ export default function UserManagement() {
                           onClick={() => handleResendInvitation(invitation.id)}
                         >
                           <RefreshCw className="h-3 w-3 mr-1" />
-                          Resend
+                          {t('userManagement.pendingInvitationsCard.resend')}
                         </Button>
                         <Button
                           variant="destructive"
@@ -683,7 +686,7 @@ export default function UserManagement() {
                           onClick={() => handleRevokeInvitation(invitation.id)}
                         >
                           <Trash2 className="h-3 w-3 mr-1" />
-                          Revoke
+                          {t('userManagement.pendingInvitationsCard.revoke')}
                         </Button>
                       </div>
                     </TableCell>
@@ -700,56 +703,56 @@ export default function UserManagement() {
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="!max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit User: {editingUser?.username}</DialogTitle>
+            <DialogTitle>{t('userManagement.editDialog.title', { username: editingUser?.username })}</DialogTitle>
             <DialogDescription>
-              Update user details or set a new password
+              {t('userManagement.editDialog.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="edit-username">Username</Label>
+              <Label htmlFor="edit-username">{t('userManagement.editDialog.usernameLabel')}</Label>
               <Input
                 id="edit-username"
                 value={editUsername}
                 onChange={(e) => setEditUsername(e.target.value)}
-                placeholder="username"
+                placeholder={t('userManagement.createDialog.usernamePlaceholder')}
                 disabled={editLoading}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-email">Email Address</Label>
+              <Label htmlFor="edit-email">{t('userManagement.editDialog.emailLabel')}</Label>
               <Input
                 id="edit-email"
                 type="email"
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
-                placeholder="user@example.com"
+                placeholder={t('userManagement.createDialog.emailPlaceholder')}
                 disabled={editLoading}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-fullname">Full Name</Label>
+              <Label htmlFor="edit-fullname">{t('userManagement.editDialog.fullNameLabel')}</Label>
               <Input
                 id="edit-fullname"
                 value={editFullName}
                 onChange={(e) => setEditFullName(e.target.value)}
-                placeholder="John Doe"
+                placeholder={t('userManagement.createDialog.fullNamePlaceholder')}
                 disabled={editLoading}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-password">New Password</Label>
+              <Label htmlFor="edit-password">{t('userManagement.editDialog.passwordLabel')}</Label>
               <Input
                 id="edit-password"
                 type="password"
                 value={editPassword}
                 onChange={(e) => setEditPassword(e.target.value)}
-                placeholder="Leave blank to keep current password"
+                placeholder={t('userManagement.editDialog.passwordPlaceholder')}
                 disabled={editLoading}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-role">Role</Label>
+              <Label htmlFor="edit-role">{t('userManagement.editDialog.roleLabel')}</Label>
               <Select
                 value={editRole}
                 onValueChange={(value: any) => setEditRole(value)}
@@ -759,14 +762,14 @@ export default function UserManagement() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="admin">Admin - Full access</SelectItem>
-                  <SelectItem value="standard">Standard - Create & edit own resources</SelectItem>
-                  <SelectItem value="read_only">Read-only - View only</SelectItem>
+                  <SelectItem value="admin">{t('userManagement.createDialog.roleOptions.admin', { role: t('common:roles.admin') })}</SelectItem>
+                  <SelectItem value="standard">{t('userManagement.createDialog.roleOptions.standard', { role: t('common:roles.standard') })}</SelectItem>
+                  <SelectItem value="read_only">{t('userManagement.createDialog.roleOptions.readOnly', { role: t('common:roles.read_only') })}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-active">Account Status</Label>
+              <Label htmlFor="edit-active">{t('userManagement.editDialog.statusLabel')}</Label>
               <Select
                 value={editIsActive ? 'active' : 'inactive'}
                 onValueChange={(value) => setEditIsActive(value === 'active')}
@@ -776,8 +779,8 @@ export default function UserManagement() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="active">Active - User can log in</SelectItem>
-                  <SelectItem value="inactive">Inactive - User is blocked</SelectItem>
+                  <SelectItem value="active">{t('userManagement.editDialog.statusActive')}</SelectItem>
+                  <SelectItem value="inactive">{t('userManagement.editDialog.statusInactive')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -796,18 +799,18 @@ export default function UserManagement() {
               }}
               disabled={editLoading}
             >
-              Cancel
+              {t('userManagement.editDialog.cancel')}
             </Button>
             <Button onClick={handleEditUser} disabled={editLoading}>
               {editLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
+                  {t('userManagement.editDialog.saving')}
                 </>
               ) : (
                 <>
                   <RefreshCw className="mr-2 h-4 w-4" />
-                  Save Changes
+                  {t('userManagement.editDialog.submit')}
                 </>
               )}
             </Button>
@@ -820,16 +823,21 @@ export default function UserManagement() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center text-destructive">
               <AlertTriangle className="h-5 w-5 mr-2" />
-              Confirm Deletion
+              {t('userManagement.deleteDialog.title')}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to permanently delete <strong>{userToDelete?.username}</strong>?
+              <Trans
+                i18nKey="userManagement.deleteDialog.description"
+                t={t}
+                values={{ username: userToDelete?.username }}
+                components={{ strong: <strong /> }}
+              />
               <br /><br />
-              This action cannot be undone. All associated data, including products, diagrams, and invitations, will be permanently removed from the system.
+              {t('userManagement.deleteDialog.warning')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={editLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={editLoading}>{t('userManagement.deleteDialog.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={(e) => {
@@ -839,7 +847,7 @@ export default function UserManagement() {
               disabled={editLoading}
             >
               {editLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Trash2 className="h-4 w-4 mr-2" />}
-              Delete User
+              {t('userManagement.deleteDialog.submit')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

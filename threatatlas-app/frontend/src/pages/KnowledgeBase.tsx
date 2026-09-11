@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { frameworksApi, threatsApi, mitigationsApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -90,6 +91,7 @@ interface Mitigation {
 }
 
 export default function KnowledgeBase() {
+  const { t } = useTranslation(['knowledge', 'common']);
   const { canWrite } = useAuth();
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
   const [selectedFramework, setSelectedFramework] = useState<number | null>(null);
@@ -153,7 +155,7 @@ export default function KnowledgeBase() {
       }
     } catch (error) {
       console.error('Error loading frameworks:', error);
-      toast.error('Failed to load frameworks. Please try again.');
+      toast.error(t('knowledgeBase.toasts.loadFrameworksError'));
     } finally {
       setLoading(false);
     }
@@ -165,7 +167,7 @@ export default function KnowledgeBase() {
       setThreats(response.data);
     } catch (error) {
       console.error('Error loading threats:', error);
-      toast.error('Failed to load threats. Please try again.');
+      toast.error(t('knowledgeBase.toasts.loadThreatsError'));
     }
   };
 
@@ -175,7 +177,7 @@ export default function KnowledgeBase() {
       setMitigations(response.data);
     } catch (error) {
       console.error('Error loading mitigations:', error);
-      toast.error('Failed to load mitigations. Please try again.');
+      toast.error(t('knowledgeBase.toasts.loadMitigationsError'));
     }
   };
 
@@ -187,10 +189,10 @@ export default function KnowledgeBase() {
       setFrameworkForm({ name: '', description: '' });
       loadFrameworks();
       setSelectedFramework(response.data.id);
-      toast.success('Framework created successfully.');
+      toast.success(t('knowledgeBase.toasts.frameworkCreated'));
     } catch (error) {
       console.error('Error creating framework:', error);
-      toast.error('Failed to create framework. Please try again.');
+      toast.error(t('knowledgeBase.toasts.frameworkCreateError'));
     }
   };
 
@@ -202,16 +204,16 @@ export default function KnowledgeBase() {
       setEditingFramework(null);
       setFrameworkForm({ name: '', description: '' });
       loadFrameworks();
-      toast.success('Framework updated successfully.');
+      toast.success(t('knowledgeBase.toasts.frameworkUpdated'));
     } catch (error) {
       console.error('Error updating framework:', error);
-      toast.error('Failed to update framework. Please try again.');
+      toast.error(t('knowledgeBase.toasts.frameworkUpdateError'));
     }
   };
 
   const openDeleteFrameworkDialog = (framework: Framework) => {
     if (!framework.is_custom) {
-      alert('Cannot delete pre-defined frameworks');
+      alert(t('knowledgeBase.toasts.cannotDeletePredefinedFramework'));
       return;
     }
     setFrameworkToDelete(framework);
@@ -229,10 +231,10 @@ export default function KnowledgeBase() {
         setSelectedFramework(null);
       }
       loadFrameworks();
-      toast.success('Framework deleted successfully.');
+      toast.success(t('knowledgeBase.toasts.frameworkDeleted'));
     } catch (error) {
       console.error('Error deleting framework:', error);
-      toast.error('Failed to delete framework. Please try again.');
+      toast.error(t('knowledgeBase.toasts.frameworkDeleteError'));
     }
   };
 
@@ -261,10 +263,10 @@ export default function KnowledgeBase() {
       setThreatDialogOpen(false);
       setThreatForm({ name: '', description: '', category: '' });
       loadThreats(selectedFramework);
-      toast.success('Threat created successfully.');
+      toast.success(t('knowledgeBase.toasts.threatCreated'));
     } catch (error) {
       console.error('Error creating threat:', error);
-      toast.error('Failed to create threat. Please try again.');
+      toast.error(t('knowledgeBase.toasts.threatCreateError'));
     }
   };
 
@@ -276,10 +278,10 @@ export default function KnowledgeBase() {
       setEditingThreat(null);
       setThreatForm({ name: '', description: '', category: '' });
       if (selectedFramework) loadThreats(selectedFramework);
-      toast.success('Threat updated successfully.');
+      toast.success(t('knowledgeBase.toasts.threatUpdated'));
     } catch (error) {
       console.error('Error updating threat:', error);
-      toast.error('Failed to update threat. Please try again.');
+      toast.error(t('knowledgeBase.toasts.threatUpdateError'));
     }
   };
 
@@ -295,10 +297,10 @@ export default function KnowledgeBase() {
       setDeleteThreatOpen(false);
       setThreatToDelete(null);
       if (selectedFramework) loadThreats(selectedFramework);
-      toast.success('Threat deleted successfully.');
+      toast.success(t('knowledgeBase.toasts.threatDeleted'));
     } catch (error) {
       console.error('Error deleting threat:', error);
-      toast.error('Failed to delete threat. Please try again.');
+      toast.error(t('knowledgeBase.toasts.threatDeleteError'));
     }
   };
 
@@ -306,10 +308,10 @@ export default function KnowledgeBase() {
     try {
       await threatsApi.revert(threat.id);
       if (selectedFramework) loadThreats(selectedFramework);
-      toast.success('Threat reverted to original.');
+      toast.success(t('knowledgeBase.toasts.threatReverted'));
     } catch (error) {
       console.error('Error reverting threat:', error);
-      toast.error('Failed to revert threat.');
+      toast.error(t('knowledgeBase.toasts.threatRevertError'));
     }
   };
 
@@ -339,10 +341,10 @@ export default function KnowledgeBase() {
       setMitigationDialogOpen(false);
       setMitigationForm({ name: '', description: '', category: '' });
       loadMitigations(selectedFramework);
-      toast.success('Mitigation created successfully.');
+      toast.success(t('knowledgeBase.toasts.mitigationCreated'));
     } catch (error) {
       console.error('Error creating mitigation:', error);
-      toast.error('Failed to create mitigation. Please try again.');
+      toast.error(t('knowledgeBase.toasts.mitigationCreateError'));
     }
   };
 
@@ -354,10 +356,10 @@ export default function KnowledgeBase() {
       setEditingMitigation(null);
       setMitigationForm({ name: '', description: '', category: '' });
       if (selectedFramework) loadMitigations(selectedFramework);
-      toast.success('Mitigation updated successfully.');
+      toast.success(t('knowledgeBase.toasts.mitigationUpdated'));
     } catch (error) {
       console.error('Error updating mitigation:', error);
-      toast.error('Failed to update mitigation. Please try again.');
+      toast.error(t('knowledgeBase.toasts.mitigationUpdateError'));
     }
   };
 
@@ -373,10 +375,10 @@ export default function KnowledgeBase() {
       setDeleteMitigationOpen(false);
       setMitigationToDelete(null);
       if (selectedFramework) loadMitigations(selectedFramework);
-      toast.success('Mitigation deleted successfully.');
+      toast.success(t('knowledgeBase.toasts.mitigationDeleted'));
     } catch (error) {
       console.error('Error deleting mitigation:', error);
-      toast.error('Failed to delete mitigation. Please try again.');
+      toast.error(t('knowledgeBase.toasts.mitigationDeleteError'));
     }
   };
 
@@ -384,10 +386,10 @@ export default function KnowledgeBase() {
     try {
       await mitigationsApi.revert(mitigation.id);
       if (selectedFramework) loadMitigations(selectedFramework);
-      toast.success('Mitigation reverted to original.');
+      toast.success(t('knowledgeBase.toasts.mitigationReverted'));
     } catch (error) {
       console.error('Error reverting mitigation:', error);
-      toast.error('Failed to revert mitigation.');
+      toast.error(t('knowledgeBase.toasts.mitigationRevertError'));
     }
   };
 
@@ -435,7 +437,7 @@ export default function KnowledgeBase() {
         {canWrite && (
           <Button onClick={() => openFrameworkDialog()} className="gap-2">
             <Plus className="h-4 w-4" />
-            New Framework
+            {t('knowledgeBase.newFramework')}
           </Button>
         )}
       </div>
@@ -445,7 +447,7 @@ export default function KnowledgeBase() {
           <CardContent className="flex items-center justify-center p-16">
             <div className="flex flex-col items-center gap-3">
               <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-              <p className="text-sm text-muted-foreground font-medium">Loading knowledge base...</p>
+              <p className="text-sm text-muted-foreground font-medium">{t('knowledgeBase.loading')}</p>
             </div>
           </CardContent>
         </Card>
@@ -478,7 +480,7 @@ export default function KnowledgeBase() {
                         {framework.name}
                       </p>
                       {framework.is_custom && (
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Custom</span>
+                        <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{t('knowledgeBase.frameworkCard.customBadge')}</span>
                       )}
                     </div>
                     {framework.is_custom && canWrite && (
@@ -492,7 +494,7 @@ export default function KnowledgeBase() {
                           <DropdownMenuContent align="end" className="w-40">
                             <DropdownMenuItem onClick={() => openFrameworkDialog(framework)} className="cursor-pointer">
                               <Pencil className="mr-2 h-4 w-4" />
-                              Edit
+                              {t('common:actions.edit')}
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -500,7 +502,7 @@ export default function KnowledgeBase() {
                               className="text-destructive cursor-pointer focus:text-destructive"
                             >
                               <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
+                              {t('common:actions.delete')}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -526,14 +528,14 @@ export default function KnowledgeBase() {
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-sm">{fw.name}</h3>
                       {fw.is_custom && (
-                        <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-wider">Custom</Badge>
+                        <Badge variant="outline" className="text-[10px] font-semibold uppercase tracking-wider">{t('knowledgeBase.frameworkPanel.customBadge')}</Badge>
                       )}
                       {loadingContent && (
-                        <span className="text-xs text-muted-foreground animate-pulse">Loading threats &amp; mitigations…</span>
+                        <span className="text-xs text-muted-foreground animate-pulse">{t('knowledgeBase.frameworkPanel.loadingContent')}</span>
                       )}
                       {!loadingContent && (
                         <span className="text-xs text-muted-foreground">
-                          {threats.length} threats · {mitigations.length} mitigations
+                          {t('knowledgeBase.frameworkPanel.stats', { threatCount: threats.length, mitigationCount: mitigations.length })}
                         </span>
                       )}
                     </div>
@@ -549,15 +551,15 @@ export default function KnowledgeBase() {
             <TabsList className="grid w-full max-w-[580px] grid-cols-3 h-11 p-1 rounded-xl shadow-sm">
               <TabsTrigger value="threats" className="gap-2 rounded-lg font-semibold transition-all duration-200 data-[state=active]:shadow-sm">
                 <AlertTriangle className="h-4 w-4" />
-                Threats ({threats.length})
+                {t('knowledgeBase.tabs.threats', { count: threats.length })}
               </TabsTrigger>
               <TabsTrigger value="mitigations" className="gap-2 rounded-lg font-semibold transition-all duration-200 data-[state=active]:shadow-sm">
                 <Shield className="h-4 w-4" />
-                Mitigations ({mitigations.length})
+                {t('knowledgeBase.tabs.mitigations', { count: mitigations.length })}
               </TabsTrigger>
               <TabsTrigger value="coverage" className="gap-2 rounded-lg font-semibold transition-all duration-200 data-[state=active]:shadow-sm">
                 <Map className="h-4 w-4" />
-                Coverage
+                {t('knowledgeBase.tabs.coverage')}
               </TabsTrigger>
             </TabsList>
 
@@ -567,7 +569,7 @@ export default function KnowledgeBase() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search threats..."
+                    placeholder={t('knowledgeBase.filters.searchThreatsPlaceholder')}
                     value={threatSearch}
                     onChange={(e) => setThreatSearch(e.target.value)}
                     className="pl-9 rounded-lg border-border/60"
@@ -589,10 +591,10 @@ export default function KnowledgeBase() {
                   disabled={threatCategories.length === 0}
                 >
                   <SelectTrigger className="w-44 rounded-lg border-border/60">
-                    <SelectValue placeholder="All Categories" />
+                    <SelectValue placeholder={t('knowledgeBase.filters.allCategories')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
+                    <SelectItem value="all">{t('knowledgeBase.filters.allCategories')}</SelectItem>
                     {threatCategories.map((cat) => (
                       <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                     ))}
@@ -605,7 +607,7 @@ export default function KnowledgeBase() {
                     className="shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105 rounded-lg font-semibold shrink-0"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Custom Threat
+                    {t('knowledgeBase.addCustomThreat')}
                   </Button>
                 )}
               </div>
@@ -613,7 +615,7 @@ export default function KnowledgeBase() {
               {/* Active filter chips */}
               {(threatSearch || threatCategoryFilter !== 'all') && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-muted-foreground font-medium">Filters:</span>
+                  <span className="text-xs text-muted-foreground font-medium">{t('knowledgeBase.filters.label')}</span>
                   {threatCategoryFilter !== 'all' && (
                     <button
                       onClick={() => setThreatCategoryFilter('all')}
@@ -628,12 +630,12 @@ export default function KnowledgeBase() {
                       onClick={() => setThreatSearch('')}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors"
                     >
-                      "{threatSearch}"
+                      {t('knowledgeBase.filters.searchChipLabel', { query: threatSearch })}
                       <X className="h-3 w-3" />
                     </button>
                   )}
                   <span className="text-xs text-muted-foreground">
-                    — {filteredThreats.length} result{filteredThreats.length !== 1 ? 's' : ''}
+                    {t('knowledgeBase.filters.resultCount', { count: filteredThreats.length })}
                   </span>
                 </div>
               )}
@@ -644,9 +646,9 @@ export default function KnowledgeBase() {
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl mb-4 shadow-sm" style={{ backgroundColor: 'var(--risk-high-muted)' }}>
                       <AlertTriangle className="h-8 w-8" style={{ color: 'var(--risk-high)' }} />
                     </div>
-                    <h3 className="text-lg font-medium mb-2">No threats available</h3>
+                    <h3 className="text-lg font-medium mb-2">{t('knowledgeBase.emptyThreats.title')}</h3>
                     <p className="text-sm text-muted-foreground text-center max-w-sm leading-relaxed">
-                      This framework doesn't have any threats defined yet.
+                      {t('knowledgeBase.emptyThreats.description')}
                     </p>
                   </CardContent>
                 </Card>
@@ -654,9 +656,9 @@ export default function KnowledgeBase() {
                 <Card className="border-dashed rounded-xl">
                   <CardContent className="flex flex-col items-center justify-center p-12">
                     <Search className="h-8 w-8 text-muted-foreground mb-3" />
-                    <h3 className="text-base font-medium mb-1">No threats match your filters</h3>
+                    <h3 className="text-base font-medium mb-1">{t('knowledgeBase.emptyThreatsFiltered.title')}</h3>
                     <p className="text-sm text-muted-foreground text-center">
-                      Try adjusting your search or category filter.
+                      {t('knowledgeBase.emptyThreatsFiltered.description')}
                     </p>
                   </CardContent>
                 </Card>
@@ -667,10 +669,10 @@ export default function KnowledgeBase() {
                       <TableHeader>
                         <TableRow className="hover:bg-transparent border-b border-border/60">
                           <TableHead className="w-[50px]"></TableHead>
-                          <TableHead className="font-bold text-foreground/90">Name</TableHead>
-                          <TableHead className="font-bold text-foreground/90">Category</TableHead>
-                          <TableHead className="font-bold text-foreground/90">Description</TableHead>
-                          <TableHead className="w-[120px] font-bold text-foreground/90">Type</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.name')}</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.category')}</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.description')}</TableHead>
+                          <TableHead className="w-[120px] font-bold text-foreground/90">{t('knowledgeBase.table.type')}</TableHead>
                           <TableHead className="w-[50px]"></TableHead>
                         </TableRow>
                       </TableHeader>
@@ -700,14 +702,14 @@ export default function KnowledgeBase() {
                             <TableCell>
                               {threat.is_custom ? (
                                 <Badge variant="default" className="gap-1.5 font-semibold shadow-sm rounded-lg">
-                                  <Sparkles className="h-3 w-3" />Custom
+                                  <Sparkles className="h-3 w-3" />{t('knowledgeBase.badges.custom')}
                                 </Badge>
                               ) : threat.is_modified ? (
                                 <Badge variant="outline" className="gap-1.5 font-semibold shadow-sm rounded-lg" style={{ borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)', color: 'var(--risk-medium)' }}>
-                                  <Pencil className="h-3 w-3" />Modified
+                                  <Pencil className="h-3 w-3" />{t('knowledgeBase.badges.modified')}
                                 </Badge>
                               ) : (
-                                <Badge variant="secondary" className="font-semibold shadow-sm rounded-lg">Predefined</Badge>
+                                <Badge variant="secondary" className="font-semibold shadow-sm rounded-lg">{t('knowledgeBase.badges.predefined')}</Badge>
                               )}
                             </TableCell>
                             <TableCell>
@@ -721,12 +723,12 @@ export default function KnowledgeBase() {
                                   <DropdownMenuContent align="end" className="w-44">
                                     <DropdownMenuItem onClick={() => openThreatDialog(threat)} className="cursor-pointer">
                                       <Pencil className="mr-2 h-4 w-4" />
-                                      Edit
+                                      {t('common:actions.edit')}
                                     </DropdownMenuItem>
                                     {!threat.is_custom && threat.is_modified && (
                                       <DropdownMenuItem onClick={() => handleRevertThreat(threat)} className="cursor-pointer">
                                         <Undo2 className="mr-2 h-4 w-4" />
-                                        Revert to original
+                                        {t('knowledgeBase.menu.revertToOriginal')}
                                       </DropdownMenuItem>
                                     )}
                                     {threat.is_custom && (
@@ -737,7 +739,7 @@ export default function KnowledgeBase() {
                                           className="text-destructive cursor-pointer focus:text-destructive"
                                         >
                                           <Trash2 className="mr-2 h-4 w-4" />
-                                          Delete
+                                          {t('common:actions.delete')}
                                         </DropdownMenuItem>
                                       </>
                                     )}
@@ -760,7 +762,7 @@ export default function KnowledgeBase() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search mitigations..."
+                    placeholder={t('knowledgeBase.filters.searchMitigationsPlaceholder')}
                     value={mitigationSearch}
                     onChange={(e) => setMitigationSearch(e.target.value)}
                     className="pl-9 rounded-lg border-border/60"
@@ -782,10 +784,10 @@ export default function KnowledgeBase() {
                   disabled={mitigationCategories.length === 0}
                 >
                   <SelectTrigger className="w-44 rounded-lg border-border/60">
-                    <SelectValue placeholder="All Categories" />
+                    <SelectValue placeholder={t('knowledgeBase.filters.allCategories')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
+                    <SelectItem value="all">{t('knowledgeBase.filters.allCategories')}</SelectItem>
                     {mitigationCategories.map((cat) => (
                       <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                     ))}
@@ -798,7 +800,7 @@ export default function KnowledgeBase() {
                     className="shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105 rounded-lg font-semibold shrink-0"
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Custom Mitigation
+                    {t('knowledgeBase.addCustomMitigation')}
                   </Button>
                 )}
               </div>
@@ -806,7 +808,7 @@ export default function KnowledgeBase() {
               {/* Active filter chips */}
               {(mitigationSearch || mitigationCategoryFilter !== 'all') && (
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-muted-foreground font-medium">Filters:</span>
+                  <span className="text-xs text-muted-foreground font-medium">{t('knowledgeBase.filters.label')}</span>
                   {mitigationCategoryFilter !== 'all' && (
                     <button
                       onClick={() => setMitigationCategoryFilter('all')}
@@ -821,12 +823,12 @@ export default function KnowledgeBase() {
                       onClick={() => setMitigationSearch('')}
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors"
                     >
-                      "{mitigationSearch}"
+                      {t('knowledgeBase.filters.searchChipLabel', { query: mitigationSearch })}
                       <X className="h-3 w-3" />
                     </button>
                   )}
                   <span className="text-xs text-muted-foreground">
-                    — {filteredMitigations.length} result{filteredMitigations.length !== 1 ? 's' : ''}
+                    {t('knowledgeBase.filters.resultCount', { count: filteredMitigations.length })}
                   </span>
                 </div>
               )}
@@ -837,9 +839,9 @@ export default function KnowledgeBase() {
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl mb-4 shadow-sm" style={{ backgroundColor: 'var(--risk-low-muted)' }}>
                       <Shield className="h-8 w-8" style={{ color: 'var(--risk-low)' }} />
                     </div>
-                    <h3 className="text-lg font-medium mb-2">No mitigations available</h3>
+                    <h3 className="text-lg font-medium mb-2">{t('knowledgeBase.emptyMitigations.title')}</h3>
                     <p className="text-sm text-muted-foreground text-center max-w-sm leading-relaxed">
-                      This framework doesn't have any mitigations defined yet.
+                      {t('knowledgeBase.emptyMitigations.description')}
                     </p>
                   </CardContent>
                 </Card>
@@ -847,9 +849,9 @@ export default function KnowledgeBase() {
                 <Card className="border-dashed rounded-xl">
                   <CardContent className="flex flex-col items-center justify-center p-12">
                     <Search className="h-8 w-8 text-muted-foreground mb-3" />
-                    <h3 className="text-base font-medium mb-1">No mitigations match your filters</h3>
+                    <h3 className="text-base font-medium mb-1">{t('knowledgeBase.emptyMitigationsFiltered.title')}</h3>
                     <p className="text-sm text-muted-foreground text-center">
-                      Try adjusting your search or category filter.
+                      {t('knowledgeBase.emptyMitigationsFiltered.description')}
                     </p>
                   </CardContent>
                 </Card>
@@ -860,10 +862,10 @@ export default function KnowledgeBase() {
                       <TableHeader>
                         <TableRow className="hover:bg-transparent border-b border-border/60">
                           <TableHead className="w-[50px]"></TableHead>
-                          <TableHead className="font-bold text-foreground/90">Name</TableHead>
-                          <TableHead className="font-bold text-foreground/90">Category</TableHead>
-                          <TableHead className="font-bold text-foreground/90">Description</TableHead>
-                          <TableHead className="w-[120px] font-bold text-foreground/90">Type</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.name')}</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.category')}</TableHead>
+                          <TableHead className="font-bold text-foreground/90">{t('knowledgeBase.table.description')}</TableHead>
+                          <TableHead className="w-[120px] font-bold text-foreground/90">{t('knowledgeBase.table.type')}</TableHead>
                           <TableHead className="w-[50px]"></TableHead>
                         </TableRow>
                       </TableHeader>
@@ -893,14 +895,14 @@ export default function KnowledgeBase() {
                             <TableCell>
                               {mitigation.is_custom ? (
                                 <Badge variant="default" className="gap-1.5 font-semibold shadow-sm rounded-lg">
-                                  <Sparkles className="h-3 w-3" />Custom
+                                  <Sparkles className="h-3 w-3" />{t('knowledgeBase.badges.custom')}
                                 </Badge>
                               ) : mitigation.is_modified ? (
                                 <Badge variant="outline" className="gap-1.5 font-semibold shadow-sm rounded-lg" style={{ borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)', color: 'var(--risk-medium)' }}>
-                                  <Pencil className="h-3 w-3" />Modified
+                                  <Pencil className="h-3 w-3" />{t('knowledgeBase.badges.modified')}
                                 </Badge>
                               ) : (
-                                <Badge variant="secondary" className="font-semibold shadow-sm rounded-lg">Predefined</Badge>
+                                <Badge variant="secondary" className="font-semibold shadow-sm rounded-lg">{t('knowledgeBase.badges.predefined')}</Badge>
                               )}
                             </TableCell>
                             <TableCell>
@@ -914,12 +916,12 @@ export default function KnowledgeBase() {
                                   <DropdownMenuContent align="end" className="w-44">
                                     <DropdownMenuItem onClick={() => openMitigationDialog(mitigation)} className="cursor-pointer">
                                       <Pencil className="mr-2 h-4 w-4" />
-                                      Edit
+                                      {t('common:actions.edit')}
                                     </DropdownMenuItem>
                                     {!mitigation.is_custom && mitigation.is_modified && (
                                       <DropdownMenuItem onClick={() => handleRevertMitigation(mitigation)} className="cursor-pointer">
                                         <Undo2 className="mr-2 h-4 w-4" />
-                                        Revert to original
+                                        {t('knowledgeBase.menu.revertToOriginal')}
                                       </DropdownMenuItem>
                                     )}
                                     {mitigation.is_custom && (
@@ -930,7 +932,7 @@ export default function KnowledgeBase() {
                                           className="text-destructive cursor-pointer focus:text-destructive"
                                         >
                                           <Trash2 className="mr-2 h-4 w-4" />
-                                          Delete
+                                          {t('common:actions.delete')}
                                         </DropdownMenuItem>
                                       </>
                                     )}
@@ -959,9 +961,9 @@ export default function KnowledgeBase() {
                     <Card className="border-dashed border-2 rounded-xl">
                       <CardContent className="flex flex-col items-center justify-center p-16">
                         <Map className="h-10 w-10 text-muted-foreground mb-3" />
-                        <h3 className="text-base font-medium mb-1">No coverage data</h3>
+                        <h3 className="text-base font-medium mb-1">{t('knowledgeBase.coverage.noDataTitle')}</h3>
                         <p className="text-sm text-muted-foreground text-center">
-                          Add threats and mitigations to this framework to see coverage.
+                          {t('knowledgeBase.coverage.noDataDescription')}
                         </p>
                       </CardContent>
                     </Card>
@@ -975,8 +977,8 @@ export default function KnowledgeBase() {
                 }));
 
                 const chartConfig = {
-                  threats: { label: 'Threats', color: 'var(--risk-high)' },
-                  mitigations: { label: 'Mitigations', color: 'var(--risk-low)' },
+                  threats: { label: t('knowledgeBase.coverage.chartThreats'), color: 'var(--risk-high)' },
+                  mitigations: { label: t('knowledgeBase.coverage.chartMitigations'), color: 'var(--risk-low)' },
                 } satisfies ChartConfig;
 
                 const totalThreats = threats.length;
@@ -996,10 +998,10 @@ export default function KnowledgeBase() {
                     {/* Summary strip */}
                     <div className="grid grid-cols-4 gap-3">
                       {[
-                        { label: 'Categories', value: allCategories.length, color: '' },
-                        { label: 'Threats', value: totalThreats, colorVar: 'var(--risk-high)' },
-                        { label: 'Mitigations', value: totalMitigations, colorVar: 'var(--risk-low)' },
-                        { label: 'Avg Coverage', value: `${overallCoverage}%`, colorVar: coverageColor },
+                        { label: t('knowledgeBase.coverage.summary.categories'), value: allCategories.length, color: '' },
+                        { label: t('knowledgeBase.coverage.summary.threats'), value: totalThreats, colorVar: 'var(--risk-high)' },
+                        { label: t('knowledgeBase.coverage.summary.mitigations'), value: totalMitigations, colorVar: 'var(--risk-low)' },
+                        { label: t('knowledgeBase.coverage.summary.avgCoverage'), value: `${overallCoverage}%`, colorVar: coverageColor },
                       ].map(({ label, value, colorVar }) => (
                         <Card key={label} className="rounded-xl">
                           <CardContent className="p-3 text-center">
@@ -1056,38 +1058,38 @@ export default function KnowledgeBase() {
       <Dialog open={frameworkDialogOpen} onOpenChange={setFrameworkDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingFramework ? 'Edit Framework' : 'Create Custom Framework'}</DialogTitle>
+            <DialogTitle>{editingFramework ? t('knowledgeBase.frameworkDialog.editTitle') : t('knowledgeBase.frameworkDialog.createTitle')}</DialogTitle>
             <DialogDescription>
-              {editingFramework ? 'Update framework details.' : 'Define a new threat modeling framework.'}
+              {editingFramework ? t('knowledgeBase.frameworkDialog.editDescription') : t('knowledgeBase.frameworkDialog.createDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-3">
             <div className="grid gap-2">
-              <Label htmlFor="framework-name">Name</Label>
+              <Label htmlFor="framework-name">{t('knowledgeBase.frameworkDialog.nameLabel')}</Label>
               <Input
                 id="framework-name"
                 value={frameworkForm.name}
                 onChange={(e) => setFrameworkForm({ ...frameworkForm, name: e.target.value })}
-                placeholder="e.g., STRIDE for Cloud"
+                placeholder={t('knowledgeBase.frameworkDialog.namePlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="framework-description">Description</Label>
+              <Label htmlFor="framework-description">{t('knowledgeBase.frameworkDialog.descriptionLabel')}</Label>
               <Textarea
                 id="framework-description"
                 value={frameworkForm.description}
                 onChange={(e) => setFrameworkForm({ ...frameworkForm, description: e.target.value })}
-                placeholder="Briefly describe the purpose of this framework"
+                placeholder={t('knowledgeBase.frameworkDialog.descriptionPlaceholder')}
                 rows={3}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setFrameworkDialogOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button onClick={editingFramework ? handleUpdateFramework : handleCreateFramework}>
-              {editingFramework ? 'Save Changes' : 'Create Framework'}
+              {editingFramework ? t('knowledgeBase.frameworkDialog.saveChanges') : t('knowledgeBase.frameworkDialog.create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1097,23 +1099,23 @@ export default function KnowledgeBase() {
       <Dialog open={threatDialogOpen} onOpenChange={setThreatDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingThreat ? 'Edit Threat' : 'Add Custom Threat'}</DialogTitle>
+            <DialogTitle>{editingThreat ? t('knowledgeBase.threatDialog.editTitle') : t('knowledgeBase.threatDialog.createTitle')}</DialogTitle>
             <DialogDescription>
-              {editingThreat ? 'Update threat information.' : 'Create a custom threat for this framework.'}
+              {editingThreat ? t('knowledgeBase.threatDialog.editDescription') : t('knowledgeBase.threatDialog.createDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-3">
             <div className="grid gap-2">
-              <Label htmlFor="threat-name">Name</Label>
+              <Label htmlFor="threat-name">{t('knowledgeBase.threatDialog.nameLabel')}</Label>
               <Input
                 id="threat-name"
                 value={threatForm.name}
                 onChange={(e) => setThreatForm({ ...threatForm, name: e.target.value })}
-                placeholder="Enter threat name"
+                placeholder={t('knowledgeBase.threatDialog.namePlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="threat-category">Category</Label>
+              <Label htmlFor="threat-category">{t('knowledgeBase.threatDialog.categoryLabel')}</Label>
               {threatCategories.length > 0 ? (
                 <>
                   <Select
@@ -1125,7 +1127,7 @@ export default function KnowledgeBase() {
                     }}
                   >
                     <SelectTrigger id="threat-category">
-                      <SelectValue placeholder="Select a category" />
+                      <SelectValue placeholder={t('knowledgeBase.threatDialog.categoryPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {threatCategories.map((category) => (
@@ -1133,12 +1135,12 @@ export default function KnowledgeBase() {
                           {category}
                         </SelectItem>
                       ))}
-                      <SelectItem value="__custom__">Other (custom)</SelectItem>
+                      <SelectItem value="__custom__">{t('knowledgeBase.threatDialog.customCategoryOption')}</SelectItem>
                     </SelectContent>
                   </Select>
                   {(!threatCategories.includes(threatForm.category) || threatForm.category === '') && (
                     <Input
-                      placeholder="Enter custom category name"
+                      placeholder={t('knowledgeBase.threatDialog.customCategoryPlaceholder')}
                       value={threatForm.category}
                       onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })}
                       className="mt-2"
@@ -1150,27 +1152,27 @@ export default function KnowledgeBase() {
                   id="threat-category"
                   value={threatForm.category}
                   onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })}
-                  placeholder="e.g., Spoofing, Tampering, etc."
+                  placeholder={t('knowledgeBase.threatDialog.categoryFreeformPlaceholder')}
                 />
               )}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="threat-description">Description</Label>
+              <Label htmlFor="threat-description">{t('knowledgeBase.threatDialog.descriptionLabel')}</Label>
               <Textarea
                 id="threat-description"
                 value={threatForm.description}
                 onChange={(e) => setThreatForm({ ...threatForm, description: e.target.value })}
-                placeholder="Describe the threat in detail"
+                placeholder={t('knowledgeBase.threatDialog.descriptionPlaceholder')}
                 rows={4}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setThreatDialogOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button onClick={editingThreat ? handleUpdateThreat : handleCreateThreat}>
-              {editingThreat ? 'Save Changes' : 'Create Threat'}
+              {editingThreat ? t('knowledgeBase.threatDialog.saveChanges') : t('knowledgeBase.threatDialog.create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1180,23 +1182,23 @@ export default function KnowledgeBase() {
       <Dialog open={mitigationDialogOpen} onOpenChange={setMitigationDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editingMitigation ? 'Edit Mitigation' : 'Add Custom Mitigation'}</DialogTitle>
+            <DialogTitle>{editingMitigation ? t('knowledgeBase.mitigationDialog.editTitle') : t('knowledgeBase.mitigationDialog.createTitle')}</DialogTitle>
             <DialogDescription>
-              {editingMitigation ? 'Update mitigation information.' : 'Create a custom mitigation for this framework.'}
+              {editingMitigation ? t('knowledgeBase.mitigationDialog.editDescription') : t('knowledgeBase.mitigationDialog.createDescription')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-3">
             <div className="grid gap-2">
-              <Label htmlFor="mitigation-name">Name</Label>
+              <Label htmlFor="mitigation-name">{t('knowledgeBase.mitigationDialog.nameLabel')}</Label>
               <Input
                 id="mitigation-name"
                 value={mitigationForm.name}
                 onChange={(e) => setMitigationForm({ ...mitigationForm, name: e.target.value })}
-                placeholder="Enter mitigation name"
+                placeholder={t('knowledgeBase.mitigationDialog.namePlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="mitigation-category">Category</Label>
+              <Label htmlFor="mitigation-category">{t('knowledgeBase.mitigationDialog.categoryLabel')}</Label>
               {mitigationCategories.length > 0 ? (
                 <>
                   <Select
@@ -1208,7 +1210,7 @@ export default function KnowledgeBase() {
                     }}
                   >
                     <SelectTrigger id="mitigation-category">
-                      <SelectValue placeholder="Select a category" />
+                      <SelectValue placeholder={t('knowledgeBase.mitigationDialog.categoryPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
                       {mitigationCategories.map((category) => (
@@ -1216,12 +1218,12 @@ export default function KnowledgeBase() {
                           {category}
                         </SelectItem>
                       ))}
-                      <SelectItem value="__custom__">Other (custom)</SelectItem>
+                      <SelectItem value="__custom__">{t('knowledgeBase.mitigationDialog.customCategoryOption')}</SelectItem>
                     </SelectContent>
                   </Select>
                   {(!mitigationCategories.includes(mitigationForm.category) || mitigationForm.category === '') && (
                     <Input
-                      placeholder="Enter custom category name"
+                      placeholder={t('knowledgeBase.mitigationDialog.customCategoryPlaceholder')}
                       value={mitigationForm.category}
                       onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })}
                       className="mt-2"
@@ -1233,27 +1235,27 @@ export default function KnowledgeBase() {
                   id="mitigation-category"
                   value={mitigationForm.category}
                   onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })}
-                  placeholder="e.g., Authentication, Encryption, etc."
+                  placeholder={t('knowledgeBase.mitigationDialog.categoryFreeformPlaceholder')}
                 />
               )}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="mitigation-description">Description</Label>
+              <Label htmlFor="mitigation-description">{t('knowledgeBase.mitigationDialog.descriptionLabel')}</Label>
               <Textarea
                 id="mitigation-description"
                 value={mitigationForm.description}
                 onChange={(e) => setMitigationForm({ ...mitigationForm, description: e.target.value })}
-                placeholder="Describe the mitigation in detail"
+                placeholder={t('knowledgeBase.mitigationDialog.descriptionPlaceholder')}
                 rows={4}
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setMitigationDialogOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button onClick={editingMitigation ? handleUpdateMitigation : handleCreateMitigation}>
-              {editingMitigation ? 'Save Changes' : 'Create Mitigation'}
+              {editingMitigation ? t('knowledgeBase.mitigationDialog.saveChanges') : t('knowledgeBase.mitigationDialog.create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1263,15 +1265,15 @@ export default function KnowledgeBase() {
       <AlertDialog open={deleteFrameworkOpen} onOpenChange={setDeleteFrameworkOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Framework</AlertDialogTitle>
+            <AlertDialogTitle>{t('knowledgeBase.deleteFrameworkDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{frameworkToDelete?.name}"? All custom threats and mitigations in this framework will also be deleted. This action cannot be undone.
+              {t('knowledgeBase.deleteFrameworkDialog.description', { name: frameworkToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteFramework} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1281,15 +1283,15 @@ export default function KnowledgeBase() {
       <AlertDialog open={deleteThreatOpen} onOpenChange={setDeleteThreatOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Threat</AlertDialogTitle>
+            <AlertDialogTitle>{t('knowledgeBase.deleteThreatDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{threatToDelete?.name}"? This action cannot be undone.
+              {t('knowledgeBase.deleteThreatDialog.description', { name: threatToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteThreat} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1299,15 +1301,15 @@ export default function KnowledgeBase() {
       <AlertDialog open={deleteMitigationOpen} onOpenChange={setDeleteMitigationOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Mitigation</AlertDialogTitle>
+            <AlertDialogTitle>{t('knowledgeBase.deleteMitigationDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{mitigationToDelete?.name}"? This action cannot be undone.
+              {t('knowledgeBase.deleteMitigationDialog.description', { name: mitigationToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteMitigation} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

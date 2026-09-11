@@ -1,0 +1,129 @@
+{
+  "mitigationManagement": {
+    "title": "Mitigations ({{count}})",
+    "add": "Add",
+    "loading": "Loading mitigations...",
+    "unknownUser": "Unknown User",
+    "empty": {
+      "text": "No mitigations attached"
+    },
+    "status": {
+      "label": "Status:",
+      "proposed": "Proposed",
+      "implemented": "Implemented",
+      "verified": "Verified"
+    },
+    "addDialog": {
+      "title": "Add Mitigation",
+      "description": "Select a mitigation from the knowledge base to attach to this element.",
+      "searchPlaceholder": "Search mitigations...",
+      "frameworkPlaceholder": "Framework",
+      "allFrameworks": "All Frameworks",
+      "noResults": "No mitigations found matching your criteria",
+      "custom": "Custom"
+    },
+    "toasts": {
+      "loadError": "Failed to load mitigations",
+      "attachSuccess": "Mitigation attached successfully",
+      "attachError": "Failed to attach mitigation",
+      "updateSuccess": "Mitigation updated",
+      "updateError": "Failed to update mitigation",
+      "removeSuccess": "Mitigation removed",
+      "removeError": "Failed to remove mitigation"
+    }
+  },
+  "acceptRiskDialog": {
+    "title": "Accept Risk — {{threatName}}",
+    "description": "Document why this risk is being accepted. A justification is required.",
+    "optional": "(optional)",
+    "justification": {
+      "label": "Justification",
+      "placeholder": "Explain why this risk is being accepted (minimum 10 characters)...",
+      "error": "Justification must be at least 10 characters."
+    },
+    "approver": {
+      "label": "Approver",
+      "loading": "Loading members…",
+      "placeholder": "Select approver",
+      "none": "— None —"
+    },
+    "reviewDate": {
+      "label": "Review Date"
+    },
+    "confirm": "Accept Risk"
+  },
+  "riskSelector": {
+    "likelihood": {
+      "label": "Likelihood",
+      "1": "Rare",
+      "2": "Unlikely",
+      "3": "Possible",
+      "4": "Likely",
+      "5": "Certain"
+    },
+    "impact": {
+      "label": "Impact",
+      "1": "Negligible",
+      "2": "Minor",
+      "3": "Moderate",
+      "4": "Major",
+      "5": "Severe"
+    },
+    "notSet": "Not set"
+  },
+  "aiProposalCard": {
+    "typeLabel": {
+      "riskAssessment": "Risk Assessment",
+      "createModel": "Create Threat Model",
+      "suggestThreat": "AI Suggestion — New Threat",
+      "suggestMitigation": "AI Suggestion — New Mitigation",
+      "removeThreat": "Remove Threat",
+      "removeMitigation": "Remove Mitigation",
+      "threatProposal": "Threat Proposal",
+      "mitigationProposal": "Mitigation Proposal"
+    },
+    "addsToKb": "Adds to KB",
+    "elementType": {
+      "process": "Process",
+      "dataStore": "Data Store",
+      "externalEntity": "External Entity",
+      "trustBoundary": "Trust Boundary",
+      "dataFlow": "Data Flow",
+      "element": "Element"
+    },
+    "riskUpdate": {
+      "threat": "Threat",
+      "element": "Element",
+      "riskScore": "Risk Score",
+      "likelihood": "Likelihood <strong>{{value}}</strong>/5",
+      "impact": "Impact <strong>{{value}}</strong>/5"
+    },
+    "severity": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "critical": "critical"
+    },
+    "confidence": {
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "actions": {
+      "applyRiskScore": "Apply Risk Score",
+      "createModel": "Create Model",
+      "addToKbApply": "Add to KB & Apply",
+      "removeFromDiagram": "Remove from Diagram",
+      "addToDiagram": "Add to Diagram",
+      "dismiss": "Dismiss"
+    },
+    "status": {
+      "riskScoreApplied": "Risk score applied",
+      "modelCreated": "Threat model created",
+      "addedToKb": "Added to KB & diagram",
+      "removedFromDiagram": "Removed from diagram",
+      "addedToDiagram": "Added to diagram",
+      "dismissed": "Dismissed"
+    }
+  }
+}

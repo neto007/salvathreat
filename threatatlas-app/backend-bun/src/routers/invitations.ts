@@ -233,6 +233,7 @@ invitationsRouter.post("/:token/accept", async (c) => {
 		effectiveRole: computeEffectiveRole(newUser.role, []),
 		ldapProvider: newUser.ldap_provider,
 		createdAt: newUser.created_at,
+		locale: newUser.locale,
 	};
 	return c.json(serializeUser(authUser), 201);
 });

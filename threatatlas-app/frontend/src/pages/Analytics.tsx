@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
@@ -55,6 +56,7 @@ function AnalyticsSkeleton() {
 }
 
 export default function Analytics() {
+  const { t } = useTranslation('dashboard');
   const [data, setData] = useState<PortfolioAnalytics | null>(null);
   const [diagrams, setDiagrams] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,13 +74,13 @@ export default function Analytics() {
         setDiagrams(diagRes.data);
       } catch (error) {
         console.error("Error fetching analytics data", error);
-        toast.error('Failed to load analytics data');
+        toast.error(t('analytics.toast.loadError'));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, []);
+  }, [t]);
 
   // ====== METRICS (all server-aggregated) ======
   const totalThreats = data?.totals.threats ?? 0;
@@ -131,31 +133,31 @@ export default function Analytics() {
 
   // ====== CONFIGURATIONS ======
   const threatStatusConfig = {
-    identified: { label: "Identified", color: "var(--destructive)" },
-    mitigated: { label: "Mitigated", color: "var(--risk-low)" },
-    accepted: { label: "Accepted", color: "var(--muted-foreground)" },
+    identified: { label: t('analytics.config.threatStatus.identified'), color: "var(--destructive)" },
+    mitigated: { label: t('analytics.config.threatStatus.mitigated'), color: "var(--risk-low)" },
+    accepted: { label: t('analytics.config.threatStatus.accepted'), color: "var(--muted-foreground)" },
   } satisfies ChartConfig;
 
   const mitigationStatusConfig = {
-    proposed: { label: "Proposed", color: "var(--chart-4)" },
-    implemented: { label: "Implemented", color: "var(--chart-3)" },
-    verified: { label: "Verified", color: "var(--risk-low)" },
+    proposed: { label: t('analytics.config.mitigationStatus.proposed'), color: "var(--chart-4)" },
+    implemented: { label: t('analytics.config.mitigationStatus.implemented'), color: "var(--chart-3)" },
+    verified: { label: t('analytics.config.mitigationStatus.verified'), color: "var(--risk-low)" },
   } satisfies ChartConfig;
 
   const severityConfig = {
-    critical: { label: "Critical", color: "var(--risk-critical)" },
-    high: { label: "High", color: "var(--risk-high)" },
-    medium: { label: "Medium", color: "var(--risk-medium)" },
-    low: { label: "Low", color: "var(--risk-low)" },
+    critical: { label: t('analytics.config.severity.critical'), color: "var(--risk-critical)" },
+    high: { label: t('analytics.config.severity.high'), color: "var(--risk-high)" },
+    medium: { label: t('analytics.config.severity.medium'), color: "var(--risk-medium)" },
+    low: { label: t('analytics.config.severity.low'), color: "var(--risk-low)" },
   } satisfies ChartConfig;
 
   const categoryConfig = {
-    count: { label: "Threats" },
-    "chart-1": { label: "Chart 1", color: "var(--chart-1)" },
-    "chart-2": { label: "Chart 2", color: "var(--chart-2)" },
-    "chart-3": { label: "Chart 3", color: "var(--chart-3)" },
-    "chart-4": { label: "Chart 4", color: "var(--chart-4)" },
-    "chart-5": { label: "Chart 5", color: "var(--chart-5)" },
+    count: { label: t('analytics.config.category.count') },
+    "chart-1": { label: t('analytics.config.category.chart1'), color: "var(--chart-1)" },
+    "chart-2": { label: t('analytics.config.category.chart2'), color: "var(--chart-2)" },
+    "chart-3": { label: t('analytics.config.category.chart3'), color: "var(--chart-3)" },
+    "chart-4": { label: t('analytics.config.category.chart4'), color: "var(--chart-4)" },
+    "chart-5": { label: t('analytics.config.category.chart5'), color: "var(--chart-5)" },
   } satisfies ChartConfig;
 
   if (loading) return <AnalyticsSkeleton />;
@@ -167,20 +169,20 @@ export default function Analytics() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="animate-fadeInUp shadow-xs border-border/70 bg-gradient-to-br from-card to-card/50" style={{ animationDelay: '0ms' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Total Threats</CardTitle>
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('analytics.kpi.totalThreats.title')}</CardTitle>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive/10">
               <AlertTriangle className="h-4 w-4 text-destructive" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalThreats}</div>
-            <p className="text-xs text-muted-foreground mt-1">Across {data?.totals.products ?? 0} products</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('analytics.kpi.totalThreats.sub', { count: data?.totals.products ?? 0 })}</p>
           </CardContent>
         </Card>
 
         <Card className="animate-fadeInUp shadow-xs border-border/70 bg-gradient-to-br from-card to-card/50" style={{ animationDelay: '60ms' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Mitigation Ratio</CardTitle>
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('analytics.kpi.mitigationRatio.title')}</CardTitle>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
               <CheckCircle2 className="h-4 w-4 text-primary" />
             </div>
@@ -188,26 +190,26 @@ export default function Analytics() {
           <CardContent>
             <div className="text-2xl font-bold">{mitigateRatio}%</div>
             <Progress value={mitigateRatio} className="h-1.5 mt-2 mb-1" />
-            <p className="text-xs text-muted-foreground mt-1">{mitigatedThreats} fully mitigated</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('analytics.kpi.mitigationRatio.sub', { count: mitigatedThreats })}</p>
           </CardContent>
         </Card>
 
         <Card className="animate-fadeInUp shadow-xs border-border/70 bg-gradient-to-br from-card to-card/50" style={{ animationDelay: '120ms' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Critical Assets at Risk</CardTitle>
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('analytics.kpi.criticalAssets.title')}</CardTitle>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: 'var(--risk-high-muted)' }}>
               <Target className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
             </div>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{criticalThreats}</div>
-            <p className="text-xs text-muted-foreground mt-1">{unmitigatedHighCritical} high/critical unmitigated</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('analytics.kpi.criticalAssets.sub', { count: unmitigatedHighCritical })}</p>
           </CardContent>
         </Card>
 
         <Card className="animate-fadeInUp shadow-xs border-border/70 bg-gradient-to-br from-card to-card/50" style={{ animationDelay: '180ms' }}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Risk Reduction</CardTitle>
+            <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t('analytics.kpi.riskReduction.title')}</CardTitle>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg" style={{ backgroundColor: 'var(--risk-low-muted)' }}>
               <TrendingDown className="h-4 w-4" style={{ color: 'var(--risk-low)' }} />
             </div>
@@ -215,7 +217,7 @@ export default function Analytics() {
           <CardContent>
             <div className="text-2xl font-bold">{riskReduction}%</div>
             <Progress value={riskReduction} className="h-1.5 mt-2 mb-1" />
-            <p className="text-xs text-muted-foreground mt-1">{activeMitigations} active controls ({activeRatio}%)</p>
+            <p className="text-xs text-muted-foreground mt-1">{t('analytics.kpi.riskReduction.sub', { count: activeMitigations, percent: activeRatio })}</p>
           </CardContent>
         </Card>
       </div>
@@ -227,16 +229,16 @@ export default function Analytics() {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Activity className="h-4 w-4" style={{ color: 'var(--risk-critical)' }} />
-              Risk Severities
+              {t('analytics.charts.severity.title')}
             </CardTitle>
-            <CardDescription className="text-sm">Identified threats by risk tier across all models</CardDescription>
+            <CardDescription className="text-sm">{t('analytics.charts.severity.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <div className="h-[280px] w-full pt-4">
               <ChartContainer config={severityConfig} className="h-full w-full">
                 <BarChart data={severityData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="severity" tickLine={false} axisLine={false} tickMargin={10} textAnchor="middle" tickFormatter={(val: string) => val.charAt(0).toUpperCase() + val.slice(1)} />
+                  <XAxis dataKey="severity" tickLine={false} axisLine={false} tickMargin={10} textAnchor="middle" tickFormatter={(val: string) => severityConfig[val as keyof typeof severityConfig]?.label ?? val} />
                   <YAxis tickLine={false} axisLine={false} tickMargin={8} />
                   <ChartTooltip cursor={{ fill: 'var(--color-muted)' }} content={<ChartTooltipContent hideLabel />} />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={60} />
@@ -251,9 +253,9 @@ export default function Analytics() {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Shield className="h-4 w-4" style={{ color: 'var(--risk-low)' }} />
-              Mitigation Trajectory
+              {t('analytics.charts.mitigationTrajectory.title')}
             </CardTitle>
-            <CardDescription className="text-sm">Tracking organizational mitigation implementations</CardDescription>
+            <CardDescription className="text-sm">{t('analytics.charts.mitigationTrajectory.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex-1 flex flex-col justify-center">
             <div className="h-[260px] w-full flex items-center justify-center">
@@ -271,7 +273,7 @@ export default function Analytics() {
                                   {totalMitigations}
                                 </tspan>
                                 <tspan x={viewBox.cx} y={(viewBox.cy || 0) + 24} className="fill-muted-foreground text-xs">
-                                  Controls
+                                  {t('analytics.charts.mitigationTrajectory.centerLabel')}
                                 </tspan>
                               </text>
                             )
@@ -287,7 +289,7 @@ export default function Analytics() {
               ) : (
                 <div className="flex flex-col items-center justify-center text-muted-foreground text-sm opacity-60">
                   <Shield className="h-10 w-10 mb-2 opacity-50" />
-                  <p>No mitigations recorded yet.</p>
+                  <p>{t('analytics.charts.mitigationTrajectory.empty')}</p>
                 </div>
               )}
             </div>
@@ -299,9 +301,9 @@ export default function Analytics() {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Layers className="h-4 w-4 text-primary" />
-              Top Threat Taxonomies
+              {t('analytics.charts.topCategories.title')}
             </CardTitle>
-            <CardDescription className="text-sm">Most frequent categorizations observed system-wide</CardDescription>
+            <CardDescription className="text-sm">{t('analytics.charts.topCategories.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <div className="h-[280px] w-full pt-4">
@@ -323,16 +325,16 @@ export default function Analytics() {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <AlertTriangle className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
-              Resolution Posture
+              {t('analytics.charts.threatStatus.title')}
             </CardTitle>
-            <CardDescription className="text-sm">Status mapping of all modeled threats</CardDescription>
+            <CardDescription className="text-sm">{t('analytics.charts.threatStatus.description')}</CardDescription>
           </CardHeader>
           <CardContent className="flex-1">
             <div className="h-[280px] w-full pt-4">
               <ChartContainer config={threatStatusConfig} className="h-full w-full">
                 <BarChart data={threatStatusData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="status" tickLine={false} axisLine={false} tickMargin={8} textAnchor="middle" tickFormatter={(val: string) => val.charAt(0).toUpperCase() + val.slice(1)} />
+                  <XAxis dataKey="status" tickLine={false} axisLine={false} tickMargin={8} textAnchor="middle" tickFormatter={(val: string) => threatStatusConfig[val as keyof typeof threatStatusConfig]?.label ?? val} />
                   <YAxis tickLine={false} axisLine={false} tickMargin={8} />
                   <ChartTooltip cursor={{ fill: 'var(--color-muted)' }} content={<ChartTooltipContent hideLabel />} />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={50} />
@@ -364,20 +366,21 @@ export default function Analytics() {
 
 // ── Top Risk Products ─────────────────────────────────────────────────────────
 function TopRiskProducts({ products }: { products: PortfolioAnalytics['top_risk_products'] }) {
+  const { t } = useTranslation('dashboard');
   return (
     <Card className="shadow-sm border-border/60 rounded-xl">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Target className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
-          Top Risk Products
+          {t('analytics.topRiskProducts.title')}
         </CardTitle>
-        <CardDescription className="text-sm">Most open high/critical threats without active mitigation</CardDescription>
+        <CardDescription className="text-sm">{t('analytics.topRiskProducts.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {products.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground text-sm opacity-60">
             <CheckCircle2 className="h-8 w-8 mb-2 opacity-50" />
-            <p>No products with unmitigated high-risk threats.</p>
+            <p>{t('analytics.topRiskProducts.empty')}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -385,7 +388,7 @@ function TopRiskProducts({ products }: { products: PortfolioAnalytics['top_risk_
               <div key={p.product_id} className="flex items-center justify-between gap-3 text-sm">
                 <span className="font-medium truncate" title={p.product_name}>{p.product_name}</span>
                 <Badge className="h-5 px-2 text-[10px] font-bold shrink-0" style={{ backgroundColor: 'var(--risk-high)', color: '#fff' }}>
-                  {p.open_high_critical} open
+                  {t('analytics.topRiskProducts.openBadge', { count: p.open_high_critical })}
                 </Badge>
               </div>
             ))}
@@ -398,20 +401,21 @@ function TopRiskProducts({ products }: { products: PortfolioAnalytics['top_risk_
 
 // ── Stale Diagrams ──────────────────────────────────────────────────────────────
 function StaleDiagrams({ diagrams }: { diagrams: PortfolioAnalytics['stale_diagrams'] }) {
+  const { t } = useTranslation('dashboard');
   return (
     <Card className="shadow-sm border-border/60 rounded-xl">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Clock className="h-4 w-4 text-muted-foreground" />
-          Stale Models
+          {t('analytics.staleDiagrams.title')}
         </CardTitle>
-        <CardDescription className="text-sm">Diagrams not updated recently — may need review</CardDescription>
+        <CardDescription className="text-sm">{t('analytics.staleDiagrams.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {diagrams.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-muted-foreground text-sm opacity-60">
             <CheckCircle2 className="h-8 w-8 mb-2 opacity-50" />
-            <p>All models are up to date.</p>
+            <p>{t('analytics.staleDiagrams.empty')}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -435,8 +439,15 @@ function StaleDiagrams({ diagrams }: { diagrams: PortfolioAnalytics['stale_diagr
 
 // ── Risk Matrix (Likelihood x Impact heatmap) ──
 function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
+  const { t } = useTranslation('dashboard');
   const levels = [1, 2, 3, 4, 5];
-  const levelLabels: Record<number, string> = { 1: 'Very Low', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Very High' };
+  const levelLabels: Record<number, string> = {
+    1: t('analytics.riskMatrix.levels.veryLow'),
+    2: t('analytics.riskMatrix.levels.low'),
+    3: t('analytics.riskMatrix.levels.medium'),
+    4: t('analytics.riskMatrix.levels.high'),
+    5: t('analytics.riskMatrix.levels.veryHigh'),
+  };
 
   const matrix = useMemo(() => {
     const m: Record<string, number> = {};
@@ -465,18 +476,18 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Grid3x3 className="h-4 w-4 text-primary" />
-          Risk Matrix
+          {t('analytics.riskMatrix.title')}
         </CardTitle>
         <CardDescription className="text-sm">
-          Likelihood vs Impact heatmap ({totalScored} threats with risk scores)
+          {t('analytics.riskMatrix.description', { count: totalScored })}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {totalScored === 0 ? (
           <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
             <Grid3x3 className="h-8 w-8 mb-2 opacity-50" />
-            <p className="text-sm">No threats with risk assessments yet.</p>
-            <p className="text-xs mt-1">Assign likelihood and impact to threats to populate the matrix.</p>
+            <p className="text-sm">{t('analytics.riskMatrix.empty.title')}</p>
+            <p className="text-xs mt-1">{t('analytics.riskMatrix.empty.hint')}</p>
           </div>
         ) : (
           <div className="overflow-hidden px-2">
@@ -485,7 +496,7 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
               <div className="flex items-end mb-1">
                 <div className="w-20 shrink-0" />
                 <div className="flex-1 text-center text-xs font-bold text-muted-foreground tracking-wider mb-1">
-                  IMPACT
+                  {t('analytics.riskMatrix.impactHeader')}
                 </div>
               </div>
               <div className="flex items-center mb-1">
@@ -501,7 +512,7 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
               <div className="flex">
                 <div className="w-5 shrink-0 flex items-center justify-center">
                   <span className="text-xs font-bold text-muted-foreground tracking-wider -rotate-90 whitespace-nowrap">
-                    LIKELIHOOD
+                    {t('analytics.riskMatrix.likelihoodHeader')}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1 w-15 shrink-0 justify-center">
@@ -537,10 +548,10 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs">
                               <p className="font-semibold text-xs mb-1">
-                                Likelihood: {levelLabels[lik]} / Impact: {levelLabels[imp]}
+                                {t('analytics.riskMatrix.tooltip.likelihoodImpact', { likelihood: levelLabels[lik], impact: levelLabels[imp] })}
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                Risk score {lik * imp} · {count} threat{count !== 1 ? 's' : ''}
+                                {t('analytics.riskMatrix.tooltip.riskScore', { score: lik * imp, count })}
                               </p>
                             </TooltipContent>
                           </Tooltip>
@@ -554,10 +565,10 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
               {/* Legend */}
               <div className="flex items-center justify-center gap-4 mt-4 text-[10px] text-muted-foreground">
                 {[
-                  { label: 'Low (1–5)', var: '--risk-low' },
-                  { label: 'Medium (6–11)', var: '--risk-medium' },
-                  { label: 'High (12–19)', var: '--risk-high' },
-                  { label: 'Critical (20–25)', var: '--risk-critical' },
+                  { label: t('analytics.riskMatrix.legend.low'), var: '--risk-low' },
+                  { label: t('analytics.riskMatrix.legend.medium'), var: '--risk-medium' },
+                  { label: t('analytics.riskMatrix.legend.high'), var: '--risk-high' },
+                  { label: t('analytics.riskMatrix.legend.critical'), var: '--risk-critical' },
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-1.5">
                     <div className="h-3 w-3 rounded-sm" style={{ backgroundColor: `var(${item.var})` }} />
@@ -574,6 +585,7 @@ function RiskMatrix({ cells }: { cells: PortfolioAnalytics['risk_matrix'] }) {
 
 // ── Risk Trend Over Time ──────────────────────────────────────────────────────
 function RiskTrend({ diagrams }: { diagrams: any[] }) {
+  const { t } = useTranslation('dashboard');
   const [selectedDiagramId, setSelectedDiagramId] = useState<number | null>(null);
   const [versions, setVersions] = useState<any[]>([]);
   const [loadingVersions, setLoadingVersions] = useState(false);
@@ -589,9 +601,9 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
     setLoadingVersions(true);
     diagramVersionsApi.list(selectedDiagramId)
       .then(res => setVersions([...res.data].reverse()))
-      .catch(() => toast.error('Failed to load version history'))
+      .catch(() => toast.error(t('analytics.riskTrend.loadError')))
       .finally(() => setLoadingVersions(false));
-  }, [selectedDiagramId]);
+  }, [selectedDiagramId, t]);
 
   const trendData = useMemo(() =>
     versions.map(v => ({
@@ -605,8 +617,8 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
   );
 
   const trendConfig = {
-    threats: { label: 'Threats', color: 'var(--destructive)' },
-    mitigations: { label: 'Mitigations', color: 'var(--risk-low)' },
+    threats: { label: t('analytics.riskTrend.config.threats'), color: 'var(--destructive)' },
+    mitigations: { label: t('analytics.riskTrend.config.mitigations'), color: 'var(--risk-low)' },
   } satisfies ChartConfig;
 
   return (
@@ -616,10 +628,10 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
           <div>
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <TrendingUp className="h-4 w-4 text-primary" />
-              Risk Trend Over Time
+              {t('analytics.riskTrend.title')}
             </CardTitle>
             <CardDescription className="text-sm mt-1">
-              Threat and mitigation counts across diagram versions
+              {t('analytics.riskTrend.description')}
             </CardDescription>
           </div>
           <Select
@@ -627,7 +639,7 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
             onValueChange={v => setSelectedDiagramId(Number(v))}
           >
             <SelectTrigger className="w-[200px] h-8 text-xs">
-              <SelectValue placeholder="Select diagram" />
+              <SelectValue placeholder={t('analytics.riskTrend.selectPlaceholder')} />
             </SelectTrigger>
             <SelectContent>
               {diagrams.map(d => (
@@ -645,8 +657,8 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
         ) : trendData.length < 2 ? (
           <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
             <TrendingUp className="h-8 w-8 mb-2 opacity-40" />
-            <p className="text-sm">Not enough versions to show a trend.</p>
-            <p className="text-xs mt-1">Save at least 2 diagram versions to see progress over time.</p>
+            <p className="text-sm">{t('analytics.riskTrend.notEnough.title')}</p>
+            <p className="text-xs mt-1">{t('analytics.riskTrend.notEnough.hint')}</p>
           </div>
         ) : (
           <ChartContainer config={trendConfig} className="h-[260px] w-full">
@@ -673,7 +685,7 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
                           {p.name}: <strong>{p.value as number}</strong>
                         </p>
                       ))}
-                      {d && <p className="text-muted-foreground">Risk score: {d.risk}</p>}
+                      {d && <p className="text-muted-foreground">{t('analytics.riskTrend.tooltip.riskScore', { score: d.risk })}</p>}
                     </div>
                   );
                 }}
@@ -691,6 +703,7 @@ function RiskTrend({ diagrams }: { diagrams: any[] }) {
 
 // ── Cross-Product Risk Breakdown ──────────────────────────────────────────────
 function CrossProductBreakdown({ products }: { products: PortfolioAnalytics['by_product'] }) {
+  const { t } = useTranslation('dashboard');
   const chartData = products.map(p => ({
     name: p.product_name.length > 14 ? p.product_name.slice(0, 14) + '…' : p.product_name,
     fullName: p.product_name,
@@ -704,11 +717,11 @@ function CrossProductBreakdown({ products }: { products: PortfolioAnalytics['by_
   }));
 
   const barConfig = {
-    critical: { label: 'Critical', color: 'var(--risk-critical)' },
-    high: { label: 'High', color: 'var(--risk-high)' },
-    medium: { label: 'Medium', color: 'var(--risk-medium)' },
-    low: { label: 'Low', color: 'var(--risk-low)' },
-    unscored: { label: 'Unscored', color: 'var(--muted-foreground)' },
+    critical: { label: t('analytics.config.severity.critical'), color: 'var(--risk-critical)' },
+    high: { label: t('analytics.config.severity.high'), color: 'var(--risk-high)' },
+    medium: { label: t('analytics.config.severity.medium'), color: 'var(--risk-medium)' },
+    low: { label: t('analytics.config.severity.low'), color: 'var(--risk-low)' },
+    unscored: { label: t('analytics.crossProduct.unscored'), color: 'var(--muted-foreground)' },
   } satisfies ChartConfig;
 
   if (products.length === 0) return null;
@@ -718,9 +731,9 @@ function CrossProductBreakdown({ products }: { products: PortfolioAnalytics['by_
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-semibold">
           <Package className="h-4 w-4 text-primary" />
-          Cross-Product Risk Breakdown
+          {t('analytics.crossProduct.title')}
         </CardTitle>
-        <CardDescription className="text-sm">Threat severity distribution across all products</CardDescription>
+        <CardDescription className="text-sm">{t('analytics.crossProduct.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="h-[260px] w-full">
@@ -741,7 +754,7 @@ function CrossProductBreakdown({ products }: { products: PortfolioAnalytics['by_
                           {p.name}: <strong>{p.value as number}</strong>
                         </p>
                       ) : null)}
-                      <p className="text-muted-foreground border-t pt-1 mt-1">Total: {d?.total}</p>
+                      <p className="text-muted-foreground border-t pt-1 mt-1">{t('analytics.crossProduct.tooltipTotal', { total: d?.total })}</p>
                     </div>
                   );
                 }}

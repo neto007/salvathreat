@@ -410,6 +410,7 @@ describe("accept (public)", () => {
 			"role",
 			"effective_role",
 			"ldap_provider",
+			"locale",
 			"created_at",
 		]);
 		expect(user.email).toBe(email);

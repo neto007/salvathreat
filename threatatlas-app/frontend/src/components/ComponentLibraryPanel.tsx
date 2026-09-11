@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ChevronDown, ChevronRight, Search, X,
   Database, Cpu, Users, Box as BoxIcon, Network,
@@ -48,6 +49,7 @@ function severityColor(s?: string) {
 
 // ── Threat preview tooltip ─────────────────────────────────────────────────────
 function ThreatPreview({ detail }: { detail: ComponentTemplateDetail }) {
+  const { t } = useTranslation('knowledge');
   // Use KB threats if available, fall back to inline threats for display
   const kbThreats = detail.threats ?? [];
   const inlineThreats = detail.inline_threats ?? [];
@@ -62,33 +64,35 @@ function ThreatPreview({ detail }: { detail: ComponentTemplateDetail }) {
         <p className="font-semibold text-xs">{detail.name}</p>
         {detail.description && <p className="text-[10px] text-muted-foreground mt-0.5">{detail.description}</p>}
         {frameworkName && (
-          <p className="text-[9px] text-primary font-semibold mt-1 uppercase tracking-wide">{frameworkName} threats</p>
+          <p className="text-[9px] text-primary font-semibold mt-1 uppercase tracking-wide">{t('componentLibraryPanel.preview.frameworkThreats', { framework: frameworkName })}</p>
         )}
       </div>
       <div className="space-y-1.5">
         <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-          {usingKB ? `KB Threats (${kbThreats.length})` : `Known Threats (${inlineThreats.length})`}
+          {usingKB
+            ? t('componentLibraryPanel.preview.kbThreatsHeading', { count: kbThreats.length })
+            : t('componentLibraryPanel.preview.knownThreatsHeading', { count: inlineThreats.length })}
         </p>
-        {displayThreats.slice(0, 5).map((t, i) => (
+        {displayThreats.slice(0, 5).map((threat, i) => (
           <div key={i} className="flex items-start gap-1.5">
-            <span className="text-[9px] text-muted-foreground mt-0.5 shrink-0">{t.category.slice(0, 3).toUpperCase()}</span>
-            <p className="text-[11px] leading-snug">{t.name}</p>
+            <span className="text-[9px] text-muted-foreground mt-0.5 shrink-0">{threat.category.slice(0, 3).toUpperCase()}</span>
+            <p className="text-[11px] leading-snug">{threat.name}</p>
           </div>
         ))}
         {displayThreats.length > 5 && (
-          <p className="text-[10px] text-muted-foreground">+{displayThreats.length - 5} more threats</p>
+          <p className="text-[10px] text-muted-foreground">{t('componentLibraryPanel.preview.moreThreats', { count: displayThreats.length - 5 })}</p>
         )}
       </div>
       {kbMitigations.length > 0 && (
         <div className="border-t border-border/40 pt-2 space-y-1">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Mitigations ({kbMitigations.length})</p>
+          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{t('componentLibraryPanel.preview.mitigationsHeading', { count: kbMitigations.length })}</p>
           {kbMitigations.slice(0, 2).map((m, i) => (
             <p key={i} className="text-[11px] leading-snug text-muted-foreground">• {m.name}</p>
           ))}
         </div>
       )}
       <div className="border-t border-border/40 pt-2">
-        <p className="text-[10px] text-primary font-medium">Click to add · hover for details</p>
+        <p className="text-[10px] text-primary font-medium">{t('componentLibraryPanel.preview.hint')}</p>
       </div>
     </div>
   );
@@ -101,6 +105,7 @@ interface ComponentLibraryPanelProps {
 }
 
 export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: ComponentLibraryPanelProps) {
+  const { t } = useTranslation('knowledge');
   const [groups, setGroups] = useState<ComponentTemplateGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -113,7 +118,7 @@ export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: C
   useEffect(() => {
     componentTemplatesApi.listGrouped(frameworkId)
       .then(r => setGroups(r.data))
-      .catch(() => toast.error('Failed to load component library'))
+      .catch(() => toast.error(t('componentLibraryPanel.toasts.loadLibraryError')))
       .finally(() => setLoading(false));
   }, [frameworkId]);
 
@@ -154,7 +159,7 @@ export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: C
   };
 
   if (loading) return (
-    <div className="px-2 py-3 text-[10px] text-muted-foreground text-center">Loading library…</div>
+    <div className="px-2 py-3 text-[10px] text-muted-foreground text-center">{t('componentLibraryPanel.loading')}</div>
   );
 
   if (groups.length === 0) return null;
@@ -168,7 +173,7 @@ export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: C
           <Input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search components…"
+            placeholder={t('componentLibraryPanel.searchPlaceholder')}
             className="h-7 pl-7 pr-6 text-[11px] rounded-md"
           />
           {search && (
@@ -223,7 +228,7 @@ export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: C
                             className="text-[9px] h-4 px-1 shrink-0 font-bold"
                             style={{ backgroundColor: 'color-mix(in srgb, var(--element-threat) 15%, transparent)', color: 'var(--element-threat)', border: '1px solid color-mix(in srgb, var(--element-threat) 25%, transparent)' }}
                           >
-                            {comp.threat_count}T
+                            {t('componentLibraryPanel.threatCountAbbrev', { count: comp.threat_count })}
                           </Badge>
                         )}
                       </button>

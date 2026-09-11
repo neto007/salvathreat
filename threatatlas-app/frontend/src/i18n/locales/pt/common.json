@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "delete": "Excluir",
+    "edit": "Editar",
+    "create": "Criar",
+    "close": "Fechar",
+    "confirm": "Confirmar",
+    "back": "Voltar",
+    "next": "Próximo",
+    "continue": "Continuar",
+    "submit": "Enviar",
+    "search": "Buscar",
+    "filter": "Filtrar",
+    "clear": "Limpar",
+    "apply": "Aplicar",
+    "refresh": "Atualizar",
+    "export": "Exportar",
+    "import": "Importar",
+    "download": "Baixar",
+    "upload": "Enviar arquivo",
+    "copy": "Copiar",
+    "retry": "Tentar novamente",
+    "viewAll": "Ver tudo",
+    "loadMore": "Carregar mais",
+    "signOut": "Sair"
+  },
+  "status": {
+    "loading": "Carregando...",
+    "saving": "Salvando...",
+    "deleting": "Excluindo...",
+    "success": "Sucesso",
+    "error": "Erro",
+    "warning": "Aviso",
+    "noResults": "Nenhum resultado encontrado",
+    "noData": "Nenhum dado disponível"
+  },
+  "language": {
+    "label": "Idioma",
+    "en": "English",
+    "pt": "Português (Brasil)"
+  },
+  "roles": {
+    "admin": "Administrador",
+    "standard": "Padrão",
+    "read_only": "Somente leitura"
+  }
+}

@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
+import { useTranslation } from 'react-i18next';
 import {
     Box,
     ChevronsUpDown,
@@ -20,6 +21,7 @@ import {
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
 import PasswordChangeDialog from '@/components/PasswordChangeDialog';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
     AlertDialog,
@@ -56,12 +58,12 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 
 const navigation = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { name: 'Products', href: '/products', icon: Box },
-    { name: 'Analytics', href: '/analytics', icon: PieChart },
-    { name: 'Approvals', href: '/approvals', icon: ShieldCheck },
-    { name: 'Knowledge Base', href: '/knowledge', icon: Library },
-    { name: 'Component Library', href: '/component-library', icon: Package },
+    { name: 'Dashboard', href: '/', icon: LayoutDashboard, labelKey: 'sidebar.nav.dashboard' },
+    { name: 'Products', href: '/products', icon: Box, labelKey: 'sidebar.nav.products' },
+    { name: 'Analytics', href: '/analytics', icon: PieChart, labelKey: 'sidebar.nav.analytics' },
+    { name: 'Approvals', href: '/approvals', icon: ShieldCheck, labelKey: 'sidebar.nav.approvals' },
+    { name: 'Knowledge Base', href: '/knowledge', icon: Library, labelKey: 'sidebar.nav.knowledgeBase' },
+    { name: 'Component Library', href: '/component-library', icon: Package, labelKey: 'sidebar.nav.componentLibrary' },
 ];
 
 export default function AppSidebar() {
@@ -69,6 +71,7 @@ export default function AppSidebar() {
     const { state, isMobile } = useSidebar();
     const { user, logout, isAdmin } = useAuth();
     const { theme, setTheme } = useTheme();
+    const { t } = useTranslation('shell');
 
     const [logoutOpen, setLogoutOpen] = useState(false);
     const [pendingApprovals, setPendingApprovals] = useState(0);
@@ -98,8 +101,8 @@ export default function AppSidebar() {
     };
 
     const themeIcon = theme === 'light' ? <Sun className="h-4 w-4" /> : theme === 'dark' ? <Moon className="h-4 w-4" /> : <Monitor className="h-4 w-4" />;
-    const themeLabel = theme === 'light' ? 'Light mode' : theme === 'dark' ? 'Dark mode' : 'System mode';
-    const themeTooltip = theme === 'light' ? 'Switch to dark mode' : theme === 'dark' ? 'Switch to system mode' : 'Switch to light mode';
+    const themeLabel = theme === 'light' ? t('sidebar.themeToggle.light') : theme === 'dark' ? t('sidebar.themeToggle.dark') : t('sidebar.themeToggle.system');
+    const themeTooltip = theme === 'light' ? t('sidebar.themeToggle.switchToDark') : theme === 'dark' ? t('sidebar.themeToggle.switchToSystem') : t('sidebar.themeToggle.switchToLight');
 
     const isCollapsed = state === 'collapsed';
 
@@ -140,7 +143,7 @@ export default function AppSidebar() {
                                             ThreatAtlas
                                         </span>
                                         <span className="text-[11px] text-sidebar-foreground/50 font-medium leading-tight truncate w-full">
-                                            OWASP Project
+                                            {t('sidebar.brand.tagline')}
                                         </span>
                                     </div>
                                 )}
@@ -155,7 +158,7 @@ export default function AppSidebar() {
                 <SidebarGroup>
                     {!isCollapsed && (
                         <SidebarGroupLabel className="px-2 text-[10px] font-bold text-sidebar-foreground/40 tracking-widest mb-1">
-                            NAVIGATION
+                            {t('sidebar.navGroupLabel')}
                         </SidebarGroupLabel>
                     )}
                     <SidebarGroupContent>
@@ -166,13 +169,14 @@ export default function AppSidebar() {
                                     (item.href === '/products' &&
                                         location.pathname.startsWith('/products'));
                                 const showBadge = item.href === '/approvals' && pendingApprovals > 0;
+                                const label = t(item.labelKey);
                                 return (
                                     <SidebarMenuItem key={item.name}>
                                         <SidebarMenuButton
                                             asChild
                                             isActive={isActive}
                                             className={navButtonClass}
-                                            tooltip={item.name}
+                                            tooltip={label}
                                         >
                                             <Link to={item.href} className={`flex items-center ${isCollapsed ? 'justify-center' : ''}`}>
                                                 <div className="relative shrink-0">
@@ -184,7 +188,7 @@ export default function AppSidebar() {
                                                     )}
                                                 </div>
                                                 {!isCollapsed && (
-                                                    <span className="ml-2.5 text-sm flex-1">{item.name}</span>
+                                                    <span className="ml-2.5 text-sm flex-1">{label}</span>
                                                 )}
                                                 {!isCollapsed && showBadge && (
                                                     <span className="ml-auto inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-bold leading-none">
@@ -205,7 +209,7 @@ export default function AppSidebar() {
                     <SidebarGroup className="mt-4">
                         {!isCollapsed && (
                             <SidebarGroupLabel className="px-2 text-[10px] font-bold text-sidebar-foreground/40 tracking-widest mb-1">
-                                ADMIN
+                                {t('sidebar.adminGroupLabel')}
                             </SidebarGroupLabel>
                         )}
                         <SidebarGroupContent>
@@ -215,11 +219,11 @@ export default function AppSidebar() {
                                         asChild
                                         isActive={location.pathname === '/settings'}
                                         className={navButtonClass}
-                                        tooltip="Settings"
+                                        tooltip={t('sidebar.nav.settings')}
                                     >
                                         <Link to="/settings" className={`flex items-center ${isCollapsed ? 'justify-center' : ''}`}>
                                             <Settings className="shrink-0 h-4 w-4" />
-                                            {!isCollapsed && <span className="ml-2.5 text-sm">Settings</span>}
+                                            {!isCollapsed && <span className="ml-2.5 text-sm">{t('sidebar.nav.settings')}</span>}
                                         </Link>
                                     </SidebarMenuButton>
                                 </SidebarMenuItem>
@@ -237,11 +241,11 @@ export default function AppSidebar() {
                                     asChild
                                     isActive={location.pathname === '/changelog'}
                                     className={navButtonClass}
-                                    tooltip="Changelog"
+                                    tooltip={t('sidebar.nav.changelog')}
                                 >
                                     <Link to="/changelog" className={`flex items-center ${isCollapsed ? 'justify-center' : ''}`}>
                                         <Notebook className="shrink-0 h-4 w-4" />
-                                        {!isCollapsed && <span className="ml-2.5 text-sm">Changelog</span>}
+                                        {!isCollapsed && <span className="ml-2.5 text-sm">{t('sidebar.nav.changelog')}</span>}
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -250,11 +254,11 @@ export default function AppSidebar() {
                                     asChild
                                     isActive={location.pathname === '/about'}
                                     className={navButtonClass}
-                                    tooltip="About"
+                                    tooltip={t('sidebar.nav.about')}
                                 >
                                     <Link to="/about" className={`flex items-center ${isCollapsed ? 'justify-center' : ''}`}>
                                         <Info className="shrink-0 h-4 w-4" />
-                                        {!isCollapsed && <span className="ml-2.5 text-sm">About</span>}
+                                        {!isCollapsed && <span className="ml-2.5 text-sm">{t('sidebar.nav.about')}</span>}
                                     </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
@@ -314,13 +318,20 @@ export default function AppSidebar() {
                                     <PasswordChangeDialog
                                         trigger={(
                                             <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                                Change password
+                                                {t('sidebar.changePassword')}
                                             </DropdownMenuItem>
                                         )}
                                     />
-                                    <DropdownMenuItem onClick={cycleTheme}>
+                                    <DropdownMenuItem onClick={cycleTheme} title={themeTooltip}>
                                         {themeIcon}
                                         {themeLabel}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onSelect={(e) => e.preventDefault()}
+                                        className="flex items-center justify-between gap-2"
+                                    >
+                                        <span>{t('common:language.label')}</span>
+                                        <LanguageSwitcher compact />
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
@@ -328,7 +339,7 @@ export default function AppSidebar() {
                                         onClick={() => setLogoutOpen(true)}
                                     >
                                         <LogOut className="h-4 w-4" />
-                                        Log out
+                                        {t('sidebar.logOut')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -342,15 +353,15 @@ export default function AppSidebar() {
             <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Log out</AlertDialogTitle>
+                        <AlertDialogTitle>{t('sidebar.logoutDialog.title')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to log out? Any unsaved changes will be lost.
+                            {t('sidebar.logoutDialog.description')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
                         <AlertDialogAction onClick={logout} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                            Log out
+                            {t('sidebar.logoutDialog.confirm')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

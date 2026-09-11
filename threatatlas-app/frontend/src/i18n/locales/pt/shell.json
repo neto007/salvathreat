@@ -1,0 +1,75 @@
+{
+  "pageTitles": {
+    "dashboard": "Painel",
+    "products": "Produtos",
+    "diagrams": "Diagramas",
+    "analytics": "Análises",
+    "approvals": "Aprovações",
+    "knowledgeBase": "Base de Conhecimento",
+    "userManagement": "Gerenciamento de Usuários",
+    "settings": "Configurações",
+    "changelog": "Changelog",
+    "productDetails": "Detalhes do Produto"
+  },
+  "breadcrumb": {
+    "home": "Início",
+    "diagramNamePlaceholder": "Nome do diagrama"
+  },
+  "sidebar": {
+    "brand": {
+      "tagline": "Projeto OWASP"
+    },
+    "navGroupLabel": "Navegação",
+    "adminGroupLabel": "Administração",
+    "nav": {
+      "dashboard": "Painel",
+      "products": "Produtos",
+      "analytics": "Análises",
+      "approvals": "Aprovações",
+      "knowledgeBase": "Base de Conhecimento",
+      "componentLibrary": "Biblioteca de Componentes",
+      "settings": "Configurações",
+      "changelog": "Changelog",
+      "about": "Sobre"
+    },
+    "themeToggle": {
+      "light": "Modo claro",
+      "dark": "Modo escuro",
+      "system": "Modo do sistema",
+      "switchToDark": "Mudar para o modo escuro",
+      "switchToSystem": "Mudar para o modo do sistema",
+      "switchToLight": "Mudar para o modo claro"
+    },
+    "changePassword": "Alterar senha",
+    "logOut": "Sair",
+    "logoutDialog": {
+      "title": "Sair",
+      "description": "Tem certeza de que deseja sair? Alterações não salvas serão perdidas.",
+      "confirm": "Sair"
+    }
+  },
+  "globalSearch": {
+    "placeholder": "Buscar produtos, diagramas, ameaças, mitigações...",
+    "escHint": "ESC",
+    "noResults": "Nenhum resultado para \"{{query}}\"",
+    "hint": "Digite pelo menos 2 caracteres para buscar em produtos, diagramas, ameaças e mitigações.",
+    "categories": {
+      "products": "Produtos",
+      "diagrams": "Diagramas",
+      "threats": "Ameaças",
+      "mitigations": "Mitigações"
+    }
+  },
+  "notifications": {
+    "ariaLabel": "Notificações",
+    "title": "Notificações",
+    "markAllRead": "Marcar todas como lidas",
+    "empty": "Você está em dia",
+    "dismiss": "Descartar"
+  },
+  "errorBoundary": {
+    "title": "Algo deu errado",
+    "description": "Ocorreu um erro inesperado. Tente novamente.",
+    "retry": "Tentar Novamente"
+  }
+}

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { useAuth } from '@/contexts/AuthContext';
 import { Pencil, Trash2, Check, X, MessageSquarePlus } from 'lucide-react';
 
@@ -23,10 +25,12 @@ interface CommentSectionProps {
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export function CommentSection({ comments, onSave, canWrite, authorName }: CommentSectionProps) {
+  const { t, i18n } = useTranslation(['diagramCollab', 'common']);
+  const dateFnsLocale = i18n.language.startsWith('pt') ? ptBR : undefined;
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const currentUserId = user?.id;
-  const defaultAuthorName = authorName || user?.full_name || user?.email || 'Unknown User';
+  const defaultAuthorName = authorName || user?.full_name || user?.email || t('diagramCollab:commentSection.unknownUser');
 
   const [newComment, setNewComment] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -45,11 +49,11 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
         }));
       } else {
         // Fallback for non-array JSON
-        parsedComments = [{ id: generateId(), text: comments, author: 'System', timestamp: new Date().toISOString() }];
+        parsedComments = [{ id: generateId(), text: comments, author: t('diagramCollab:commentSection.systemAuthor'), timestamp: new Date().toISOString() }];
       }
     } catch {
       // Legacy note (plain text)
-      parsedComments = [{ id: generateId(), text: comments, author: 'Legacy', timestamp: new Date().toISOString() }];
+      parsedComments = [{ id: generateId(), text: comments, author: t('diagramCollab:commentSection.legacyAuthor'), timestamp: new Date().toISOString() }];
     }
   }
 
@@ -109,7 +113,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                   <span className="font-semibold text-foreground/80 text-[11px]">{comment.author}</span>
                   <span className="text-[10px] text-muted-foreground opacity-60">|</span>
                   <span className="text-[10px] text-muted-foreground opacity-70">
-                    {format(new Date(comment.timestamp), 'MMM d, yyyy h:mm a')}
+                    {format(new Date(comment.timestamp), 'MMM d, yyyy h:mm a', { locale: dateFnsLocale })}
                   </span>
                 </div>
                 
@@ -119,7 +123,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6 text-muted-foreground hover:text-foreground"
-                      aria-label="Edit comment"
+                      aria-label={t('diagramCollab:commentSection.editAria')}
                       onClick={() => {
                         setEditingId(comment.id || null);
                         setEditCommentText(comment.text);
@@ -131,7 +135,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                       variant="ghost"
                       size="icon"
                       className="h-6 w-6 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                      aria-label="Delete comment"
+                      aria-label={t('diagramCollab:commentSection.deleteAria')}
                       onClick={() => handleDelete(comment.id as string)}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -151,11 +155,11 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                   <div className="flex items-center gap-1.5 justify-end">
                     <Button size="sm" variant="ghost" className="h-6 px-2 text-[10px]" onClick={() => setEditingId(null)}>
                       <X className="h-3 w-3 mr-1" />
-                      Cancel
+                      {t('common:actions.cancel')}
                     </Button>
                     <Button size="sm" className="h-6 px-2 text-[10px]" onClick={() => handleSaveEdit(comment.id as string)}>
                       <Check className="h-3 w-3 mr-1" />
-                      Save
+                      {t('common:actions.save')}
                     </Button>
                   </div>
                 </div>
@@ -175,7 +179,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
             <Textarea
               value={newComment}
               onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Write a comment..."
+              placeholder={t('diagramCollab:commentSection.placeholder')}
               className="text-xs min-h-[60px] resize-none"
               autoFocus
             />
@@ -187,7 +191,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                 onClick={() => { setShowInput(false); setNewComment(''); }}
               >
                 <X className="h-3 w-3 mr-1" />
-                Cancel
+                {t('common:actions.cancel')}
               </Button>
               <Button
                 size="sm"
@@ -196,7 +200,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
                 disabled={!newComment.trim()}
               >
                 <Check className="h-3 w-3 mr-1" />
-                Save
+                {t('common:actions.save')}
               </Button>
             </div>
           </div>
@@ -206,7 +210,7 @@ export function CommentSection({ comments, onSave, canWrite, authorName }: Comme
             className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-1"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
-            Add comment
+            {t('diagramCollab:commentSection.addComment')}
           </button>
         )
       )}

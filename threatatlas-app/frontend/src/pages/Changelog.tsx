@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Plus, Wrench, Zap, Rocket, CheckCircle2, GitBranch } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from 'react-i18next';
 
 interface ChangelogEntry {
   type: 'added' | 'improved' | 'fixed' | 'removed';
@@ -16,54 +17,54 @@ interface ChangelogVersion {
   entries: ChangelogEntry[];
 }
 
-const entryConfig: Record<ChangelogEntry['type'], { label: string; icon: React.ElementType; badgeStyle: React.CSSProperties; dotStyle: React.CSSProperties }> = {
+const entryConfig: Record<ChangelogEntry['type'], { labelKey: string; icon: React.ElementType; badgeStyle: React.CSSProperties; dotStyle: React.CSSProperties }> = {
   added: {
-    label: 'Added',
+    labelKey: 'changelog.entryTypes.added',
     icon: Plus,
     badgeStyle: { color: 'var(--risk-low)', backgroundColor: 'var(--risk-low-muted)', borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)' },
     dotStyle: { backgroundColor: 'var(--risk-low)' },
   },
   improved: {
-    label: 'Improved',
+    labelKey: 'changelog.entryTypes.improved',
     icon: Zap,
     badgeStyle: { color: 'var(--risk-high)', backgroundColor: 'var(--risk-high-muted)', borderColor: 'color-mix(in srgb, var(--pomegranate-400) 40%, transparent)' },
     dotStyle: { backgroundColor: 'var(--primary)' },
   },
   fixed: {
-    label: 'Fixed',
+    labelKey: 'changelog.entryTypes.fixed',
     icon: Wrench,
     badgeStyle: { color: 'var(--risk-medium)', backgroundColor: 'var(--risk-medium-muted)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' },
     dotStyle: { backgroundColor: 'var(--risk-medium)' },
   },
   removed: {
-    label: 'Removed',
+    labelKey: 'changelog.entryTypes.removed',
     icon: CheckCircle2,
     badgeStyle: { color: 'var(--risk-critical)', backgroundColor: 'var(--risk-critical-muted)', borderColor: 'color-mix(in srgb, var(--pomegranate-600) 40%, transparent)' },
     dotStyle: { backgroundColor: 'var(--risk-critical)' },
   },
 };
 
-const tagConfig: Record<ChangelogVersion['tag'], { label: string; badgeStyle: React.CSSProperties; icon: React.ElementType; iconStyle: React.CSSProperties }> = {
+const tagConfig: Record<ChangelogVersion['tag'], { labelKey: string; badgeStyle: React.CSSProperties; icon: React.ElementType; iconStyle: React.CSSProperties }> = {
   unreleased: {
-    label: 'Unreleased',
+    labelKey: 'changelog.tags.unreleased',
     icon: GitBranch,
     badgeStyle: { backgroundColor: 'color-mix(in srgb, var(--ube-800) 12%, transparent)', color: 'var(--ube-300)', borderColor: 'color-mix(in srgb, var(--ube-300) 40%, transparent)' },
     iconStyle: { color: 'var(--ube-300)' },
   },
   feature: {
-    label: 'Feature Release',
+    labelKey: 'changelog.tags.feature',
     icon: Rocket,
     badgeStyle: { backgroundColor: 'var(--primary)', opacity: 0.1, color: 'var(--primary)', borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)' },
     iconStyle: { color: 'var(--primary)' },
   },
   initial: {
-    label: 'Initial Release',
+    labelKey: 'changelog.tags.initial',
     icon: Rocket,
     badgeStyle: { backgroundColor: 'var(--risk-low-muted)', color: 'var(--risk-low)', borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)' },
     iconStyle: { color: 'var(--risk-low)' },
   },
   patch: {
-    label: 'Patch',
+    labelKey: 'changelog.tags.patch',
     icon: Wrench,
     badgeStyle: { backgroundColor: 'var(--risk-medium-muted)', color: 'var(--risk-medium)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' },
     iconStyle: { color: 'var(--risk-medium)' },
@@ -71,6 +72,7 @@ const tagConfig: Record<ChangelogVersion['tag'], { label: string; badgeStyle: Re
 };
 
 function VersionCard({ item, index }: { item: ChangelogVersion; index: number }) {
+  const { t } = useTranslation('misc');
   const tag = tagConfig[item.tag] ?? tagConfig.feature;
   const TagIcon = tag.icon;
   const isUnreleased = item.tag === 'unreleased';
@@ -119,10 +121,10 @@ function VersionCard({ item, index }: { item: ChangelogVersion; index: number })
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-bold tracking-tight">
-                {isUnreleased ? 'Unreleased' : `v${item.version}`}
+                {isUnreleased ? t('changelog.tags.unreleased') : `v${item.version}`}
               </h2>
               <Badge variant="outline" className="border text-xs font-semibold px-2 py-0.5" style={featureBadgeStyle}>
-                {tag.label}
+                {t(tag.labelKey)}
               </Badge>
             </div>
             <time
@@ -153,7 +155,7 @@ function VersionCard({ item, index }: { item: ChangelogVersion; index: number })
                         style={cfg.badgeStyle}
                       >
                         <Icon className="h-3 w-3" />
-                        {cfg.label}
+                        {t(cfg.labelKey)}
                       </Badge>
                     </div>
                     <ul className="space-y-1.5">

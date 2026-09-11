@@ -1,0 +1,189 @@
+{
+  "aiChatSheet": {
+    "elementLabels": {
+      "process": "Processo",
+      "dataStore": "Repositório de Dados",
+      "externalEntity": "Entidade Externa",
+      "trustBoundary": "Limite de Confiança",
+      "dataFlow": "Fluxo de Dados",
+      "element": "Elemento"
+    },
+    "proposalGroup": {
+      "summary_one": "{{count}} proposta",
+      "summary_other": "{{count}} propostas",
+      "added": "{{count}} adicionada(s)",
+      "pendingReview": "{{count}} aguardando revisão",
+      "modelSetupRequired": "Configuração de Modelo Necessária",
+      "existingRemove": "Existente — remover?",
+      "mitigations": "Mitigações",
+      "moreCount": "+{{count}} mais"
+    },
+    "messageBubble": {
+      "you": "Você",
+      "aiAnalyst": "Analista IA",
+      "focusedOn": "Focado em: {{elements}}"
+    },
+    "streamingBubble": {
+      "thinking": "Pensando…"
+    },
+    "suggestions": {
+      "fullStride": {
+        "label": "Análise STRIDE Completa",
+        "description": "Cobertura STRIDE exaustiva para cada elemento",
+        "prompt": "Realize uma análise STRIDE completa em cada elemento e fluxo de dados deste diagrama. Proponha ameaças e mitigações a partir da base de conhecimento."
+      },
+      "dataFlowRisks": {
+        "label": "Riscos de Fluxo de Dados",
+        "description": "Interceptação, adulteração e injeção nos fluxos",
+        "prompt": "Analise todos os fluxos de dados deste diagrama em busca de riscos de segurança — foque em interceptação, adulteração, injeção e ataques de replay."
+      },
+      "trustBoundaryReview": {
+        "label": "Revisão de Limites de Confiança",
+        "description": "Identifique o que cruza os limites e quais controles existem",
+        "prompt": "Revise todos os limites de confiança deste diagrama. Identifique quais dados e fluxos de controle os cruzam e quais controles deveriam existir."
+      },
+      "authAccessControl": {
+        "label": "Autenticação e Controle de Acesso",
+        "description": "Riscos de autenticação, autorização e sessão",
+        "prompt": "Analise este diagrama em busca de fragilidades de autenticação, autorização e gerenciamento de sessão em todos os processos e entidades externas."
+      },
+      "dataStoreSecurity": {
+        "label": "Segurança de Repositórios de Dados",
+        "description": "Criptografia, acesso, injeção e trilhas de auditoria",
+        "prompt": "Revise todos os repositórios de dados deste diagrama em busca de riscos: controle de acesso, criptografia em repouso, vulnerabilidades de injeção, trilhas de auditoria e vazamento de dados."
+      },
+      "owaspTop10": {
+        "label": "OWASP Top 10",
+        "description": "Mapeie os elementos aos riscos do OWASP Top 10",
+        "prompt": "Analise este diagrama em relação ao OWASP Top 10. Mapeie cada categoria de risco aplicável aos elementos do diagrama correspondentes e proponha mitigações."
+      },
+      "sensitiveDataExposure": {
+        "label": "Exposição de Dados Sensíveis",
+        "description": "Riscos de PII, segredos e dados em trânsito",
+        "prompt": "Identifique todos os caminhos em que dados sensíveis (PII, credenciais, tokens) poderiam ser expostos em trânsito ou em repouso, e proponha mitigações."
+      },
+      "topCriticalThreats": {
+        "label": "Principais Ameaças Críticas",
+        "description": "Riscos de maior impacto com correções prioritárias",
+        "prompt": "Quais são as 5 ameaças de segurança mais críticas neste diagrama? Classifique-as por nível de risco e sugira as mitigações de maior impacto."
+      },
+      "executiveSummary": {
+        "label": "Resumo Executivo",
+        "description": "Resumo em linguagem simples para as partes interessadas",
+        "prompt": "Escreva um resumo executivo conciso (3 a 5 frases) deste modelo de ameaças em linguagem simples e não técnica, adequado para um relatório de gestão ou conformidade. Destaque as principais áreas de risco, a postura geral de segurança, a cobertura de mitigações e uma recomendação clara."
+      }
+    },
+    "incrementalPrompt": {
+      "newElements": "Os elementos a seguir foram adicionados recentemente ao diagrama e ainda não foram analisados. Analise apenas esses novos elementos em busca de ameaças e mitigações e adicione-os ao modelo existente:\n{{list}}",
+      "unanalyzedElements": "Os elementos do diagrama a seguir atualmente não têm cobertura de ameaças. Analise apenas esses elementos em busca de ameaças e mitigações usando o modelo e o framework ativos:\n{{list}}"
+    },
+    "header": {
+      "title": "Análise de Ameaças com IA",
+      "modelActiveSubtitle": "Modelo ativo — as propostas precisam da sua aprovação",
+      "noModelSubtitle": "Nenhum modelo selecionado — a IA irá propor a criação de um",
+      "noModelBadge": "Sem modelo",
+      "history": "Histórico",
+      "conversationFallback": "Conversa {{id}}",
+      "deleteConversationTitle": "Excluir conversa",
+      "newConversation": "Nova Conversa"
+    },
+    "deleteDialog": {
+      "title": "Excluir conversa",
+      "description": "Tem certeza de que deseja excluir <bold>{{name}}</bold>? Esta ação não pode ser desfeita.",
+      "thisConversation": "esta conversa"
+    },
+    "focusBar": {
+      "focusedOn_one": "IA focada em {{count}} elemento",
+      "focusedOn_other": "IA focada em {{count}} elementos",
+      "clear": "Limpar"
+    },
+    "banners": {
+      "newElements_one": "{{count}} novo elemento adicionado desde o último salvamento",
+      "newElements_other": "{{count}} novos elementos adicionados desde o último salvamento",
+      "analyzeChanges": "Analisar alterações",
+      "noCoverage_one": "{{count}} elemento sem cobertura de ameaças",
+      "noCoverage_other": "{{count}} elementos sem cobertura de ameaças",
+      "analyzeNow": "Analisar agora"
+    },
+    "approveBanner": {
+      "toAdd": "{{count}} para adicionar",
+      "removals_one": "{{count}} remoção",
+      "removals_other": "{{count}} remoções",
+      "reviewIndividually": "— revise individualmente",
+      "approveAll": "Aprovar Todas as Adições"
+    },
+    "emptyState": {
+      "title": "Assistente de IA para Modelagem de Ameaças",
+      "description": "Analise seu diagrama em busca de ameaças de segurança e receba sugestões de mitigação da base de conhecimento. Toda proposta precisa da sua aprovação antes de ser adicionada.",
+      "newElementsCallout": {
+        "title_one": "{{count}} novo elemento desde o último salvamento",
+        "title_other": "{{count}} novos elementos desde o último salvamento",
+        "description": "Analise apenas os elementos recém-adicionados em relação ao modelo de ameaças ativo"
+      },
+      "unanalyzedCallout": {
+        "description": "Execute uma análise direcionada apenas nos elementos sem cobertura"
+      }
+    },
+    "input": {
+      "placeholder": "Pergunte sobre ameaças, fluxos de dados, limites de confiança…",
+      "hint": "↵ Enviar · ⇧↵ Nova linha · As propostas precisam da sua aprovação antes de serem adicionadas ao diagrama",
+      "stop": "Parar"
+    }
+  },
+  "modelSelector": {
+    "placeholder": "Selecione um modelo",
+    "allAnalyses": "TODAS AS ANÁLISES",
+    "status": {
+      "in_progress": "Em Andamento",
+      "completed": "Concluído",
+      "archived": "Arquivado"
+    },
+    "tooltip": {
+      "threats": "Ameaças de segurança detectadas para este modelo",
+      "mitigations": "Mitigações"
+    },
+    "stats": {
+      "threats": "Ameaças",
+      "mitigations": "Mitigações"
+    },
+    "toast": {
+      "loadFailed": "Falha ao carregar os modelos",
+      "createSuccess": "Modelo criado com sucesso",
+      "createFailed": "Falha ao criar o modelo",
+      "updateSuccess": "Modelo atualizado com sucesso",
+      "updateFailed": "Falha ao atualizar o modelo",
+      "deleteSuccess": "Modelo excluído com sucesso",
+      "deleteFailed": "Falha ao excluir o modelo"
+    },
+    "createDialog": {
+      "title": "Criar Novo Modelo de Análise",
+      "description": "Crie uma nova análise de modelagem de ameaças para este diagrama usando um framework específico.",
+      "frameworkLabel": "Framework *",
+      "frameworkPlaceholder": "Selecione um framework",
+      "nameLabel": "Nome do Modelo *",
+      "namePlaceholder": "Análise de Segurança STRIDE",
+      "descriptionLabel": "Descrição (opcional)",
+      "descriptionPlaceholder": "Identificação inicial de ameaças de segurança...",
+      "creating": "Criando...",
+      "create": "Criar Modelo"
+    },
+    "editDialog": {
+      "title": "Editar Modelo",
+      "description": "Atualize os detalhes do modelo. O framework não pode ser alterado.",
+      "frameworkLabel": "Framework",
+      "nameLabel": "Nome do Modelo *",
+      "namePlaceholder": "Análise de Segurança STRIDE",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Identificação inicial de ameaças de segurança...",
+      "statusLabel": "Status",
+      "updating": "Atualizando...",
+      "update": "Atualizar Modelo"
+    },
+    "deleteDialog": {
+      "title": "Excluir Modelo",
+      "description": "Tem certeza de que deseja excluir \"{{name}}\"? Isso excluirá permanentemente o modelo e todas as ameaças e mitigações associadas. Esta ação não pode ser desfeita.",
+      "deleting": "Excluindo...",
+      "confirm": "Excluir Modelo"
+    }
+  }
+}

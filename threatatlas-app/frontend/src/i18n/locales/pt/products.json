@@ -1,0 +1,256 @@
+{
+  "products": {
+    "newProduct": "Novo Produto",
+    "statusLabels": {
+      "design": "Design",
+      "development": "Desenvolvimento",
+      "testing": "Testes",
+      "deployment": "Implantação",
+      "production": "Produção"
+    },
+    "empty": {
+      "title": "Nenhum produto ainda",
+      "descriptionWrite": "Crie seu primeiro produto para começar a modelar ameaças e proteger suas aplicações",
+      "descriptionReadOnly": "Nenhum produto disponível. Fale com um administrador para criar produtos.",
+      "createFirst": "Criar Primeiro Produto"
+    },
+    "card": {
+      "share": "Compartilhar",
+      "edit": "Editar",
+      "delete": "Excluir",
+      "noDescription": "Sem descrição",
+      "diagramsHeading": "Diagramas",
+      "noDiagrams": "Nenhum diagrama ainda",
+      "createDiagram": "Criar Diagrama",
+      "deleteDiagramTooltip": "Excluir diagrama",
+      "showLess": "Mostrar menos",
+      "moreDiagrams_one": "+{{count}} diagrama",
+      "moreDiagrams_other": "+{{count}} diagramas",
+      "viewDetails": "Ver Detalhes",
+      "newDiagram": "Novo Diagrama"
+    },
+    "editDialog": {
+      "title": "Editar Produto",
+      "description": "Atualize as informações do produto. Todos os campos, exceto o nome, são opcionais.",
+      "nameLabel": "Nome *",
+      "descriptionLabel": "Descrição",
+      "statusLabel": "Status do projeto",
+      "notSpecified": "Não especificado",
+      "businessAreaLabel": "Área de negócio",
+      "businessAreaPlaceholder": "ex.: Pagamentos, Identidade",
+      "ownerLabel": "Responsável pelo Produto",
+      "selectUserPlaceholder": "Selecione um usuário…",
+      "repositoryUrlLabel": "URL do Repositório",
+      "repositoryUrlPlaceholder": "https://github.com/...",
+      "confluenceUrlLabel": "URL do Confluence",
+      "confluenceUrlPlaceholder": "https://company.atlassian.net/wiki/...",
+      "applicationUrlLabel": "URL da Aplicação",
+      "applicationUrlPlaceholder": "https://app.example.com",
+      "jiraProjectKeyLabel": "Chave do Projeto no Jira",
+      "jiraProjectKeyHint": "(opcional — board padrão para este produto)",
+      "jiraProjectKeyPlaceholder": "ex.: SEC",
+      "saveChanges": "Salvar Alterações"
+    },
+    "deleteDialog": {
+      "title": "Excluir Produto",
+      "description": "Tem certeza de que deseja excluir \"{{name}}\"? Essa ação não pode ser desfeita e vai excluir todos os diagramas e ameaças associados."
+    },
+    "deleteDiagramDialog": {
+      "title": "Excluir Diagrama",
+      "description": "Tem certeza de que deseja excluir este diagrama? Essa ação não pode ser desfeita e vai remover todas as ameaças e mitigações associadas."
+    },
+    "toasts": {
+      "loadFailed": "Falha ao carregar os produtos",
+      "updated": "Produto atualizado",
+      "updateFailed": "Falha ao atualizar o produto",
+      "deleted": "Produto excluído",
+      "deleteFailed": "Falha ao excluir o produto",
+      "diagramDeleted": "Diagrama excluído",
+      "diagramDeleteFailed": "Falha ao excluir o diagrama"
+    }
+  },
+  "productDetails": {
+    "backToProducts": "Voltar para Produtos",
+    "notFound": {
+      "title": "Produto não encontrado",
+      "description": "O produto solicitado não pôde ser encontrado."
+    },
+    "downloadMenu": {
+      "trigger": "Baixar",
+      "label": "Exportar este produto",
+      "diagramsJson": "Diagramas (JSON)",
+      "threatsMitigationsCsv": "Ameaças e Mitigações (CSV)",
+      "fullReportHtml": "Relatório completo (HTML)",
+      "fullReportPdf": "Relatório completo (PDF)",
+      "threatModelMarkdown": "Relatório do modelo de ameaças (Markdown)",
+      "fullReportDocx": "Relatório completo (Word .docx)",
+      "allFilesZip": "Todos os arquivos (pacote ZIP)"
+    },
+    "info": {
+      "noDescriptionTitle": "Sem descrição",
+      "noDescriptionHint": "Edite este produto para adicionar uma descrição.",
+      "statusLabel": "Status",
+      "businessAreaLabel": "Área de negócio",
+      "ownerLabel": "Responsável",
+      "repositoryLabel": "Repositório",
+      "confluenceLabel": "Confluence",
+      "applicationLabel": "Aplicação",
+      "jiraProjectLabel": "Projeto no Jira",
+      "createdOn": "Criado em {{date}}",
+      "updatedOn": "Atualizado em {{date}}"
+    },
+    "stats": {
+      "totalThreats": "Total de Ameaças",
+      "criticalHighCount": "{{count}} críticas/altas",
+      "noHighRisk": "Nenhuma ameaça de alto risco",
+      "critical": "Críticas",
+      "criticalHint": "Exigem ação imediata",
+      "mitigationRatio": "Taxa de Mitigação",
+      "activeMitigations": "Mitigações Ativas",
+      "totalControls": "{{count}} controles no total"
+    },
+    "tabs": {
+      "overview": "Visão Geral",
+      "threats": "Ameaças",
+      "mitigations": "Mitigações",
+      "analytics": "Análises"
+    },
+    "overview": {
+      "diagramsTitle": "Diagramas ({{count}})",
+      "diagramsDescription": "Diagramas de fluxo de dados deste produto",
+      "newDiagram": "Novo Diagrama",
+      "emptyTitle": "Nenhum diagrama ainda",
+      "emptyDescription": "Crie seu primeiro diagrama para começar a modelar ameaças",
+      "createDiagram": "Criar Diagrama",
+      "modelsTooltip_one": "{{count}} modelo",
+      "modelsTooltip_other": "{{count}} modelos",
+      "threatsTooltip": "{{count}} ameaças",
+      "mitigationsTooltip": "{{count}} mitigações"
+    },
+    "threatsTab": {
+      "title": "Ameaças ({{count}})",
+      "emptyTitle": "Nenhuma ameaça encontrada",
+      "emptyDescription": "Comece criando diagramas e associando ameaças aos elementos."
+    },
+    "mitigationStatusLabels": {
+      "proposed": "Proposta",
+      "implemented": "Implementada",
+      "verified": "Verificada"
+    },
+    "mitigations": {
+      "emptyTitle": "Nenhuma mitigação ainda",
+      "emptyDescription": "Mitigações são adicionadas a partir dos modelos de ameaça dos diagramas.",
+      "filterLabel": "Filtrar",
+      "filterAll": "Todos os status",
+      "filterCount": "{{filtered}} de {{total}}",
+      "unknownDiagram": "Desconhecido",
+      "table": {
+        "mitigation": "Mitigação",
+        "category": "Categoria",
+        "element": "Elemento",
+        "diagram": "Diagrama",
+        "status": "Status",
+        "linkedThreat": "Ameaça Vinculada"
+      }
+    },
+    "diagramUnknown": "Diagrama Desconhecido",
+    "frameworkUnknown": "Desconhecido",
+    "newDiagramDialog": {
+      "title": "Novo Diagrama",
+      "chooseDescription": "Comece com uma tela em branco ou importe um arquivo Draw.io/JSON existente.",
+      "blankCanvas": "Tela em Branco",
+      "blankCanvasHint": "Comece do zero",
+      "importOption": "Importar Draw.io ou JSON",
+      "importHint": "arquivo .drawio, .xml ou .json",
+      "steps": {
+        "diagram": "Diagrama",
+        "framework": "Framework"
+      },
+      "defaultName": "Novo Diagrama",
+      "modelNameWithFramework": "Análise de {{framework}}",
+      "modelNameFallback": "Análise",
+      "selectFrameworksTitle": "Selecionar Frameworks",
+      "nameStepDescription": "Dê um nome ao seu diagrama.",
+      "frameworkStepDescription": "Escolha os frameworks de modelagem de ameaças a aplicar.",
+      "nameLabel": "Nome do diagrama",
+      "nameRequired": "O nome do diagrama é obrigatório.",
+      "frameworkRequired": "Selecione pelo menos um framework.",
+      "creating": "Criando…",
+      "createAndOpen": "Criar e Abrir"
+    },
+    "toasts": {
+      "loadFailed": "Falha ao carregar os dados do produto",
+      "commentsUpdated": "Comentários atualizados",
+      "commentsUpdateFailed": "Falha ao atualizar os comentários",
+      "riskAccepted": "Aceite de risco enviado",
+      "threatMitigated": "Ameaça marcada como mitigada",
+      "statusUpdated": "Status atualizado",
+      "statusUpdateFailed": "Falha ao atualizar o status",
+      "riskUpdateFailed": "Falha ao atualizar a avaliação de risco",
+      "diagramCreated": "Diagrama criado",
+      "diagramCreateFailed": "Falha ao criar o diagrama",
+      "pdfGenerateFailed": "Falha ao gerar o relatório em PDF."
+    },
+    "analytics": {
+      "emptyTitle": "Ainda sem dados",
+      "emptyDescription": "As análises aparecerão assim que ameaças e mitigações forem adicionadas aos diagramas deste produto.",
+      "uncategorized": "Sem categoria",
+      "severity": {
+        "critical": "Crítica",
+        "high": "Alta",
+        "medium": "Média",
+        "low": "Baixa"
+      },
+      "threatStatus": {
+        "identified": "Identificada",
+        "mitigated": "Mitigada",
+        "accepted": "Aceita"
+      },
+      "severityChart": {
+        "title": "Severidade de Risco",
+        "description": "Ameaças por nível de severidade"
+      },
+      "threatStatusChart": {
+        "title": "Status das Ameaças",
+        "description": "Status de resolução de todas as ameaças",
+        "centerLabel": "Ameaças"
+      },
+      "mitigationStatusChart": {
+        "title": "Status das Mitigações",
+        "description": "Progresso de implementação dos controles",
+        "centerLabel": "Controles",
+        "empty": "Nenhuma mitigação ainda"
+      },
+      "categoryChart": {
+        "title": "Categorias de Ameaças",
+        "description": "Categorias de ameaças mais frequentes",
+        "tooltipLabel": "Ameaças",
+        "empty": "Nenhuma categoria ainda"
+      },
+      "riskMatrix": {
+        "title": "Matriz de Risco",
+        "description": "Mapa de calor de Probabilidade x Impacto ({{count}} ameaças com pontuação de risco)",
+        "impactAxis": "IMPACTO",
+        "likelihoodAxis": "PROBABILIDADE",
+        "levels": {
+          "veryLow": "Muito Baixa",
+          "low": "Baixa",
+          "medium": "Média",
+          "high": "Alta",
+          "veryHigh": "Muito Alta"
+        },
+        "cellTooltipHeader": "Probabilidade: {{likelihood}} / Impacto: {{impact}}",
+        "noThreats": "Nenhuma ameaça",
+        "moreThreats": "+{{count}} mais",
+        "empty": "Ainda não há ameaças com avaliação de risco.",
+        "emptyHint": "Atribua probabilidade e impacto às ameaças para preencher a matriz.",
+        "legend": {
+          "low": "Baixo (1–5)",
+          "medium": "Médio (6–11)",
+          "high": "Alto (12–19)",
+          "critical": "Crítico (20–25)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "knowledgeBase": {
+    "newFramework": "Novo Framework",
+    "loading": "Carregando base de conhecimento...",
+    "toasts": {
+      "loadFrameworksError": "Falha ao carregar frameworks. Tente novamente.",
+      "loadThreatsError": "Falha ao carregar ameaças. Tente novamente.",
+      "loadMitigationsError": "Falha ao carregar mitigações. Tente novamente.",
+      "frameworkCreated": "Framework criado com sucesso.",
+      "frameworkCreateError": "Falha ao criar o framework. Tente novamente.",
+      "frameworkUpdated": "Framework atualizado com sucesso.",
+      "frameworkUpdateError": "Falha ao atualizar o framework. Tente novamente.",
+      "cannotDeletePredefinedFramework": "Não é possível excluir frameworks predefinidos",
+      "frameworkDeleted": "Framework excluído com sucesso.",
+      "frameworkDeleteError": "Falha ao excluir o framework. Tente novamente.",
+      "threatCreated": "Ameaça criada com sucesso.",
+      "threatCreateError": "Falha ao criar a ameaça. Tente novamente.",
+      "threatUpdated": "Ameaça atualizada com sucesso.",
+      "threatUpdateError": "Falha ao atualizar a ameaça. Tente novamente.",
+      "threatDeleted": "Ameaça excluída com sucesso.",
+      "threatDeleteError": "Falha ao excluir a ameaça. Tente novamente.",
+      "threatReverted": "Ameaça revertida para o original.",
+      "threatRevertError": "Falha ao reverter a ameaça.",
+      "mitigationCreated": "Mitigação criada com sucesso.",
+      "mitigationCreateError": "Falha ao criar a mitigação. Tente novamente.",
+      "mitigationUpdated": "Mitigação atualizada com sucesso.",
+      "mitigationUpdateError": "Falha ao atualizar a mitigação. Tente novamente.",
+      "mitigationDeleted": "Mitigação excluída com sucesso.",
+      "mitigationDeleteError": "Falha ao excluir a mitigação. Tente novamente.",
+      "mitigationReverted": "Mitigação revertida para a original.",
+      "mitigationRevertError": "Falha ao reverter a mitigação."
+    },
+    "frameworkCard": {
+      "customBadge": "Personalizado"
+    },
+    "frameworkPanel": {
+      "customBadge": "Personalizado",
+      "loadingContent": "Carregando ameaças e mitigações…",
+      "stats": "{{threatCount}} ameaças · {{mitigationCount}} mitigações"
+    },
+    "tabs": {
+      "threats": "Ameaças ({{count}})",
+      "mitigations": "Mitigações ({{count}})",
+      "coverage": "Cobertura"
+    },
+    "filters": {
+      "searchThreatsPlaceholder": "Buscar ameaças...",
+      "searchMitigationsPlaceholder": "Buscar mitigações...",
+      "allCategories": "Todas as categorias",
+      "label": "Filtros:",
+      "searchChipLabel": "\"{{query}}\"",
+      "resultCount_one": "— {{count}} resultado",
+      "resultCount_other": "— {{count}} resultados"
+    },
+    "addCustomThreat": "Adicionar Ameaça Personalizada",
+    "addCustomMitigation": "Adicionar Mitigação Personalizada",
+    "emptyThreats": {
+      "title": "Nenhuma ameaça disponível",
+      "description": "Este framework ainda não tem ameaças definidas."
+    },
+    "emptyThreatsFiltered": {
+      "title": "Nenhuma ameaça corresponde aos seus filtros",
+      "description": "Tente ajustar sua busca ou o filtro de categoria."
+    },
+    "emptyMitigations": {
+      "title": "Nenhuma mitigação disponível",
+      "description": "Este framework ainda não tem mitigações definidas."
+    },
+    "emptyMitigationsFiltered": {
+      "title": "Nenhuma mitigação corresponde aos seus filtros",
+      "description": "Tente ajustar sua busca ou o filtro de categoria."
+    },
+    "table": {
+      "name": "Nome",
+      "category": "Categoria",
+      "description": "Descrição",
+      "type": "Tipo"
+    },
+    "badges": {
+      "custom": "Personalizado",
+      "modified": "Modificado",
+      "predefined": "Predefinido"
+    },
+    "menu": {
+      "revertToOriginal": "Reverter para o original"
+    },
+    "coverage": {
+      "noDataTitle": "Nenhum dado de cobertura",
+      "noDataDescription": "Adicione ameaças e mitigações a este framework para ver a cobertura.",
+      "chartThreats": "Ameaças",
+      "chartMitigations": "Mitigações",
+      "summary": {
+        "categories": "Categorias",
+        "threats": "Ameaças",
+        "mitigations": "Mitigações",
+        "avgCoverage": "Cobertura Média"
+      }
+    },
+    "frameworkDialog": {
+      "editTitle": "Editar Framework",
+      "createTitle": "Criar Framework Personalizado",
+      "editDescription": "Atualize os detalhes do framework.",
+      "createDescription": "Defina um novo framework de modelagem de ameaças.",
+      "nameLabel": "Nome",
+      "namePlaceholder": "ex.: STRIDE for Cloud",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Descreva brevemente o propósito deste framework",
+      "saveChanges": "Salvar Alterações",
+      "create": "Criar Framework"
+    },
+    "threatDialog": {
+      "editTitle": "Editar Ameaça",
+      "createTitle": "Adicionar Ameaça Personalizada",
+      "editDescription": "Atualize as informações da ameaça.",
+      "createDescription": "Crie uma ameaça personalizada para este framework.",
+      "nameLabel": "Nome",
+      "namePlaceholder": "Digite o nome da ameaça",
+      "categoryLabel": "Categoria",
+      "categoryPlaceholder": "Selecione uma categoria",
+      "customCategoryOption": "Outra (personalizada)",
+      "customCategoryPlaceholder": "Digite o nome da categoria personalizada",
+      "categoryFreeformPlaceholder": "ex.: Spoofing, Tampering, etc.",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Descreva a ameaça em detalhes",
+      "saveChanges": "Salvar Alterações",
+      "create": "Criar Ameaça"
+    },
+    "mitigationDialog": {
+      "editTitle": "Editar Mitigação",
+      "createTitle": "Adicionar Mitigação Personalizada",
+      "editDescription": "Atualize as informações da mitigação.",
+      "createDescription": "Crie uma mitigação personalizada para este framework.",
+      "nameLabel": "Nome",
+      "namePlaceholder": "Digite o nome da mitigação",
+      "categoryLabel": "Categoria",
+      "categoryPlaceholder": "Selecione uma categoria",
+      "customCategoryOption": "Outra (personalizada)",
+      "customCategoryPlaceholder": "Digite o nome da categoria personalizada",
+      "categoryFreeformPlaceholder": "ex.: Autenticação, Criptografia, etc.",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Descreva a mitigação em detalhes",
+      "saveChanges": "Salvar Alterações",
+      "create": "Criar Mitigação"
+    },
+    "deleteFrameworkDialog": {
+      "title": "Excluir Framework",
+      "description": "Tem certeza de que deseja excluir \"{{name}}\"? Todas as ameaças e mitigações personalizadas deste framework também serão excluídas. Esta ação não pode ser desfeita."
+    },
+    "deleteThreatDialog": {
+      "title": "Excluir Ameaça",
+      "description": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita."
+    },
+    "deleteMitigationDialog": {
+      "title": "Excluir Mitigação",
+      "description": "Tem certeza de que deseja excluir \"{{name}}\"? Esta ação não pode ser desfeita."
+    }
+  },
+  "componentLibrary": {
+    "pageTitle": "Biblioteca de Componentes",
+    "pageDescription": "Componentes prontos com ameaças e mitigações conhecidas. Arraste-os a partir da barra lateral do editor de diagramas.",
+    "summary": "{{count}} componentes em {{categories}} categorias",
+    "customCount": "{{count}} personalizados",
+    "newComponent": "Novo Componente",
+    "searchPlaceholder": "Buscar componentes…",
+    "nodeType": {
+      "process": "Processo",
+      "datastore": "Repositório de Dados",
+      "external": "Entidade Externa"
+    },
+    "table": {
+      "component": "Componente",
+      "nodeType": "Tipo de Nó",
+      "threats": "Ameaças"
+    },
+    "badges": {
+      "custom": "Personalizado",
+      "modified": "Modificado"
+    },
+    "abbrev": {
+      "threats": "{{count}}A",
+      "mitigations": "{{count}}M",
+      "selectedLabel": "selecionados"
+    },
+    "selectedCount": "{{count}} selecionados",
+    "actionTitles": {
+      "revert": "Reverter para o original"
+    },
+    "deleteDialog": {
+      "title": "Excluir \"{{name}}\"?",
+      "description": "Isso não pode ser desfeito. O componente será removido da biblioteca."
+    },
+    "toasts": {
+      "loadLibraryError": "Falha ao carregar a biblioteca de componentes",
+      "loadComponentError": "Falha ao carregar o componente",
+      "deleted": "\"{{name}}\" excluído",
+      "deleteError": "Falha ao excluir o componente",
+      "reverted": "\"{{name}}\" restaurado ao original",
+      "revertError": "Falha ao reverter o componente",
+      "updated": "Componente atualizado",
+      "created": "Componente criado",
+      "saveError": "Falha ao salvar o componente",
+      "loadFrameworksError": "Falha ao carregar frameworks",
+      "loadKbItemsError": "Falha ao carregar itens da base de conhecimento",
+      "nameSlugCategoryRequired": "Nome, slug e categoria são obrigatórios"
+    },
+    "detailDialog": {
+      "generalControls": "Controles Gerais",
+      "noMitigationsForThreat": "Nenhuma mitigação mapeada para esta ameaça",
+      "noLinkedItems": "Nenhuma ameaça ou mitigação vinculada ainda.",
+      "frameworkStats": "{{threatCount}} ameaças · {{mitigationCount}} mitigações"
+    },
+    "formDialog": {
+      "editTitle": "Editar Componente",
+      "createTitle": "Novo Componente",
+      "subtitle": "Ameaças e mitigações são vinculadas diretamente pela Base de Conhecimento",
+      "infoSectionTitle": "Informações do Componente",
+      "nameLabel": "Nome *",
+      "namePlaceholder": "ex.: AWS RDS",
+      "slugLabel": "Slug *",
+      "slugPlaceholder": "aws-rds",
+      "categoryLabel": "Categoria *",
+      "categoryPlaceholder": "ex.: Bancos de Dados",
+      "nodeTypeLabel": "Tipo de Nó *",
+      "descriptionLabel": "Descrição",
+      "descriptionPlaceholder": "Descrição curta",
+      "threatsSectionTitle": "Ameaças",
+      "mitigationsSectionTitle": "Mitigações",
+      "footerHint": "Alterne entre frameworks para adicionar ameaças e mitigações de múltiplos frameworks. As seleções se acumulam entre os frameworks.",
+      "saveChanges": "Salvar Alterações"
+    },
+    "kbPicker": {
+      "selectFrameworkPrompt": "Selecione um framework",
+      "searchPlaceholder": "Buscar…",
+      "noResults": "Nenhum resultado para \"{{query}}\""
+    }
+  },
+  "componentLibraryPanel": {
+    "loading": "Carregando biblioteca…",
+    "searchPlaceholder": "Buscar componentes…",
+    "threatCountAbbrev": "{{count}}A",
+    "toasts": {
+      "loadLibraryError": "Falha ao carregar a biblioteca de componentes"
+    },
+    "preview": {
+      "frameworkThreats": "Ameaças de {{framework}}",
+      "kbThreatsHeading": "Ameaças da Base ({{count}})",
+      "knownThreatsHeading": "Ameaças Conhecidas ({{count}})",
+      "moreThreats": "+{{count}} ameaças adicionais",
+      "mitigationsHeading": "Mitigações ({{count}})",
+      "hint": "Clique para adicionar · passe o mouse para detalhes"
+    }
+  }
+}

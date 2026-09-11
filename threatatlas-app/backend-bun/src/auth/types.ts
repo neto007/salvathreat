@@ -21,6 +21,8 @@ export interface AuthUser {
 	effectiveRole: Role;
 	ldapProvider: string | null;
 	createdAt: Date;
+	/** UI/AI response language ("en", "pt"). Bun-only field, not a Python port. */
+	locale: string;
 }
 
 const ROLE_PRECEDENCE: Record<Role, number> = {

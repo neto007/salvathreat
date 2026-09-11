@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { modelsApi, frameworksApi } from '@/lib/api';
 import {
   Select,
@@ -81,6 +82,7 @@ export default function ModelSelector({
   externalDeleteOpen,
   onExternalDeleteClose
 }: ModelSelectorProps) {
+  const { t } = useTranslation(['aiChat', 'common']);
   const [models, setModels] = useState<Model[]>([]);
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -162,7 +164,7 @@ export default function ModelSelector({
       }
     } catch (error) {
       console.error('Error loading models:', error);
-      toast.error('Failed to load models');
+      toast.error(t('modelSelector.toast.loadFailed'));
     }
   };
 
@@ -188,10 +190,10 @@ export default function ModelSelector({
       setModelName('');
       setModelDescription('');
       setCreateDialogOpen(false);
-      toast.success('Model created successfully');
+      toast.success(t('modelSelector.toast.createSuccess'));
     } catch (error) {
       console.error('Error creating model:', error);
-      toast.error('Failed to create model');
+      toast.error(t('modelSelector.toast.createFailed'));
     } finally {
       setCreating(false);
     }
@@ -240,10 +242,10 @@ export default function ModelSelector({
 
       setEditDialogOpen(false);
       setEditingModel(null);
-      toast.success('Model updated successfully');
+      toast.success(t('modelSelector.toast.updateSuccess'));
     } catch (error) {
       console.error('Error updating model:', error);
-      toast.error('Failed to update model');
+      toast.error(t('modelSelector.toast.updateFailed'));
     } finally {
       setUpdating(false);
     }
@@ -271,10 +273,10 @@ export default function ModelSelector({
 
       setDeleteDialogOpen(false);
       setModelToDelete(null);
-      toast.success('Model deleted successfully');
+      toast.success(t('modelSelector.toast.deleteSuccess'));
     } catch (error) {
       console.error('Error deleting model:', error);
-      toast.error('Failed to delete model');
+      toast.error(t('modelSelector.toast.deleteFailed'));
     } finally {
       setDeleting(false);
     }
@@ -298,13 +300,13 @@ export default function ModelSelector({
         <SelectTrigger className="w-fit py-5 flex items-center gap-1.5 h-10! bg-background border-muted shadow-sm px-2 rounded-lg overflow-hidden shrink-0">
           <div className="flex items-center gap-2">
             <Layers className="h-4 w-4 text-primary" />
-            <SelectValue placeholder="Select a model" />
+            <SelectValue placeholder={t('modelSelector.placeholder')} />
           </div>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all" className="font-semibold h-10 px-2 py-2 border-b rounded-none">
             <div className="flex items-center gap-2">
-              <span className="text-primary font-bold">ALL ANALYSES</span>
+              <span className="text-primary font-bold">{t('modelSelector.allAnalyses')}</span>
               <Badge variant="secondary" className="text-[10px] ml-auto">{models.reduce((sum, m) => sum + m.threat_count, 0)}</Badge>
             </div>
           </SelectItem>
@@ -337,9 +339,9 @@ export default function ModelSelector({
                     selectedModel.status === 'archived' ? 'secondary' :
                       'outline'
                 }
-                className="capitalize h-6 px-1.5 text-[10px] font-bold shrink-0 shadow-sm"
+                className="h-6 px-1.5 text-[10px] font-bold shrink-0 shadow-sm"
               >
-                {selectedModel.status.replace('_', ' ')}
+                {t(`modelSelector.status.${selectedModel.status}`)}
               </Badge>
             </div>
 
@@ -350,10 +352,10 @@ export default function ModelSelector({
                     <div className="flex items-center gap-1 hover:bg-muted/50 px-1.5 py-1 rounded transition-colors cursor-default">
                       <BarChart3 className="h-4 w-4 text-primary" />
                       <span className="text-[14px] font-black tabular-nums">{selectedModel.threat_count}</span>
-                      <span className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">Threats</span>
+                      <span className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">{t('modelSelector.stats.threats')}</span>
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent>Detected security threats for this model</TooltipContent>
+                  <TooltipContent>{t('modelSelector.tooltip.threats')}</TooltipContent>
                 </Tooltip>
 
                 <Tooltip>
@@ -361,10 +363,10 @@ export default function ModelSelector({
                     <div className="flex items-center gap-1 hover:bg-muted/50 px-1.5 py-1 rounded transition-colors cursor-default">
                       <ShieldCheck className="h-4 w-4" style={{ color: 'var(--element-mitigation)' }} />
                       <span className="text-[14px] font-black tabular-nums">{selectedModel.mitigation_count}</span>
-                      <span className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">Mitigations</span>
+                      <span className="text-[9px] font-bold text-muted-foreground uppercase opacity-60">{t('modelSelector.stats.mitigations')}</span>
                     </div>
                   </TooltipTrigger>
-                  <TooltipContent>Mitigations</TooltipContent>
+                  <TooltipContent>{t('modelSelector.tooltip.mitigations')}</TooltipContent>
                 </Tooltip>
               </div>
             </TooltipProvider>
@@ -375,18 +377,18 @@ export default function ModelSelector({
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create New Analysis Model</DialogTitle>
+            <DialogTitle>{t('modelSelector.createDialog.title')}</DialogTitle>
             <DialogDescription>
-              Create a new threat modeling analysis for this diagram using a specific framework.
+              {t('modelSelector.createDialog.description')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <Field>
-              <FieldLabel htmlFor="framework">Framework *</FieldLabel>
+              <FieldLabel htmlFor="framework">{t('modelSelector.createDialog.frameworkLabel')}</FieldLabel>
               <Select value={frameworkId} onValueChange={setFrameworkId}>
                 <SelectTrigger id="framework">
-                  <SelectValue placeholder="Select a framework" />
+                  <SelectValue placeholder={t('modelSelector.createDialog.frameworkPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {frameworks.map((framework) => (
@@ -399,22 +401,22 @@ export default function ModelSelector({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="name">Model Name *</FieldLabel>
+              <FieldLabel htmlFor="name">{t('modelSelector.createDialog.nameLabel')}</FieldLabel>
               <Input
                 id="name"
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
-                placeholder="STRIDE Security Analysis"
+                placeholder={t('modelSelector.createDialog.namePlaceholder')}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="description">Description (optional)</FieldLabel>
+              <FieldLabel htmlFor="description">{t('modelSelector.createDialog.descriptionLabel')}</FieldLabel>
               <Textarea
                 id="description"
                 value={modelDescription}
                 onChange={(e) => setModelDescription(e.target.value)}
-                placeholder="Initial security threat identification..."
+                placeholder={t('modelSelector.createDialog.descriptionPlaceholder')}
                 rows={3}
               />
             </Field>
@@ -422,10 +424,10 @@ export default function ModelSelector({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button onClick={handleCreateModel} disabled={!frameworkId || !modelName || creating}>
-              {creating ? 'Creating...' : 'Create Model'}
+              {creating ? t('modelSelector.createDialog.creating') : t('modelSelector.createDialog.create')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -435,15 +437,15 @@ export default function ModelSelector({
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Model</DialogTitle>
+            <DialogTitle>{t('modelSelector.editDialog.title')}</DialogTitle>
             <DialogDescription>
-              Update the model details. Framework cannot be changed.
+              {t('modelSelector.editDialog.description')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <Field>
-              <FieldLabel htmlFor="edit-framework">Framework</FieldLabel>
+              <FieldLabel htmlFor="edit-framework">{t('modelSelector.editDialog.frameworkLabel')}</FieldLabel>
               <Input
                 id="edit-framework"
                 value={editingModel?.framework_name || ''}
@@ -453,36 +455,36 @@ export default function ModelSelector({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="edit-name">Model Name *</FieldLabel>
+              <FieldLabel htmlFor="edit-name">{t('modelSelector.editDialog.nameLabel')}</FieldLabel>
               <Input
                 id="edit-name"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                placeholder="STRIDE Security Analysis"
+                placeholder={t('modelSelector.editDialog.namePlaceholder')}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="edit-description">Description</FieldLabel>
+              <FieldLabel htmlFor="edit-description">{t('modelSelector.editDialog.descriptionLabel')}</FieldLabel>
               <Textarea
                 id="edit-description"
                 value={editDescription}
                 onChange={(e) => setEditDescription(e.target.value)}
-                placeholder="Initial security threat identification..."
+                placeholder={t('modelSelector.editDialog.descriptionPlaceholder')}
                 rows={3}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="edit-status">Status</FieldLabel>
+              <FieldLabel htmlFor="edit-status">{t('modelSelector.editDialog.statusLabel')}</FieldLabel>
               <Select value={editStatus} onValueChange={(value: any) => setEditStatus(value)}>
                 <SelectTrigger id="edit-status">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="archived">Archived</SelectItem>
+                  <SelectItem value="in_progress">{t('modelSelector.status.in_progress')}</SelectItem>
+                  <SelectItem value="completed">{t('modelSelector.status.completed')}</SelectItem>
+                  <SelectItem value="archived">{t('modelSelector.status.archived')}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -490,10 +492,10 @@ export default function ModelSelector({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
             <Button onClick={handleUpdateModel} disabled={!editName || updating}>
-              {updating ? 'Updating...' : 'Update Model'}
+              {updating ? t('modelSelector.editDialog.updating') : t('modelSelector.editDialog.update')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -503,19 +505,19 @@ export default function ModelSelector({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Model</AlertDialogTitle>
+            <AlertDialogTitle>{t('modelSelector.deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{modelToDelete?.name}"? This will permanently delete the model and all associated threats and mitigations. This action cannot be undone.
+              {t('modelSelector.deleteDialog.description', { name: modelToDelete?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteModel}
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? 'Deleting...' : 'Delete Model'}
+              {deleting ? t('modelSelector.deleteDialog.deleting') : t('modelSelector.deleteDialog.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

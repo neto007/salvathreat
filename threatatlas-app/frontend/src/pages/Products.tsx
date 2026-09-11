@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { productsApi, diagramsApi, usersApi, type ProductStatus } from '@/lib/api';
 import { toast } from 'sonner';
@@ -136,7 +137,9 @@ function ProductsSkeleton() {
 
 export default function Products() {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation(['products', 'common']);
   const { canWrite } = useAuth();
+  const dateLocale = i18n.language.startsWith('pt') ? 'pt-BR' : 'en-US';
   const [products, setProducts] = useState<Product[]>([]);
   const [userList, setUserList] = useState<{ id: number; email: string; full_name: string | null; username: string }[]>([]);
 
@@ -186,7 +189,7 @@ export default function Products() {
       setDiagrams(diagramsMap);
     } catch (error) {
       console.error('Error loading products:', error);
-      toast.error('Failed to load products');
+      toast.error(t('products.toasts.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -210,10 +213,10 @@ export default function Products() {
       setEditOpen(false);
       setSelectedProduct(null);
       loadProducts();
-      toast.success('Product updated');
+      toast.success(t('products.toasts.updated'));
     } catch (error) {
       console.error('Error updating product:', error);
-      toast.error('Failed to update product');
+      toast.error(t('products.toasts.updateFailed'));
     }
   };
 
@@ -224,10 +227,10 @@ export default function Products() {
       setDeleteOpen(false);
       setSelectedProduct(null);
       loadProducts();
-      toast.success('Product deleted');
+      toast.success(t('products.toasts.deleted'));
     } catch (error) {
       console.error('Error deleting product:', error);
-      toast.error('Failed to delete product');
+      toast.error(t('products.toasts.deleteFailed'));
     }
   };
 
@@ -256,10 +259,10 @@ export default function Products() {
       setDeleteDiagramOpen(false);
       setSelectedDiagramId(null);
       loadProducts();
-      toast.success('Diagram deleted');
+      toast.success(t('products.toasts.diagramDeleted'));
     } catch (error) {
       console.error('Error deleting diagram:', error);
-      toast.error('Failed to delete diagram');
+      toast.error(t('products.toasts.diagramDeleteFailed'));
     }
   };
 
@@ -295,7 +298,7 @@ export default function Products() {
             onClick={() => setWizardOpen(true)}
           >
             <Plus className="mr-2 h-4 w-4" />
-            New Product
+            {t('products.newProduct')}
           </Button>
         )}
       </div>
@@ -310,16 +313,16 @@ export default function Products() {
               <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-muted/60 to-muted/40 mb-4 shadow-sm">
                 <Box className="h-10 w-10 text-muted-foreground" />
               </div>
-              <h3 className="text-xl font-medium mb-2">No products yet</h3>
+              <h3 className="text-xl font-medium mb-2">{t('products.empty.title')}</h3>
               <p className="text-sm text-muted-foreground mb-8 text-center max-w-md leading-relaxed">
                 {canWrite
-                  ? 'Create your first product to start threat modeling and secure your applications'
-                  : 'No products available. Contact an administrator to create products.'}
+                  ? t('products.empty.descriptionWrite')
+                  : t('products.empty.descriptionReadOnly')}
               </p>
               {canWrite && (
                 <Button onClick={() => setWizardOpen(true)} className="shadow-sm hover:shadow-md transition-all">
                   <Plus className="mr-2 h-4 w-4" />
-                  Create First Product
+                  {t('products.empty.createFirst')}
                 </Button>
               )}
             </CardContent>
@@ -362,7 +365,7 @@ export default function Products() {
                         <div className="flex items-center gap-1 mt-0.5 text-[11px] text-muted-foreground">
                           <Calendar className="h-3 w-3 shrink-0" />
                           <span>
-                            {new Date(product.created_at).toLocaleDateString('en-US', {
+                            {new Date(product.created_at).toLocaleDateString(dateLocale, {
                               month: 'short', day: 'numeric', year: 'numeric',
                             })}
                           </span>
@@ -373,7 +376,7 @@ export default function Products() {
                           <ShareProductDialog productId={product.id} productName={product.name}
                             isPublic={product.is_public} onProductUpdate={loadProducts}
                             trigger={
-                              <Button variant="ghost" size="icon" data-card-action title="Share"
+                              <Button variant="ghost" size="icon" data-card-action title={t('products.card.share')}
                                 className="h-7 w-7" onClick={(e) => e.stopPropagation()}>
                                 <Users className="h-3.5 w-3.5" />
                               </Button>
@@ -385,7 +388,7 @@ export default function Products() {
                                 <Pencil className="h-3.5 w-3.5" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Edit</TooltipContent>
+                            <TooltipContent>{t('products.card.edit')}</TooltipContent>
                           </Tooltip>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -395,7 +398,7 @@ export default function Products() {
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Delete</TooltipContent>
+                            <TooltipContent>{t('products.card.delete')}</TooltipContent>
                           </Tooltip>
                         </div>
                       )}
@@ -405,7 +408,7 @@ export default function Products() {
                       <div className="flex items-center gap-1.5 flex-wrap mt-2">
                         {product.status && (
                           <Badge variant="outline" className={`text-[10px] capitalize h-5 px-2 font-semibold ${getStatusBadgeClass(product.status)}`}>
-                            {product.status}
+                            {t(`products.statusLabels.${product.status}`)}
                           </Badge>
                         )}
                         {product.business_area && (
@@ -421,7 +424,7 @@ export default function Products() {
                         {product.description}
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground/50 italic mt-2.5">No description</p>
+                      <p className="text-xs text-muted-foreground/50 italic mt-2.5">{t('products.card.noDescription')}</p>
                     )}
                   </CardHeader>
 
@@ -430,7 +433,7 @@ export default function Products() {
                       <div className="flex items-center justify-between px-3 py-2 bg-muted/40 border-b border-border/40">
                         <div className="flex items-center gap-1.5">
                           <Grid3x3 className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-xs font-semibold">Diagrams</span>
+                          <span className="text-xs font-semibold">{t('products.card.diagramsHeading')}</span>
                         </div>
                         <Badge variant="secondary" className="text-[11px] h-5 px-1.5 font-mono">
                           {diagramCount}
@@ -440,12 +443,12 @@ export default function Products() {
                       {diagramCount === 0 ? (
                         <div className="flex flex-col items-center justify-center py-5 px-3 gap-2.5">
                           <FileText className="h-5 w-5 text-muted-foreground/40" />
-                          <p className="text-xs text-muted-foreground font-medium">No diagrams yet</p>
+                          <p className="text-xs text-muted-foreground font-medium">{t('products.card.noDiagrams')}</p>
                           {canWrite && (
                             <Button variant="outline" size="sm" data-card-action
                               onClick={() => openDiagramWizard(product.id)}
                               className="h-7 text-xs hover:bg-primary/5 hover:border-primary/30 transition-all">
-                              <Plus className="mr-1 h-3 w-3" />Create Diagram
+                              <Plus className="mr-1 h-3 w-3" />{t('products.card.createDiagram')}
                             </Button>
                           )}
                         </div>
@@ -469,7 +472,7 @@ export default function Products() {
                                         <Trash2 className="h-3 w-3 text-destructive" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent>Delete diagram</TooltipContent>
+                                    <TooltipContent>{t('products.card.deleteDiagramTooltip')}</TooltipContent>
                                   </Tooltip>
                                 )}
                                 <ArrowRight className="h-3 w-3 text-muted-foreground/40 group-hover/diagram:text-primary group-hover/diagram:translate-x-0.5 transition-all" />
@@ -481,7 +484,7 @@ export default function Products() {
                               className="w-full px-3 py-1.5 bg-muted/20 border-t border-border/30 text-center hover:bg-muted/30 transition-colors"
                               onClick={(e) => { e.stopPropagation(); setExpandedDiagrams(prev => ({ ...prev, [product.id]: !isExpanded })); }}>
                               <span className="text-[11px] text-muted-foreground font-medium">
-                                {isExpanded ? 'Show less' : `+${diagramCount - 3} more diagram${diagramCount - 3 > 1 ? 's' : ''}`}
+                                {isExpanded ? t('products.card.showLess') : t('products.card.moreDiagrams', { count: diagramCount - 3 })}
                               </span>
                             </button>
                           )}
@@ -494,13 +497,13 @@ export default function Products() {
                     <Button variant="default" size="sm" data-card-action
                       className="flex-1 shadow-sm hover:shadow-md transition-all"
                       onClick={() => navigate(`/products/${product.id}`)}>
-                      <Eye className="mr-1.5 h-3.5 w-3.5" />View Details
+                      <Eye className="mr-1.5 h-3.5 w-3.5" />{t('products.card.viewDetails')}
                     </Button>
                     {canWrite && (
                       <Button variant="outline" size="sm" data-card-action
                         className="flex-1 hover:border-primary/40 hover:bg-primary/5 transition-all shadow-sm hover:shadow"
                         onClick={() => openDiagramWizard(product.id)}>
-                        <Plus className="mr-1.5 h-3.5 w-3.5" />New Diagram
+                        <Plus className="mr-1.5 h-3.5 w-3.5" />{t('products.card.newDiagram')}
                       </Button>
                     )}
                   </CardFooter>
@@ -515,14 +518,14 @@ export default function Products() {
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit Product</DialogTitle>
+            <DialogTitle>{t('products.editDialog.title')}</DialogTitle>
             <DialogDescription>
-              Update the product information. All fields except name are optional.
+              {t('products.editDialog.description')}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="edit-name">Name *</Label>
+              <Label htmlFor="edit-name">{t('products.editDialog.nameLabel')}</Label>
               <Input
                 id="edit-name"
                 value={formData.name}
@@ -530,7 +533,7 @@ export default function Products() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-description">Description</Label>
+              <Label htmlFor="edit-description">{t('products.editDialog.descriptionLabel')}</Label>
               <Textarea
                 id="edit-description"
                 value={formData.description}
@@ -539,7 +542,7 @@ export default function Products() {
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-status">Project status</Label>
+              <Label htmlFor="edit-status">{t('products.editDialog.statusLabel')}</Label>
               <Select
                 value={formData.status || 'none'}
                 onValueChange={(v) =>
@@ -547,29 +550,29 @@ export default function Products() {
                 }
               >
                 <SelectTrigger id="edit-status">
-                  <SelectValue placeholder="Not specified" />
+                  <SelectValue placeholder={t('products.editDialog.notSpecified')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Not specified</SelectItem>
-                  <SelectItem value="design">Design</SelectItem>
-                  <SelectItem value="development">Development</SelectItem>
-                  <SelectItem value="testing">Testing</SelectItem>
-                  <SelectItem value="deployment">Deployment</SelectItem>
-                  <SelectItem value="production">Production</SelectItem>
+                  <SelectItem value="none">{t('products.editDialog.notSpecified')}</SelectItem>
+                  <SelectItem value="design">{t('products.statusLabels.design')}</SelectItem>
+                  <SelectItem value="development">{t('products.statusLabels.development')}</SelectItem>
+                  <SelectItem value="testing">{t('products.statusLabels.testing')}</SelectItem>
+                  <SelectItem value="deployment">{t('products.statusLabels.deployment')}</SelectItem>
+                  <SelectItem value="production">{t('products.statusLabels.production')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-business-area">Business area</Label>
+              <Label htmlFor="edit-business-area">{t('products.editDialog.businessAreaLabel')}</Label>
               <Input
                 id="edit-business-area"
                 value={formData.business_area}
                 onChange={(e) => setFormData({ ...formData, business_area: e.target.value })}
-                placeholder="e.g. Payments, Identity"
+                placeholder={t('products.editDialog.businessAreaPlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-owner">Product Owner</Label>
+              <Label htmlFor="edit-owner">{t('products.editDialog.ownerLabel')}</Label>
               <Select
                 value={userList.find(u => u.email === formData.owner_email)?.id.toString() ?? ''}
                 onValueChange={v => {
@@ -578,7 +581,7 @@ export default function Products() {
                   if (u) setFormData({ ...formData, owner_name: u.full_name || u.username || u.email, owner_email: u.email });
                 }}
               >
-                <SelectTrigger id="edit-owner"><SelectValue placeholder="Select a user…" /></SelectTrigger>
+                <SelectTrigger id="edit-owner"><SelectValue placeholder={t('products.editDialog.selectUserPlaceholder')} /></SelectTrigger>
                 <SelectContent>
                   {userList.map(u => (
                     <SelectItem key={u.id} value={u.id.toString()}>
@@ -589,51 +592,51 @@ export default function Products() {
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-repo">Repository URL</Label>
+              <Label htmlFor="edit-repo">{t('products.editDialog.repositoryUrlLabel')}</Label>
               <Input
                 id="edit-repo"
                 value={formData.repository_url}
                 onChange={(e) => setFormData({ ...formData, repository_url: e.target.value })}
-                placeholder="https://github.com/..."
+                placeholder={t('products.editDialog.repositoryUrlPlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-confluence">Confluence URL</Label>
+              <Label htmlFor="edit-confluence">{t('products.editDialog.confluenceUrlLabel')}</Label>
               <Input
                 id="edit-confluence"
                 value={formData.confluence_url}
                 onChange={(e) => setFormData({ ...formData, confluence_url: e.target.value })}
-                placeholder="https://company.atlassian.net/wiki/..."
+                placeholder={t('products.editDialog.confluenceUrlPlaceholder')}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="edit-app">Application URL</Label>
+              <Label htmlFor="edit-app">{t('products.editDialog.applicationUrlLabel')}</Label>
               <Input
                 id="edit-app"
                 value={formData.application_url}
                 onChange={(e) => setFormData({ ...formData, application_url: e.target.value })}
-                placeholder="https://app.example.com"
+                placeholder={t('products.editDialog.applicationUrlPlaceholder')}
               />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="edit-jira-project">
-                Jira Project Key
-                <span className="text-muted-foreground font-normal ml-1 text-xs">(optional — default board for this product)</span>
+                {t('products.editDialog.jiraProjectKeyLabel')}
+                <span className="text-muted-foreground font-normal ml-1 text-xs">{t('products.editDialog.jiraProjectKeyHint')}</span>
               </Label>
               <Input
                 id="edit-jira-project"
                 value={formData.jira_project_key}
                 onChange={(e) => setFormData({ ...formData, jira_project_key: e.target.value.toUpperCase() })}
-                placeholder="e.g. SEC"
+                placeholder={t('products.editDialog.jiraProjectKeyPlaceholder')}
                 className="font-mono"
               />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </Button>
-            <Button onClick={handleEdit}>Save Changes</Button>
+            <Button onClick={handleEdit}>{t('products.editDialog.saveChanges')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -642,16 +645,15 @@ export default function Products() {
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Product</AlertDialogTitle>
+            <AlertDialogTitle>{t('products.deleteDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete "{selectedProduct?.name}"? This action
-              cannot be undone and will delete all associated diagrams and threats.
+              {t('products.deleteDialog.description', { name: selectedProduct?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -661,15 +663,15 @@ export default function Products() {
       <AlertDialog open={deleteDiagramOpen} onOpenChange={setDeleteDiagramOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Diagram</AlertDialogTitle>
+            <AlertDialogTitle>{t('products.deleteDiagramDialog.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this diagram? This action cannot be undone and will remove all associated threats and mitigations.
+              {t('products.deleteDiagramDialog.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={handleDeleteDiagram} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Delete
+              {t('common:actions.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

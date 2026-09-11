@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -50,6 +51,7 @@ export function AcceptRiskDialog({
   onConfirm,
   onCancel,
 }: AcceptRiskDialogProps) {
+  const { t } = useTranslation(['mitigationsRisk', 'common']);
   const [justification, setJustification] = useState('');
   const [approverId, setApproverId] = useState<string>('none');
   const [reviewDate, setReviewDate] = useState('');
@@ -89,10 +91,10 @@ export function AcceptRiskDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-500" />
-            Accept Risk — {threatName}
+            {t('acceptRiskDialog.title', { threatName })}
           </DialogTitle>
           <DialogDescription>
-            Document why this risk is being accepted. A justification is required.
+            {t('acceptRiskDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -100,11 +102,11 @@ export function AcceptRiskDialog({
           {/* Justification */}
           <div className="space-y-1.5">
             <Label htmlFor="justification">
-              Justification <span className="text-destructive">*</span>
+              {t('acceptRiskDialog.justification.label')} <span className="text-destructive">*</span>
             </Label>
             <Textarea
               id="justification"
-              placeholder="Explain why this risk is being accepted (minimum 10 characters)..."
+              placeholder={t('acceptRiskDialog.justification.placeholder')}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               rows={4}
@@ -112,20 +114,20 @@ export function AcceptRiskDialog({
             />
             {justification.length > 0 && justification.trim().length < 10 && (
               <p className="text-xs text-destructive">
-                Justification must be at least 10 characters.
+                {t('acceptRiskDialog.justification.error')}
               </p>
             )}
           </div>
 
           {/* Approver */}
           <div className="space-y-1.5">
-            <Label htmlFor="approver">Approver <span className="text-muted-foreground text-xs">(optional)</span></Label>
+            <Label htmlFor="approver">{t('acceptRiskDialog.approver.label')} <span className="text-muted-foreground text-xs">{t('acceptRiskDialog.optional')}</span></Label>
             <Select value={approverId} onValueChange={setApproverId} disabled={loadingMembers}>
               <SelectTrigger id="approver">
-                <SelectValue placeholder={loadingMembers ? 'Loading members…' : 'Select approver'} />
+                <SelectValue placeholder={loadingMembers ? t('acceptRiskDialog.approver.loading') : t('acceptRiskDialog.approver.placeholder')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">— None —</SelectItem>
+                <SelectItem value="none">{t('acceptRiskDialog.approver.none')}</SelectItem>
                 {members.map((m) => (
                   <SelectItem key={m.id} value={String(m.id)}>
                     {m.full_name ? `${m.full_name} (${m.email})` : m.email}
@@ -137,7 +139,7 @@ export function AcceptRiskDialog({
 
           {/* Review date */}
           <div className="space-y-1.5">
-            <Label htmlFor="review-date">Review Date <span className="text-muted-foreground text-xs">(optional)</span></Label>
+            <Label htmlFor="review-date">{t('acceptRiskDialog.reviewDate.label')} <span className="text-muted-foreground text-xs">{t('acceptRiskDialog.optional')}</span></Label>
             <Input
               id="review-date"
               type="date"
@@ -150,14 +152,14 @@ export function AcceptRiskDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
           <Button
             disabled={!isValid}
             onClick={handleConfirm}
             className="bg-amber-500 hover:bg-amber-600 text-white"
           >
-            Accept Risk
+            {t('acceptRiskDialog.confirm')}
           </Button>
         </DialogFooter>
       </DialogContent>

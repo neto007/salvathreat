@@ -1,0 +1,75 @@
+{
+  "pageTitles": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "diagrams": "Diagrams",
+    "analytics": "Analytics",
+    "approvals": "Approvals",
+    "knowledgeBase": "Knowledge Base",
+    "userManagement": "User Management",
+    "settings": "Settings",
+    "changelog": "Changelog",
+    "productDetails": "Product Details"
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "diagramNamePlaceholder": "Diagram name"
+  },
+  "sidebar": {
+    "brand": {
+      "tagline": "OWASP Project"
+    },
+    "navGroupLabel": "Navigation",
+    "adminGroupLabel": "Admin",
+    "nav": {
+      "dashboard": "Dashboard",
+      "products": "Products",
+      "analytics": "Analytics",
+      "approvals": "Approvals",
+      "knowledgeBase": "Knowledge Base",
+      "componentLibrary": "Component Library",
+      "settings": "Settings",
+      "changelog": "Changelog",
+      "about": "About"
+    },
+    "themeToggle": {
+      "light": "Light mode",
+      "dark": "Dark mode",
+      "system": "System mode",
+      "switchToDark": "Switch to dark mode",
+      "switchToSystem": "Switch to system mode",
+      "switchToLight": "Switch to light mode"
+    },
+    "changePassword": "Change password",
+    "logOut": "Log out",
+    "logoutDialog": {
+      "title": "Log out",
+      "description": "Are you sure you want to log out? Any unsaved changes will be lost.",
+      "confirm": "Log out"
+    }
+  },
+  "globalSearch": {
+    "placeholder": "Search products, diagrams, threats, mitigations...",
+    "escHint": "ESC",
+    "noResults": "No results for \"{{query}}\"",
+    "hint": "Type at least 2 characters to search across products, diagrams, threats, and mitigations.",
+    "categories": {
+      "products": "Products",
+      "diagrams": "Diagrams",
+      "threats": "Threats",
+      "mitigations": "Mitigations"
+    }
+  },
+  "notifications": {
+    "ariaLabel": "Notifications",
+    "title": "Notifications",
+    "markAllRead": "Mark all read",
+    "empty": "You're all caught up",
+    "dismiss": "Dismiss"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An unexpected error occurred. Please try again.",
+    "retry": "Try Again"
+  }
+}

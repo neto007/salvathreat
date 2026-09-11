@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, KeyboardEvent } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   Sparkles, Send, Plus, Bot, Loader2, StopCircle,
   MessageSquarePlus, ChevronDown, X, CheckCheck,
@@ -220,18 +222,18 @@ function renderMarkdown(text: string): React.ReactNode[] {
 
 // ── Element type icons ────────────────────────────────────────────────────────
 
-const ELEMENT_ICONS: Record<string, { icon: React.ElementType; colorVar: string; label: string }> = {
-  process:         { icon: Cpu,             colorVar: 'var(--primary)',           label: 'Process' },
-  datastore:       { icon: Database,        colorVar: 'var(--element-datastore)', label: 'Data Store' },
-  data_store:      { icon: Database,        colorVar: 'var(--element-datastore)', label: 'Data Store' },
-  external:        { icon: Users,           colorVar: 'var(--element-external)',  label: 'External Entity' },
-  external_entity: { icon: Users,           colorVar: 'var(--element-external)',  label: 'External Entity' },
-  boundary:        { icon: Box,             colorVar: 'var(--ds-stone-gray)',     label: 'Trust Boundary' },
-  trust_boundary:  { icon: Box,             colorVar: 'var(--ds-stone-gray)',     label: 'Trust Boundary' },
-  edge:            { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  data_flow:       { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  dataflow:        { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       label: 'Data Flow' },
-  unknown:         { icon: Box,             colorVar: 'var(--muted-foreground)',  label: 'Element' },
+const ELEMENT_ICONS: Record<string, { icon: React.ElementType; colorVar: string; labelKey: string }> = {
+  process:         { icon: Cpu,             colorVar: 'var(--primary)',           labelKey: 'aiChatSheet.elementLabels.process' },
+  datastore:       { icon: Database,        colorVar: 'var(--element-datastore)', labelKey: 'aiChatSheet.elementLabels.dataStore' },
+  data_store:      { icon: Database,        colorVar: 'var(--element-datastore)', labelKey: 'aiChatSheet.elementLabels.dataStore' },
+  external:        { icon: Users,           colorVar: 'var(--element-external)',  labelKey: 'aiChatSheet.elementLabels.externalEntity' },
+  external_entity: { icon: Users,           colorVar: 'var(--element-external)',  labelKey: 'aiChatSheet.elementLabels.externalEntity' },
+  boundary:        { icon: Box,             colorVar: 'var(--ds-stone-gray)',     labelKey: 'aiChatSheet.elementLabels.trustBoundary' },
+  trust_boundary:  { icon: Box,             colorVar: 'var(--ds-stone-gray)',     labelKey: 'aiChatSheet.elementLabels.trustBoundary' },
+  edge:            { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'aiChatSheet.elementLabels.dataFlow' },
+  data_flow:       { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'aiChatSheet.elementLabels.dataFlow' },
+  dataflow:        { icon: ArrowRightLeft,  colorVar: 'var(--slushie-800)',       labelKey: 'aiChatSheet.elementLabels.dataFlow' },
+  unknown:         { icon: Box,             colorVar: 'var(--muted-foreground)',  labelKey: 'aiChatSheet.elementLabels.element' },
 };
 
 // ── Grouped proposals component ───────────────────────────────────────────────
@@ -248,6 +250,7 @@ function ProposalGroup({
   onApprove: (msgId: number, propId: string) => void;
   onDismiss: (msgId: number, propId: string) => void;
 }) {
+  const { t } = useTranslation('aiChat');
   const isIdLikeLabel = (label: string | undefined, elementId: string): boolean => {
     if (!label) return true;
     const normalized = label.trim();
@@ -273,16 +276,16 @@ function ProposalGroup({
       {/* Summary */}
       <div className="flex items-center gap-2 px-1">
         <span className="text-xs font-medium text-muted-foreground">
-          {proposals.length} proposal{proposals.length !== 1 ? 's' : ''}
+          {t('aiChatSheet.proposalGroup.summary', { count: proposals.length })}
         </span>
         {approvedCount > 0 && (
           <Badge variant="outline" className="text-[10px] h-4 px-1.5" style={{ color: 'var(--risk-low)', borderColor: 'color-mix(in srgb, var(--matcha-600) 35%, transparent)' }}>
-            {approvedCount} added
+            {t('aiChatSheet.proposalGroup.added', { count: approvedCount })}
           </Badge>
         )}
         {pendingCount > 0 && (
           <Badge variant="outline" className="text-[10px] h-4 px-1.5" style={{ color: 'var(--risk-medium)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' }}>
-            {pendingCount} pending review
+            {t('aiChatSheet.proposalGroup.pendingReview', { count: pendingCount })}
           </Badge>
         )}
       </div>
@@ -292,7 +295,7 @@ function ProposalGroup({
         <div className="rounded-xl border overflow-hidden" style={{ borderColor: 'color-mix(in srgb, var(--primary) 20%, transparent)' }}>
           <div className="flex items-center gap-2 px-3.5 py-2 border-b" style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 5%, transparent)', borderColor: 'color-mix(in srgb, var(--primary) 15%, transparent)' }}>
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-            <span className="text-xs font-medium text-primary uppercase tracking-wide">Model Setup Required</span>
+            <span className="text-xs font-medium text-primary uppercase tracking-wide">{t('aiChatSheet.proposalGroup.modelSetupRequired')}</span>
           </div>
           <div className="p-3.5 space-y-2">
             {modelProposals.map(p => (
@@ -328,7 +331,7 @@ function ProposalGroup({
             {/* Element header */}
             <div className="flex items-center gap-2 px-3.5 py-2 bg-muted/40 border-b border-border/40">
               <EIcon className="h-3.5 w-3.5 shrink-0" style={{ color: meta.colorVar }} />
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{meta.label}</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t(meta.labelKey)}</span>
               <span className="text-xs font-semibold text-foreground truncate">{elementLabel}</span>
             </div>
 
@@ -356,7 +359,7 @@ function ProposalGroup({
                     ))}
                     {riskAssessments.length > 4 && (
                       <p className="text-[10px] text-muted-foreground pt-0.5">
-                        +{riskAssessments.length - 4} more
+                        {t('aiChatSheet.proposalGroup.moreCount', { count: riskAssessments.length - 4 })}
                       </p>
                     )}
                   </div>
@@ -368,7 +371,7 @@ function ProposalGroup({
                 <div className="px-3.5 py-3 space-y-2">
                   <div className="flex items-center gap-1.5">
                     <div className="h-px flex-1" style={{ backgroundColor: 'color-mix(in srgb, var(--risk-high) 40%, transparent)' }} />
-                    <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--risk-high)' }}>Existing — remove?</span>
+                    <span className="text-[10px] uppercase tracking-wider font-medium" style={{ color: 'var(--risk-high)' }}>{t('aiChatSheet.proposalGroup.existingRemove')}</span>
                     <div className="h-px flex-1" style={{ backgroundColor: 'color-mix(in srgb, var(--risk-high) 40%, transparent)' }} />
                   </div>
                   {removals.map(r => (
@@ -392,7 +395,7 @@ function ProposalGroup({
                       <div className="pl-6 pr-3.5 pb-3 space-y-2">
                         <div className="flex items-center gap-1.5 mb-1">
                           <div className="h-px flex-1 bg-border/40" />
-                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">Mitigations</span>
+                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{t('aiChatSheet.proposalGroup.mitigations')}</span>
                           <div className="h-px flex-1 bg-border/40" />
                         </div>
                         {linkedMits.map(m => (
@@ -440,6 +443,7 @@ function MessageBubble({
   onApprove: (msgId: number, propId: string) => void;
   onDismiss: (msgId: number, propId: string) => void;
 }) {
+  const { t } = useTranslation('aiChat');
   const isUser = message.role === 'user';
   const pendingCount = message.proposals?.filter(p => p.status === 'pending').length ?? 0;
   const approvedCount = message.proposals?.filter(p => p.status === 'approved').length ?? 0;
@@ -458,7 +462,7 @@ function MessageBubble({
           }
         </div>
         <span className="text-[11px] font-medium text-muted-foreground">
-          {isUser ? 'You' : 'AI Analyst'}
+          {isUser ? t('aiChatSheet.messageBubble.you') : t('aiChatSheet.messageBubble.aiAnalyst')}
         </span>
       </div>
 
@@ -480,7 +484,7 @@ function MessageBubble({
               {hasContext && focusMatch && (
                 <div className="flex items-center gap-1 mb-2 text-primary-foreground/70 text-[10px]">
                   <span>✦</span>
-                  <span>Focused on: {focusMatch[1]}</span>
+                  <span>{t('aiChatSheet.messageBubble.focusedOn', { elements: focusMatch[1] })}</span>
                 </div>
               )}
               <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{displayText}</p>
@@ -507,6 +511,7 @@ function MessageBubble({
 }
 
 function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: string; thinkingStep?: string; thinkingHistory?: string[] }) {
+  const { t } = useTranslation('aiChat');
   const steps = thinkingHistory ?? [];
   return (
     <div className="flex flex-col gap-2 items-start">
@@ -514,7 +519,7 @@ function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: 
         <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10">
           <Bot className="h-3.5 w-3.5 text-primary" />
         </div>
-        <span className="text-[11px] font-medium text-muted-foreground">AI Analyst</span>
+        <span className="text-[11px] font-medium text-muted-foreground">{t('aiChatSheet.messageBubble.aiAnalyst')}</span>
         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground/60 ml-1" />
       </div>
 
@@ -554,7 +559,7 @@ function StreamingBubble({ content, thinkingStep, thinkingHistory }: { content: 
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: '150ms' }} />
                   <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </span>
-                <span>{thinkingStep || 'Thinking…'}</span>
+                <span>{thinkingStep || t('aiChatSheet.streamingBubble.thinking')}</span>
               </div>
           }
         </div>
@@ -583,68 +588,68 @@ interface AIChatSheetProps {
   onClearFocus?: () => void;
 }
 
-function buildIncrementalPrompt(nodes: DiagramNodeRef[], kind: 'unanalyzed' | 'new'): string {
+function buildIncrementalPrompt(nodes: DiagramNodeRef[], kind: 'unanalyzed' | 'new', t: TFunction): string {
   const list = nodes.map(n => `- ${n.label} (${n.type}, id: ${n.id})`).join('\n');
   if (kind === 'new') {
-    return `The following elements were recently added to the diagram and haven't been analyzed yet. Please analyse only these new elements for threats and mitigations and add them to the existing model:\n${list}`;
+    return t('aiChatSheet.incrementalPrompt.newElements', { list });
   }
-  return `The following diagram elements currently have no threat coverage. Please analyse only these elements for threats and mitigations using the active model and framework:\n${list}`;
+  return t('aiChatSheet.incrementalPrompt.unanalyzedElements', { list });
 }
 
-const SUGGESTIONS: { icon: React.ElementType; label: string; description: string; prompt: string }[] = [
+const SUGGESTIONS: { icon: React.ElementType; labelKey: string; descriptionKey: string; promptKey: string }[] = [
   {
     icon: ShieldAlert,
-    label: 'Full STRIDE Analysis',
-    description: 'Exhaustive STRIDE coverage for every element',
-    prompt: 'Perform a full STRIDE analysis on every element and data flow in this diagram. Propose threats and mitigations from the knowledge base.',
+    labelKey: 'aiChatSheet.suggestions.fullStride.label',
+    descriptionKey: 'aiChatSheet.suggestions.fullStride.description',
+    promptKey: 'aiChatSheet.suggestions.fullStride.prompt',
   },
   {
     icon: Network,
-    label: 'Data Flow Risks',
-    description: 'Interception, tampering & injection on flows',
-    prompt: 'Analyse all data flows in this diagram for security risks — focus on interception, tampering, injection, and replay attacks.',
+    labelKey: 'aiChatSheet.suggestions.dataFlowRisks.label',
+    descriptionKey: 'aiChatSheet.suggestions.dataFlowRisks.description',
+    promptKey: 'aiChatSheet.suggestions.dataFlowRisks.prompt',
   },
   {
     icon: Box,
-    label: 'Trust Boundary Review',
-    description: 'Identify what crosses boundaries with controls',
-    prompt: 'Review all trust boundaries in this diagram. Identify what data and control flows cross them and what controls should be in place.',
+    labelKey: 'aiChatSheet.suggestions.trustBoundaryReview.label',
+    descriptionKey: 'aiChatSheet.suggestions.trustBoundaryReview.description',
+    promptKey: 'aiChatSheet.suggestions.trustBoundaryReview.prompt',
   },
   {
     icon: KeyRound,
-    label: 'Auth & Access Control',
-    description: 'Authentication, authorisation & session risks',
-    prompt: 'Analyse this diagram for authentication, authorisation, and session management weaknesses across all processes and external entities.',
+    labelKey: 'aiChatSheet.suggestions.authAccessControl.label',
+    descriptionKey: 'aiChatSheet.suggestions.authAccessControl.description',
+    promptKey: 'aiChatSheet.suggestions.authAccessControl.prompt',
   },
   {
     icon: Database,
-    label: 'Data Store Security',
-    description: 'Encryption, access, injection & audit logging',
-    prompt: 'Review all data stores in this diagram for risks: access control, encryption at rest, injection vulnerabilities, audit logging, and data leakage.',
+    labelKey: 'aiChatSheet.suggestions.dataStoreSecurity.label',
+    descriptionKey: 'aiChatSheet.suggestions.dataStoreSecurity.description',
+    promptKey: 'aiChatSheet.suggestions.dataStoreSecurity.prompt',
   },
   {
     icon: FlaskConical,
-    label: 'OWASP Top 10',
-    description: 'Map elements to OWASP Top 10 risks',
-    prompt: 'Analyse this diagram against the OWASP Top 10. Map each applicable risk category to the relevant diagram elements and propose mitigations.',
+    labelKey: 'aiChatSheet.suggestions.owaspTop10.label',
+    descriptionKey: 'aiChatSheet.suggestions.owaspTop10.description',
+    promptKey: 'aiChatSheet.suggestions.owaspTop10.prompt',
   },
   {
     icon: Lock,
-    label: 'Sensitive Data Exposure',
-    description: 'PII, secrets & data-in-transit risks',
-    prompt: 'Identify all paths where sensitive data (PII, credentials, tokens) could be exposed in transit or at rest, and propose mitigations.',
+    labelKey: 'aiChatSheet.suggestions.sensitiveDataExposure.label',
+    descriptionKey: 'aiChatSheet.suggestions.sensitiveDataExposure.description',
+    promptKey: 'aiChatSheet.suggestions.sensitiveDataExposure.prompt',
   },
   {
     icon: AlertTriangle,
-    label: 'Top Critical Threats',
-    description: 'Highest-impact risks with priority fixes',
-    prompt: 'What are the 5 most critical security threats in this diagram? Rank them by risk level and suggest the most impactful mitigations.',
+    labelKey: 'aiChatSheet.suggestions.topCriticalThreats.label',
+    descriptionKey: 'aiChatSheet.suggestions.topCriticalThreats.description',
+    promptKey: 'aiChatSheet.suggestions.topCriticalThreats.prompt',
   },
   {
     icon: FileText,
-    label: 'Executive Summary',
-    description: 'Plain-language summary for stakeholders',
-    prompt: 'Write a concise executive summary (3-5 sentences) of this threat model in plain, non-technical language, suitable for a management or compliance report. Highlight the key risk areas, overall security posture, mitigation coverage, and one clear recommendation.',
+    labelKey: 'aiChatSheet.suggestions.executiveSummary.label',
+    descriptionKey: 'aiChatSheet.suggestions.executiveSummary.description',
+    promptKey: 'aiChatSheet.suggestions.executiveSummary.prompt',
   },
 ];
 
@@ -654,6 +659,7 @@ export default function AIChatSheet({
   onModelCreated, onProposalApproved,
   focusedNodeIds = [], focusedNodeLabels = [], onClearFocus,
 }: AIChatSheetProps) {
+  const { t } = useTranslation(['aiChat', 'common']);
   const {
     conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory,
     isStreaming, isLoading, pendingCount, pendingRemovalCount, pendingModelCount,
@@ -717,14 +723,14 @@ export default function AIChatSheet({
               <Sparkles className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <SheetTitle className="text-sm font-semibold leading-none">AI Threat Analysis</SheetTitle>
+              <SheetTitle className="text-sm font-semibold leading-none">{t('aiChatSheet.header.title')}</SheetTitle>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                {effectiveModelId ? 'Model active — proposals need your approval' : 'No model selected — AI will propose creating one'}
+                {effectiveModelId ? t('aiChatSheet.header.modelActiveSubtitle') : t('aiChatSheet.header.noModelSubtitle')}
               </p>
             </div>
             {!effectiveModelId && (
               <Badge variant="outline" className="text-xs ml-1" style={{ color: 'var(--risk-medium)', borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)' }}>
-                No model
+                {t('aiChatSheet.header.noModelBadge')}
               </Badge>
             )}
           </div>
@@ -734,7 +740,7 @@ export default function AIChatSheet({
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-muted-foreground">
                     <MessageSquarePlus className="h-3.5 w-3.5" />
-                    History
+                    {t('aiChatSheet.header.history')}
                     <ChevronDown className="h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -750,11 +756,11 @@ export default function AIChatSheet({
                           className="flex-1 text-left truncate"
                           onClick={() => selectConversation(conv.id)}
                         >
-                          {conv.title || `Conversation ${conv.id}`}
+                          {conv.title || t('aiChatSheet.header.conversationFallback', { id: conv.id })}
                         </button>
                         <button
                           className="shrink-0 p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                          title="Delete conversation"
+                          title={t('aiChatSheet.header.deleteConversationTitle')}
                           onClick={(e) => { e.stopPropagation(); setDeleteDialogConvId(conv.id); }}
                         >
                           <Trash2 className="h-3 w-3" />
@@ -765,12 +771,12 @@ export default function AIChatSheet({
                   <Separator className="my-1" />
                   <DropdownMenuItem onClick={() => createConversation()} className="text-xs py-2 text-primary">
                     <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    New Conversation
+                    {t('aiChatSheet.header.newConversation')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => createConversation()} title="New conversation">
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => createConversation()} title={t('aiChatSheet.header.newConversation')}>
               <Plus className="h-4 w-4" />
             </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => onOpenChange(false)}>
@@ -782,17 +788,23 @@ export default function AIChatSheet({
         <AlertDialog open={deleteDialogConvId !== null} onOpenChange={(open) => !open && setDeleteDialogConvId(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete conversation</AlertDialogTitle>
+              <AlertDialogTitle>{t('aiChatSheet.deleteDialog.title')}</AlertDialogTitle>
               <AlertDialogDescription>
-                Are you sure you want to delete{' '}
-                <span className="font-medium text-foreground">
-                  {deleteDialogConversation?.title || (deleteDialogConversation ? `Conversation ${deleteDialogConversation.id}` : 'this conversation')}
-                </span>
-                ? This action cannot be undone.
+                <Trans
+                  i18nKey="aiChatSheet.deleteDialog.description"
+                  t={t}
+                  values={{
+                    name: deleteDialogConversation?.title
+                      || (deleteDialogConversation
+                        ? t('aiChatSheet.header.conversationFallback', { id: deleteDialogConversation.id })
+                        : t('aiChatSheet.deleteDialog.thisConversation')),
+                  }}
+                  components={{ bold: <span className="font-medium text-foreground" /> }}
+                />
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setDeleteDialogConvId(null)}>Cancel</AlertDialogCancel>
+              <AlertDialogCancel onClick={() => setDeleteDialogConvId(null)}>{t('common:actions.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={() => {
@@ -801,7 +813,7 @@ export default function AIChatSheet({
                   setDeleteDialogConvId(null);
                 }}
               >
-                Delete
+                {t('common:actions.delete')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -813,9 +825,9 @@ export default function AIChatSheet({
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-sm shrink-0">🎯</span>
               <span className="text-xs font-medium text-blue-600 dark:text-blue-400 truncate">
-                AI focused on {focusedNodeIds.length} element{focusedNodeIds.length !== 1 ? 's' : ''}
+                {t('aiChatSheet.focusBar.focusedOn', { count: focusedNodeIds.length })}
                 {focusedNodeLabels.length > 0 && (
-                  <> · {focusedNodeLabels.slice(0, 2).join(', ')}{focusedNodeLabels.length > 2 ? ` +${focusedNodeLabels.length - 2} more` : ''}</>
+                  <> · {focusedNodeLabels.slice(0, 2).join(', ')}{focusedNodeLabels.length > 2 ? ` ${t('aiChatSheet.proposalGroup.moreCount', { count: focusedNodeLabels.length - 2 })}` : ''}</>
                 )}
               </span>
             </div>
@@ -823,7 +835,7 @@ export default function AIChatSheet({
               className="text-xs font-semibold shrink-0 px-2 py-0.5 rounded-lg text-blue-600 dark:text-blue-400 transition-colors hover:bg-blue-500/15"
               onClick={onClearFocus}
             >
-              Clear
+              {t('aiChatSheet.focusBar.clear')}
             </button>
           </div>
         )}
@@ -834,15 +846,15 @@ export default function AIChatSheet({
             <div className="flex items-center gap-2 min-w-0">
               <GitBranch className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--risk-medium)' }} />
               <span className="text-xs font-medium truncate" style={{ color: 'var(--risk-medium)' }}>
-                {newNodesSinceSave.length} new element{newNodesSinceSave.length !== 1 ? 's' : ''} added since last save
+                {t('aiChatSheet.banners.newElements', { count: newNodesSinceSave.length })}
               </span>
             </div>
             <button
               className="text-xs font-semibold shrink-0 px-2.5 py-1 rounded-lg transition-colors"
               style={{ color: 'var(--risk-medium)', backgroundColor: 'color-mix(in srgb, var(--lemon-500) 15%, transparent)' }}
-              onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new'))}
+              onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new', t))}
             >
-              Analyze changes
+              {t('aiChatSheet.banners.analyzeChanges')}
             </button>
           </div>
         )}
@@ -851,15 +863,15 @@ export default function AIChatSheet({
             <div className="flex items-center gap-2 min-w-0">
               <ScanSearch className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="text-xs font-medium text-primary truncate">
-                {unanalyzedNodes.length} element{unanalyzedNodes.length !== 1 ? 's' : ''} with no threat coverage
+                {t('aiChatSheet.banners.noCoverage', { count: unanalyzedNodes.length })}
               </span>
             </div>
             <button
               className="text-xs font-semibold shrink-0 px-2.5 py-1 rounded-lg text-primary transition-colors"
               style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 12%, transparent)' }}
-              onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed'))}
+              onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed', t))}
             >
-              Analyze now
+              {t('aiChatSheet.banners.analyzeNow')}
             </button>
           </div>
         )}
@@ -871,21 +883,21 @@ export default function AIChatSheet({
               {pendingCount > 0 && (
                 <div className="flex items-center gap-1.5 text-sm">
                   <CheckCheck className="h-4 w-4 text-primary" />
-                  <span className="font-medium text-primary">{pendingCount} to add</span>
+                  <span className="font-medium text-primary">{t('aiChatSheet.approveBanner.toAdd', { count: pendingCount })}</span>
                 </div>
               )}
               {pendingRemovalCount > 0 && (
                 <div className="flex items-center gap-1.5 text-sm">
                   <Trash2 className="h-4 w-4" style={{ color: 'var(--risk-high)' }} />
-                  <span className="font-medium" style={{ color: 'var(--risk-high)' }}>{pendingRemovalCount} removal{pendingRemovalCount !== 1 ? 's' : ''}</span>
-                  <span className="text-muted-foreground text-xs">— review individually</span>
+                  <span className="font-medium" style={{ color: 'var(--risk-high)' }}>{t('aiChatSheet.approveBanner.removals', { count: pendingRemovalCount })}</span>
+                  <span className="text-muted-foreground text-xs">{t('aiChatSheet.approveBanner.reviewIndividually')}</span>
                 </div>
               )}
             </div>
             {pendingCount > 0 && (
               <Button size="sm" className="h-7 text-xs gap-1.5 rounded-lg shrink-0" onClick={approveAll}>
                 <CheckCheck className="h-3.5 w-3.5" />
-                Approve All Additions
+                {t('aiChatSheet.approveBanner.approveAll')}
               </Button>
             )}
           </div>
@@ -902,41 +914,40 @@ export default function AIChatSheet({
               <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 mb-5">
                 <Sparkles className="h-8 w-8 text-primary" />
               </div>
-              <h3 className="font-semibold text-base mb-2">AI Threat Modeling Assistant</h3>
+              <h3 className="font-semibold text-base mb-2">{t('aiChatSheet.emptyState.title')}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mb-6">
-                Analyse your diagram for security threats and get mitigation suggestions from the knowledge base.
-                Every proposal requires your approval before being added.
+                {t('aiChatSheet.emptyState.description')}
               </p>
               {/* Incremental analysis callout — shown when unanalyzed nodes exist */}
               {(newNodesSinceSave.length > 0 || unanalyzedNodes.length > 0) && (
                 <div className="w-full max-w-lg mb-2">
                   {newNodesSinceSave.length > 0 ? (
                     <button
-                      onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new'))}
+                      onClick={() => sendMessage(buildIncrementalPrompt(newNodesSinceSave, 'new', t))}
                       className="w-full text-left border rounded-xl px-4 py-3 transition-all group"
                       style={{ borderColor: 'color-mix(in srgb, var(--lemon-500) 40%, transparent)', backgroundColor: 'color-mix(in srgb, var(--lemon-500) 5%, transparent)' }}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <GitBranch className="h-4 w-4 shrink-0" style={{ color: 'var(--risk-medium)' }} />
                         <span className="text-xs font-semibold" style={{ color: 'var(--risk-medium)' }}>
-                          {newNodesSinceSave.length} new element{newNodesSinceSave.length !== 1 ? 's' : ''} since last save
+                          {t('aiChatSheet.emptyState.newElementsCallout.title', { count: newNodesSinceSave.length })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground pl-6">Analyze only the newly added elements against the active threat model</p>
+                      <p className="text-[11px] text-muted-foreground pl-6">{t('aiChatSheet.emptyState.newElementsCallout.description')}</p>
                     </button>
                   ) : (
                     <button
-                      onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed'))}
+                      onClick={() => sendMessage(buildIncrementalPrompt(unanalyzedNodes, 'unanalyzed', t))}
                       className="w-full text-left border border-primary/20 rounded-xl px-4 py-3 hover:bg-primary/5 transition-all group"
                       style={{ backgroundColor: 'color-mix(in srgb, var(--primary) 3%, transparent)' }}
                     >
                       <div className="flex items-center gap-2 mb-1">
                         <ScanSearch className="h-4 w-4 text-primary shrink-0" />
                         <span className="text-xs font-semibold text-primary">
-                          {unanalyzedNodes.length} element{unanalyzedNodes.length !== 1 ? 's' : ''} with no threat coverage
+                          {t('aiChatSheet.banners.noCoverage', { count: unanalyzedNodes.length })}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground pl-6">Run a targeted analysis on only the uncovered elements</p>
+                      <p className="text-[11px] text-muted-foreground pl-6">{t('aiChatSheet.emptyState.unanalyzedCallout.description')}</p>
                     </button>
                   )}
                 </div>
@@ -947,17 +958,17 @@ export default function AIChatSheet({
                   const Icon = s.icon;
                   return (
                     <button
-                      key={s.label}
-                      onClick={() => { setInput(''); sendMessage(s.prompt); }}
+                      key={s.labelKey}
+                      onClick={() => { setInput(''); sendMessage(t(s.promptKey)); }}
                       className="text-left border border-border/60 rounded-xl px-3.5 py-3 hover:bg-muted/60 hover:border-primary/30 transition-all group"
                     >
                       <div className="flex items-center gap-2 mb-1.5">
                         <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 shrink-0 group-hover:bg-primary/20 transition-colors">
                           <Icon className="h-3.5 w-3.5 text-primary" />
                         </div>
-                        <span className="text-xs font-semibold text-foreground/90 group-hover:text-primary transition-colors leading-tight">{s.label}</span>
+                        <span className="text-xs font-semibold text-foreground/90 group-hover:text-primary transition-colors leading-tight">{t(s.labelKey)}</span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground leading-relaxed pl-8">{s.description}</p>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed pl-8">{t(s.descriptionKey)}</p>
                     </button>
                   );
                 })}
@@ -987,14 +998,14 @@ export default function AIChatSheet({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about threats, data flows, trust boundaries…"
+              placeholder={t('aiChatSheet.input.placeholder')}
               className="min-h-[48px] max-h-36 resize-none text-sm rounded-xl"
               disabled={isStreaming}
               rows={2}
             />
             <div className="flex flex-col gap-1.5">
               {isStreaming ? (
-                <Button size="icon" variant="outline" className="h-10 w-10 shrink-0 rounded-xl" onClick={stopStreaming} title="Stop">
+                <Button size="icon" variant="outline" className="h-10 w-10 shrink-0 rounded-xl" onClick={stopStreaming} title={t('aiChatSheet.input.stop')}>
                   <StopCircle className="h-4 w-4" />
                 </Button>
               ) : (
@@ -1005,7 +1016,7 @@ export default function AIChatSheet({
             </div>
           </div>
           <p className="text-[11px] text-muted-foreground/60 mt-2 text-center">
-            ↵ Send · ⇧↵ New line · Proposals need your approval before being added to the diagram
+            {t('aiChatSheet.input.hint')}
           </p>
         </div>
       </SheetContent>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -68,6 +69,7 @@ export default function JiraIssuePreviewDialog({
   defaultProjectKey,
   onConfirm,
 }: JiraIssuePreviewDialogProps) {
+  const { t } = useTranslation(['productDialogs', 'common']);
   const [summary, setSummary] = useState(initialSummary);
   const [description, setDescription] = useState(initialDescription);
   const [projectKey, setProjectKey] = useState(defaultProjectKey ?? '');
@@ -96,7 +98,7 @@ export default function JiraIssuePreviewDialog({
           // will stay empty — user must choose
         }
       })
-      .catch(() => setProjectsError('Could not load projects. You can type the key manually.'))
+      .catch(() => setProjectsError(t('jiraIssuePreviewDialog.projectsError')))
       .finally(() => setLoadingProjects(false));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -121,10 +123,10 @@ export default function JiraIssuePreviewDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <JiraIcon className="h-4 w-4 shrink-0" />
-            Create Jira Issue
+            {t('jiraIssuePreviewDialog.title')}
           </DialogTitle>
           <DialogDescription>
-            Review and edit the details below before submitting to Jira.
+            {t('jiraIssuePreviewDialog.description')}
           </DialogDescription>
         </DialogHeader>
 
@@ -133,11 +135,11 @@ export default function JiraIssuePreviewDialog({
           {/* Type + Priority row */}
           <div className="flex items-center gap-3 flex-wrap">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">Type:</span>
+              <span className="text-xs text-muted-foreground">{t('jiraIssuePreviewDialog.typeLabel')}</span>
               <Badge variant="outline" className="text-xs">{issueType}</Badge>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">Priority:</span>
+              <span className="text-xs text-muted-foreground">{t('jiraIssuePreviewDialog.priorityLabel')}</span>
               <Badge variant="outline" className={cn('text-xs', PRIORITY_BADGE[priority] ?? PRIORITY_BADGE['Medium'])}>
                 {priority}
               </Badge>
@@ -147,12 +149,12 @@ export default function JiraIssuePreviewDialog({
           {/* Project selector */}
           <div className="space-y-1.5">
             <Label htmlFor="jira-project">
-              Project / Board <span className="text-destructive">*</span>
+              {t('jiraIssuePreviewDialog.projectLabel')} <span className="text-destructive">*</span>
             </Label>
             {loadingProjects ? (
               <div className="flex items-center gap-2 h-9 px-3 border rounded-md bg-muted/30 text-sm text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading projects…
+                {t('jiraIssuePreviewDialog.loadingProjects')}
               </div>
             ) : projects.length > 0 ? (
               <Select
@@ -161,7 +163,7 @@ export default function JiraIssuePreviewDialog({
                 disabled={submitting}
               >
                 <SelectTrigger id="jira-project">
-                  <SelectValue placeholder="Select a project…" />
+                  <SelectValue placeholder={t('jiraIssuePreviewDialog.projectPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   {projects.map(p => (
@@ -178,7 +180,7 @@ export default function JiraIssuePreviewDialog({
                 id="jira-project"
                 value={projectKey}
                 onChange={(e) => setProjectKey(e.target.value.toUpperCase())}
-                placeholder="e.g. SEC"
+                placeholder={t('jiraIssuePreviewDialog.projectManualPlaceholder')}
                 disabled={submitting}
               />
             )}
@@ -190,25 +192,25 @@ export default function JiraIssuePreviewDialog({
           {/* Summary */}
           <div className="space-y-1.5">
             <Label htmlFor="jira-summary">
-              Summary <span className="text-destructive">*</span>
+              {t('jiraIssuePreviewDialog.summaryLabel')} <span className="text-destructive">*</span>
             </Label>
             <Input
               id="jira-summary"
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              placeholder="Issue summary…"
+              placeholder={t('jiraIssuePreviewDialog.summaryPlaceholder')}
               disabled={submitting}
             />
           </div>
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label htmlFor="jira-description">Description</Label>
+            <Label htmlFor="jira-description">{t('jiraIssuePreviewDialog.descriptionLabel')}</Label>
             <Textarea
               id="jira-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Issue description…"
+              placeholder={t('jiraIssuePreviewDialog.descriptionPlaceholder')}
               className="resize-none font-mono text-xs min-h-[180px]"
               rows={10}
               disabled={submitting}
@@ -218,7 +220,7 @@ export default function JiraIssuePreviewDialog({
           {/* Inline validation hint */}
           {!canSubmit && (summary || projectKey) && (
             <p className="text-xs text-destructive">
-              {!summary.trim() ? 'Summary is required.' : 'Project is required.'}
+              {!summary.trim() ? t('jiraIssuePreviewDialog.summaryRequired') : t('jiraIssuePreviewDialog.projectRequired')}
             </p>
           )}
         </div>
@@ -229,16 +231,16 @@ export default function JiraIssuePreviewDialog({
             onClick={() => onOpenChange(false)}
             disabled={submitting}
           >
-            Cancel
+            {t('common:actions.cancel')}
           </Button>
           <Button
             disabled={submitting || !canSubmit}
             onClick={handleConfirm}
           >
             {submitting ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Creating…</>
+              <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{t('jiraIssuePreviewDialog.creating')}</>
             ) : (
-              'Create Issue'
+              t('jiraIssuePreviewDialog.submit')
             )}
           </Button>
         </DialogFooter>

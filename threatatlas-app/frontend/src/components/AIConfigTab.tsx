@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { Trans, useTranslation } from 'react-i18next';
 import { Save, Eye, EyeOff, Loader2, Bot, CheckCircle2, Zap, ArrowDownToLine, ArrowUpFromLine, MessageSquare, RefreshCw, Plug, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -168,6 +169,7 @@ const PROVIDERS: Array<{
 ];
 
 export default function AIConfigTab() {
+  const { t } = useTranslation('settings');
   const [existing, setExisting] = useState<AIConfigData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -203,11 +205,11 @@ export default function AIConfigTab() {
 
   const handleTest = async () => {
     if (!apiKey && !existing) {
-      toast.error('Enter an API key to test');
+      toast.error(t('aiConfigTab.enterApiKeyToTest'));
       return;
     }
     if (provider === 'openai_compatible' && !baseUrl) {
-      toast.error('Base URL is required for OpenAI-compatible providers');
+      toast.error(t('aiConfigTab.baseUrlRequired'));
       return;
     }
     try {
@@ -222,10 +224,10 @@ export default function AIConfigTab() {
         max_tokens: maxTokens,
       });
       setTestStatus('ok');
-      setTestMessage('Connection successful');
+      setTestMessage(t('aiConfigTab.connectionSuccessful'));
     } catch (err: any) {
       setTestStatus('error');
-      setTestMessage(err.response?.data?.detail || 'Connection failed');
+      setTestMessage(err.response?.data?.detail || t('aiConfigTab.connectionFailed'));
     }
   };
 
@@ -245,7 +247,7 @@ export default function AIConfigTab() {
       }
     } catch (err: any) {
       if (err.response?.status !== 404) {
-        toast.error('Failed to load AI configuration');
+        toast.error(t('aiConfigTab.loadConfigError'));
       }
     } finally {
       setLoading(false);
@@ -254,11 +256,11 @@ export default function AIConfigTab() {
 
   const handleSave = async () => {
     if (!apiKey && !existing) {
-      toast.error('API key is required');
+      toast.error(t('aiConfigTab.apiKeyRequired'));
       return;
     }
     if (provider === 'openai_compatible' && !baseUrl) {
-      toast.error('Base URL is required for OpenAI-compatible providers');
+      toast.error(t('aiConfigTab.baseUrlRequired'));
       return;
     }
     try {
@@ -277,11 +279,11 @@ export default function AIConfigTab() {
       } else {
         await aiConfigApi.create(payload);
       }
-      toast.success('AI configuration saved');
+      toast.success(t('aiConfigTab.saveSuccess'));
       setApiKey('');
       await loadConfig();
     } catch (err: any) {
-      toast.error(err.response?.data?.detail || 'Failed to save configuration');
+      toast.error(err.response?.data?.detail || t('aiConfigTab.saveError'));
     } finally {
       setSaving(false);
     }
@@ -304,19 +306,17 @@ export default function AIConfigTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-primary" />
-            AI Provider Configuration
+            {t('aiConfigTab.title')}
           </CardTitle>
           <CardDescription>
-            Configure the AI provider used for automated threat modeling analysis.
-            Supports OpenAI, Anthropic, and any OpenAI-compatible API endpoint.
-            The API key is encrypted before storage.
+            {t('aiConfigTab.description')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
 
           {/* Provider */}
           <div className="space-y-2">
-            <Label>Provider</Label>
+            <Label>{t('aiConfigTab.providerLabel')}</Label>
             <div className="grid gap-2 sm:grid-cols-3">
               {PROVIDERS.map((p) => {
                 const selected = provider === p.id;
@@ -356,7 +356,7 @@ export default function AIConfigTab() {
                       />
                     </div>
                     <p className="mt-2 text-xs font-semibold">{p.label}</p>
-                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{p.description}</p>
+                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">{t(`aiConfigTab.providers.${p.id}.description`)}</p>
                   </button>
                 );
               })}
@@ -366,21 +366,21 @@ export default function AIConfigTab() {
           {/* Base URL (openai_compatible only) */}
           {provider === 'openai_compatible' && (
             <div className="space-y-2">
-              <Label>Base URL</Label>
+              <Label>{t('aiConfigTab.baseUrlLabel')}</Label>
               <Input
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
-                placeholder="https://api.your-provider.com/v1"
+                placeholder={t('aiConfigTab.baseUrlPlaceholder')}
               />
               <p className="text-xs text-muted-foreground">
-                Must be OpenAI-compatible (e.g. Ollama, LiteLLM, Together AI, Mistral, etc.)
+                {t('aiConfigTab.baseUrlHelp')}
               </p>
             </div>
           )}
 
           {/* Model */}
           <div className="space-y-2">
-            <Label>Model</Label>
+            <Label>{t('aiConfigTab.modelLabel')}</Label>
             {PROVIDER_MODELS[provider]?.length > 0 ? (
               <div className="grid gap-2 sm:grid-cols-3">
                 {PROVIDER_MODELS[provider].map((m) => {
@@ -412,20 +412,20 @@ export default function AIConfigTab() {
               <Input
                 value={modelName}
                 onChange={(e) => setModelName(e.target.value)}
-                placeholder="e.g. llama3.2, mistral-7b"
+                placeholder={t('aiConfigTab.modelPlaceholder')}
               />
             )}
           </div>
 
           {/* API Key */}
           <div className="space-y-2">
-            <Label>API Key {existing && <span className="text-muted-foreground text-xs">(leave blank to keep current)</span>}</Label>
+            <Label>{t('aiConfigTab.apiKeyLabel')} {existing && <span className="text-muted-foreground text-xs">{t('aiConfigTab.apiKeyKeepHint')}</span>}</Label>
             <div className="relative">
               <Input
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={existing ? existing.api_key_masked : 'sk-...'}
+                placeholder={existing ? existing.api_key_masked : t('aiConfigTab.apiKeyPlaceholder')}
                 className="pr-10"
               />
               <Button
@@ -443,7 +443,7 @@ export default function AIConfigTab() {
           {/* Temperature */}
           <div className="space-y-2">
             <Label className="flex items-center justify-between">
-              <span>Temperature</span>
+              <span>{t('aiConfigTab.temperatureLabel')}</span>
               <span className="text-muted-foreground font-normal text-xs">{temperature.toFixed(1)}</span>
             </Label>
             <Slider
@@ -452,12 +452,12 @@ export default function AIConfigTab() {
               onValueChange={([v]) => setTemperature(v)}
               className="w-full"
             />
-            <p className="text-xs text-muted-foreground">Lower = more focused, Higher = more creative</p>
+            <p className="text-xs text-muted-foreground">{t('aiConfigTab.temperatureHelp')}</p>
           </div>
 
           {/* Max Tokens */}
           <div className="space-y-2">
-            <Label>Max Response Tokens</Label>
+            <Label>{t('aiConfigTab.maxTokensLabel')}</Label>
             <Input
               type="number"
               min={256}
@@ -470,7 +470,7 @@ export default function AIConfigTab() {
           <div className="flex items-center gap-3 flex-wrap">
             <Button onClick={handleSave} disabled={saving} className="w-full sm:w-auto">
               {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-              {saving ? 'Saving…' : 'Save Configuration'}
+              {saving ? t('aiConfigTab.saving') : t('aiConfigTab.saveConfiguration')}
             </Button>
             <Button
               variant="outline"
@@ -481,7 +481,7 @@ export default function AIConfigTab() {
               {testStatus === 'testing'
                 ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 : <Plug className="h-4 w-4 mr-2" />}
-              {testStatus === 'testing' ? 'Testing…' : 'Test Connection'}
+              {testStatus === 'testing' ? t('aiConfigTab.testing') : t('aiConfigTab.testConnection')}
             </Button>
             {testStatus === 'ok' && (
               <span className="flex items-center gap-1.5 text-sm font-medium" style={{ color: 'var(--risk-low)' }}>
@@ -505,7 +505,7 @@ export default function AIConfigTab() {
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base">
               <Zap className="h-4 w-4 text-primary" />
-              Token Consumption
+              {t('aiConfigTab.tokenConsumption.title')}
             </CardTitle>
             <Button
               variant="ghost"
@@ -513,17 +513,21 @@ export default function AIConfigTab() {
               className="h-7 w-7"
               onClick={loadTokenStats}
               disabled={statsLoading}
-              title="Refresh"
+              title={t('aiConfigTab.tokenConsumption.refresh')}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${statsLoading ? 'animate-spin' : ''}`} />
             </Button>
           </div>
           <CardDescription>
-            Lifetime token usage across all AI conversations.
+            {t('aiConfigTab.tokenConsumption.description')}
             {pricingInfo && (
               <span className="ml-1">
-                Estimated cost based on <span className="font-medium">{pricingInfo.label}</span> pricing
-                (${pricingInfo.input}/1M input · ${pricingInfo.output}/1M output).
+                <Trans
+                  i18nKey="aiConfigTab.tokenConsumption.costEstimateNote"
+                  t={t}
+                  values={{ model: pricingInfo.label, input: pricingInfo.input, output: pricingInfo.output }}
+                  components={{ bold: <span className="font-medium" /> }}
+                />
               </span>
             )}
           </CardDescription>
@@ -540,37 +544,37 @@ export default function AIConfigTab() {
                 <div className="rounded-xl border border-border/60 px-4 py-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <ArrowDownToLine className="h-3.5 w-3.5" />
-                    <span className="text-[11px] font-medium uppercase tracking-wide">Input</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide">{t('aiConfigTab.tokenConsumption.input')}</span>
                   </div>
                   <p className="text-xl font-semibold tabular-nums">{formatTokens(tokenStats.input_tokens)}</p>
-                  <p className="text-[11px] text-muted-foreground">tokens</p>
+                  <p className="text-[11px] text-muted-foreground">{t('aiConfigTab.tokenConsumption.tokens')}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 px-4 py-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <ArrowUpFromLine className="h-3.5 w-3.5" />
-                    <span className="text-[11px] font-medium uppercase tracking-wide">Output</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide">{t('aiConfigTab.tokenConsumption.output')}</span>
                   </div>
                   <p className="text-xl font-semibold tabular-nums">{formatTokens(tokenStats.output_tokens)}</p>
-                  <p className="text-[11px] text-muted-foreground">tokens</p>
+                  <p className="text-[11px] text-muted-foreground">{t('aiConfigTab.tokenConsumption.tokens')}</p>
                 </div>
                 <div className="rounded-xl border border-border/60 px-4 py-3 space-y-1">
                   <div className="flex items-center gap-1.5 text-muted-foreground">
                     <MessageSquare className="h-3.5 w-3.5" />
-                    <span className="text-[11px] font-medium uppercase tracking-wide">Usage</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide">{t('aiConfigTab.tokenConsumption.usage')}</span>
                   </div>
                   <p className="text-xl font-semibold tabular-nums">{tokenStats.conversation_count}</p>
-                  <p className="text-[11px] text-muted-foreground">{tokenStats.message_count} AI replies</p>
+                  <p className="text-[11px] text-muted-foreground">{t('aiConfigTab.tokenConsumption.aiReplies', { count: tokenStats.message_count })}</p>
                 </div>
                 <div className="rounded-xl border px-4 py-3 space-y-1" style={{ borderColor: 'color-mix(in srgb, var(--primary) 30%, transparent)', backgroundColor: 'color-mix(in srgb, var(--primary) 4%, transparent)' }}>
                   <div className="flex items-center gap-1.5" style={{ color: 'var(--primary)' }}>
                     <Zap className="h-3.5 w-3.5" />
-                    <span className="text-[11px] font-medium uppercase tracking-wide">Est. Cost</span>
+                    <span className="text-[11px] font-medium uppercase tracking-wide">{t('aiConfigTab.tokenConsumption.estCost')}</span>
                   </div>
                   <p className="text-xl font-semibold tabular-nums" style={{ color: 'var(--primary)' }}>
                     {estimatedCost ?? '—'}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    {estimatedCost ? 'USD lifetime' : 'pricing n/a'}
+                    {estimatedCost ? t('aiConfigTab.tokenConsumption.usdLifetime') : t('aiConfigTab.tokenConsumption.pricingNA')}
                   </p>
                 </div>
               </div>
@@ -579,8 +583,8 @@ export default function AIConfigTab() {
               {tokenStats.total_tokens > 0 && (tokenStats.input_tokens > 0 || tokenStats.output_tokens > 0) && (
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-[11px] text-muted-foreground">
-                    <span>Input / Output split</span>
-                    <span>{formatTokens(tokenStats.input_tokens + tokenStats.output_tokens)} total</span>
+                    <span>{t('aiConfigTab.tokenConsumption.inputOutputSplit')}</span>
+                    <span>{t('aiConfigTab.tokenConsumption.total', { count: formatTokens(tokenStats.input_tokens + tokenStats.output_tokens) })}</span>
                   </div>
                   <div className="h-2 rounded-full overflow-hidden bg-muted flex">
                     <div
@@ -598,11 +602,11 @@ export default function AIConfigTab() {
                   <div className="flex gap-4 text-[11px] text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--primary)' }} />
-                      Input
+                      {t('aiConfigTab.tokenConsumption.input')}
                     </span>
                     <span className="flex items-center gap-1">
                       <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: 'color-mix(in srgb, var(--slushie-500) 70%, transparent)' }} />
-                      Output
+                      {t('aiConfigTab.tokenConsumption.output')}
                     </span>
                   </div>
                 </div>
@@ -611,7 +615,7 @@ export default function AIConfigTab() {
               {/* Per-model breakdown */}
               {tokenStats.per_model && tokenStats.per_model.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Usage by Model</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('aiConfigTab.tokenConsumption.usageByModel')}</p>
                   <div className="rounded-xl border border-border/60 overflow-hidden divide-y divide-border/40">
                     {tokenStats.per_model.map((m) => {
                       const pricing = lookupPricing(m.model_name);
@@ -627,21 +631,21 @@ export default function AIConfigTab() {
                               <span className="text-[10px] text-muted-foreground capitalize shrink-0">{m.provider}</span>
                             </div>
                             <div className="flex items-center gap-3 mt-0.5 text-[11px] text-muted-foreground">
-                              <span>{formatTokens(m.input_tokens)} in</span>
-                              <span>{formatTokens(m.output_tokens)} out</span>
-                              <span>{m.message_count} msg{m.message_count !== 1 ? 's' : ''}</span>
+                              <span>{t('aiConfigTab.tokenConsumption.inTokensShort', { count: formatTokens(m.input_tokens) })}</span>
+                              <span>{t('aiConfigTab.tokenConsumption.outTokensShort', { count: formatTokens(m.output_tokens) })}</span>
+                              <span>{t('aiConfigTab.tokenConsumption.messageCount', { count: m.message_count })}</span>
                             </div>
                           </div>
                           <div className="text-right shrink-0 space-y-0.5">
                             <p className="text-xs font-semibold tabular-nums">{formatTokens(m.total_tokens)}</p>
-                            <p className="text-[10px] text-muted-foreground">{pct}% of total</p>
+                            <p className="text-[10px] text-muted-foreground">{t('aiConfigTab.tokenConsumption.percentOfTotal', { percent: pct })}</p>
                           </div>
                           {cost !== null && (
                             <div className="text-right shrink-0 min-w-[48px]">
                               <p className="text-xs font-semibold tabular-nums" style={{ color: 'var(--primary)' }}>
                                 {cost < 0.01 ? '<$0.01' : `$${cost.toFixed(2)}`}
                               </p>
-                              <p className="text-[10px] text-muted-foreground">est.</p>
+                              <p className="text-[10px] text-muted-foreground">{t('aiConfigTab.tokenConsumption.estimated')}</p>
                             </div>
                           )}
                         </div>
@@ -652,17 +656,22 @@ export default function AIConfigTab() {
               )}
 
               {tokenStats.total_tokens === 0 && (
-                <p className="text-sm text-muted-foreground text-center py-4">No AI conversations yet — token usage will appear here after your first analysis.</p>
+                <p className="text-sm text-muted-foreground text-center py-4">{t('aiConfigTab.tokenConsumption.noConversations')}</p>
               )}
 
               {!pricingInfo && tokenStats.model_name && (
                 <p className="text-xs text-muted-foreground">
-                  Cost estimation is not available for <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-mono">{tokenStats.model_name}</Badge> — pricing data not configured for this model.
+                  <Trans
+                    i18nKey="aiConfigTab.tokenConsumption.noPricingData"
+                    t={t}
+                    values={{ model: tokenStats.model_name }}
+                    components={{ badge: <Badge variant="outline" className="text-[10px] h-4 px-1.5 font-mono" /> }}
+                  />
                 </p>
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground text-center py-4">Unable to load token stats.</p>
+            <p className="text-sm text-muted-foreground text-center py-4">{t('aiConfigTab.tokenConsumption.unableToLoad')}</p>
           )}
         </CardContent>
       </Card>

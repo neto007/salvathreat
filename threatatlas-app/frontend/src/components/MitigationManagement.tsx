@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { diagramMitigationsApi, mitigationsApi, frameworksApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,8 +58,9 @@ interface MitigationManagementProps {
 }
 
 export default function MitigationManagement({ diagramId, activeModelId, elementId, elementType }: MitigationManagementProps) {
+  const { t } = useTranslation(['mitigationsRisk', 'common']);
   const { user, canWrite } = useAuth();
-  const authorName = user?.full_name || user?.email || 'Unknown User';
+  const authorName = user?.full_name || user?.email || t('mitigationManagement.unknownUser');
   const [attachedMitigations, setAttachedMitigations] = useState<DiagramMitigation[]>([]);
   const [availableMitigations, setAvailableMitigations] = useState<Mitigation[]>([]);
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
@@ -89,7 +91,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
       setFrameworks(frameworksRes.data);
     } catch (error) {
       console.error('Error loading mitigations:', error);
-      toast.error('Failed to load mitigations');
+      toast.error(t('mitigationManagement.toasts.loadError'));
     } finally {
       setLoading(false);
     }
@@ -109,10 +111,10 @@ export default function MitigationManagement({ diagramId, activeModelId, element
       setAddDialogOpen(false);
       setSearchQuery('');
       loadData();
-      toast.success('Mitigation attached successfully');
+      toast.success(t('mitigationManagement.toasts.attachSuccess'));
     } catch (error) {
       console.error('Error attaching mitigation:', error);
-      toast.error('Failed to attach mitigation');
+      toast.error(t('mitigationManagement.toasts.attachError'));
     }
   };
 
@@ -120,10 +122,10 @@ export default function MitigationManagement({ diagramId, activeModelId, element
     try {
       await diagramMitigationsApi.update(diagramMitigationId, updates);
       loadData();
-      toast.success('Mitigation updated');
+      toast.success(t('mitigationManagement.toasts.updateSuccess'));
     } catch (error) {
       console.error('Error updating mitigation:', error);
-      toast.error('Failed to update mitigation');
+      toast.error(t('mitigationManagement.toasts.updateError'));
     }
   };
 
@@ -131,10 +133,10 @@ export default function MitigationManagement({ diagramId, activeModelId, element
     try {
       await diagramMitigationsApi.delete(diagramMitigationId);
       loadData();
-      toast.success('Mitigation removed');
+      toast.success(t('mitigationManagement.toasts.removeSuccess'));
     } catch (error) {
       console.error('Error removing mitigation:', error);
-      toast.error('Failed to remove mitigation');
+      toast.error(t('mitigationManagement.toasts.removeError'));
     }
   };
 
@@ -163,41 +165,54 @@ export default function MitigationManagement({ diagramId, activeModelId, element
     }
   };
 
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case 'proposed':
+        return t('mitigationManagement.status.proposed');
+      case 'implemented':
+        return t('mitigationManagement.status.implemented');
+      case 'verified':
+        return t('mitigationManagement.status.verified');
+      default:
+        return status;
+    }
+  };
+
   return (
     <Card>
       <CardContent className="p-4 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4" style={{ color: 'var(--element-mitigation)' }} />
-            <h3 className="font-semibold text-sm">Mitigations ({attachedMitigations.length})</h3>
+            <h3 className="font-semibold text-sm">{t('mitigationManagement.title', { count: attachedMitigations.length })}</h3>
           </div>
           <Button
             size="sm"
             onClick={() => setAddDialogOpen(true)}
           >
             <Plus className="h-4 w-4 mr-1" />
-            Add
+            {t('mitigationManagement.add')}
           </Button>
         </div>
 
       {loading ? (
         <Card>
           <CardContent className="p-4 text-center text-sm text-muted-foreground">
-            Loading mitigations...
+            {t('mitigationManagement.loading')}
           </CardContent>
         </Card>
       ) : attachedMitigations.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="p-6 text-center">
             <Shield className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground mb-3">No mitigations attached</p>
+            <p className="text-sm text-muted-foreground mb-3">{t('mitigationManagement.empty.text')}</p>
             <Button
               size="sm"
               variant="outline"
               onClick={() => setAddDialogOpen(true)}
             >
               <Plus className="h-4 w-4 mr-1" />
-              Add Mitigation
+              {t('mitigationManagement.addDialog.title')}
             </Button>
           </CardContent>
         </Card>
@@ -231,7 +246,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
 
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <Label className="text-xs">Status:</Label>
+                      <Label className="text-xs">{t('mitigationManagement.status.label')}</Label>
                       <Select
                         value={dm.status}
                         onValueChange={(value) =>
@@ -242,13 +257,13 @@ export default function MitigationManagement({ diagramId, activeModelId, element
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="proposed">Proposed</SelectItem>
-                          <SelectItem value="implemented">Implemented</SelectItem>
-                          <SelectItem value="verified">Verified</SelectItem>
+                          <SelectItem value="proposed">{t('mitigationManagement.status.proposed')}</SelectItem>
+                          <SelectItem value="implemented">{t('mitigationManagement.status.implemented')}</SelectItem>
+                          <SelectItem value="verified">{t('mitigationManagement.status.verified')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <Badge variant={getStatusColor(dm.status)} className="text-xs">
-                        {dm.status}
+                        {getStatusLabel(dm.status)}
                       </Badge>
                     </div>
 
@@ -272,9 +287,9 @@ export default function MitigationManagement({ diagramId, activeModelId, element
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Add Mitigation</DialogTitle>
+            <DialogTitle>{t('mitigationManagement.addDialog.title')}</DialogTitle>
             <DialogDescription>
-              Select a mitigation from the knowledge base to attach to this element.
+              {t('mitigationManagement.addDialog.description')}
             </DialogDescription>
           </DialogHeader>
 
@@ -283,7 +298,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search mitigations..."
+                  placeholder={t('mitigationManagement.addDialog.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9"
@@ -301,10 +316,10 @@ export default function MitigationManagement({ diagramId, activeModelId, element
               </div>
               <Select value={selectedFramework} onValueChange={setSelectedFramework}>
                 <SelectTrigger className="w-40">
-                  <SelectValue placeholder="Framework" />
+                  <SelectValue placeholder={t('mitigationManagement.addDialog.frameworkPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Frameworks</SelectItem>
+                  <SelectItem value="all">{t('mitigationManagement.addDialog.allFrameworks')}</SelectItem>
                   {frameworks.map((fw) => (
                     <SelectItem key={fw.id} value={fw.id.toString()}>
                       {fw.name}
@@ -318,7 +333,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
               <div className="p-4 space-y-2">
                 {filteredAvailableMitigations.length === 0 ? (
                   <div className="text-center py-8 text-sm text-muted-foreground">
-                    No mitigations found matching your criteria
+                    {t('mitigationManagement.addDialog.noResults')}
                   </div>
                 ) : (
                   filteredAvailableMitigations.map((mitigation) => (
@@ -337,7 +352,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
                               </Badge>
                               {mitigation.is_custom && (
                                 <Badge variant="secondary" className="text-xs">
-                                  Custom
+                                  {t('mitigationManagement.addDialog.custom')}
                                 </Badge>
                               )}
                             </div>
@@ -357,7 +372,7 @@ export default function MitigationManagement({ diagramId, activeModelId, element
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
-              Close
+              {t('common:actions.close')}
             </Button>
           </DialogFooter>
         </DialogContent>

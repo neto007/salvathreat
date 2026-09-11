@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { diagramThreatsApi, threatsApi, frameworksApi, diagramMitigationsApi, mitigationsApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -99,12 +100,13 @@ const SEVERITY_COLOR: Record<string, string> = {
 };
 
 function SeverityDot({ severity }: { severity: string | null }) {
+  const { t } = useTranslation('threats');
   const color = severity ? (SEVERITY_COLOR[severity] ?? 'var(--muted-foreground)') : 'var(--muted-foreground)';
   return (
     <span
       className="inline-block h-2 w-2 rounded-full shrink-0"
       style={{ backgroundColor: color }}
-      title={severity ?? 'unknown'}
+      title={severity ? t(`enums.severity.${severity}`) : t('threatManagement.unknownSeverity')}
     />
   );
 }
@@ -124,17 +126,19 @@ const MIT_STATUS_STYLE: Record<string, React.CSSProperties> = {
 };
 
 function StatusPill({ status, type = 'threat' }: { status: string; type?: 'threat' | 'mitigation' }) {
+  const { t } = useTranslation('threats');
   const style = type === 'threat' ? (THREAT_STATUS_STYLE[status] ?? {}) : (MIT_STATUS_STYLE[status] ?? {});
   return (
     <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize" style={style}>
-      {status}
+      {t(`enums.status.${status}`, { defaultValue: status })}
     </span>
   );
 }
 
 export default function ThreatManagement({ diagramId, activeModelId, modelFrameworkId, elementId, elementType }: ThreatManagementProps) {
+  const { t } = useTranslation(['threats', 'common']);
   const { user, canWrite } = useAuth();
-  const authorName = user?.full_name || user?.email || 'Unknown User';
+  const authorName = user?.full_name || user?.email || t('threatDetailsSheet.unknownUser');
   const [attachedThreats, setAttachedThreats] = useState<DiagramThreat[]>([]);
   const [availableThreats, setAvailableThreats] = useState<Threat[]>([]);
   const [frameworks, setFrameworks] = useState<Framework[]>([]);
@@ -188,7 +192,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       setAvailableMitigations(availableMitigationsRes.data);
     } catch (error) {
       console.error('Error loading threats:', error);
-      toast.error('Failed to load threats');
+      toast.error(t('threatManagement.toast.loadThreatsFailed'));
     } finally {
       setLoading(false);
     }
@@ -201,9 +205,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       setAddDialogOpen(false);
       setSearchQuery('');
       loadData();
-      toast.success('Threat attached');
+      toast.success(t('threatManagement.toast.threatAttached'));
     } catch {
-      toast.error('Failed to attach threat');
+      toast.error(t('threatManagement.toast.attachThreatFailed'));
     }
   };
 
@@ -212,7 +216,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       await diagramThreatsApi.update(diagramThreatId, updates);
       loadData();
     } catch {
-      toast.error('Failed to update threat');
+      toast.error(t('threatManagement.toast.updateThreatFailed'));
     }
   };
 
@@ -220,9 +224,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
     try {
       await diagramThreatsApi.delete(diagramThreatId);
       loadData();
-      toast.success('Threat removed');
+      toast.success(t('threatManagement.toast.threatRemoved'));
     } catch {
-      toast.error('Failed to remove threat');
+      toast.error(t('threatManagement.toast.removeThreatFailed'));
     }
   };
 
@@ -234,9 +238,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       setMitigationSearchQuery('');
       setCurrentThreat(null);
       loadData();
-      toast.success('Mitigation attached');
+      toast.success(t('threatManagement.toast.mitigationAttached'));
     } catch {
-      toast.error('Failed to attach mitigation');
+      toast.error(t('threatManagement.toast.attachMitigationFailed'));
     }
   };
 
@@ -244,9 +248,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
     try {
       await diagramMitigationsApi.delete(mitigationId);
       loadData();
-      toast.success('Mitigation removed');
+      toast.success(t('threatManagement.toast.mitigationRemoved'));
     } catch {
-      toast.error('Failed to remove mitigation');
+      toast.error(t('threatManagement.toast.removeMitigationFailed'));
     }
   };
 
@@ -255,7 +259,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       await diagramMitigationsApi.update(mitigationId, updates);
       loadData();
     } catch {
-      toast.error('Failed to update mitigation');
+      toast.error(t('threatManagement.toast.updateMitigationFailed'));
     }
   };
 
@@ -266,10 +270,10 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       setCreateThreatDialogOpen(false);
       setThreatForm({ name: '', description: '', category: '', framework_id: 0 });
       loadData();
-      toast.success('Custom threat created');
+      toast.success(t('threatManagement.toast.customThreatCreated'));
       await handleAttachThreat(response.data);
     } catch {
-      toast.error('Failed to create custom threat');
+      toast.error(t('threatManagement.toast.createCustomThreatFailed'));
     }
   };
 
@@ -279,10 +283,10 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       const response = await mitigationsApi.create({ ...mitigationForm, framework_id: modelFrameworkId });
       setCreateMitigationDialogOpen(false);
       setMitigationForm({ name: '', description: '', category: '', framework_id: 0 });
-      toast.success('Custom mitigation created');
+      toast.success(t('threatManagement.toast.customMitigationCreated'));
       await handleAttachMitigation(response.data);
     } catch {
-      toast.error('Failed to create custom mitigation');
+      toast.error(t('threatManagement.toast.createCustomMitigationFailed'));
     }
   };
 
@@ -311,7 +315,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-3.5 w-3.5" style={{ color: 'var(--element-threat)' }} />
-          <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">Threats</span>
+          <span className="text-xs font-bold tracking-wider text-muted-foreground uppercase">{t('threatManagement.title')}</span>
           {attachedThreats.length > 0 && (
             <span className="inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[10px] font-bold bg-muted text-muted-foreground tabular-nums">
               {attachedThreats.length}
@@ -324,10 +328,10 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
           className="h-7 gap-1.5 text-xs rounded-lg"
           onClick={() => setAddDialogOpen(true)}
           disabled={!activeModelId}
-          title={!activeModelId ? 'Select a model to add threats' : ''}
+          title={!activeModelId ? t('threatManagement.selectModelToAddThreats') : ''}
         >
           <Plus className="h-3 w-3" />
-          Add Threat
+          {t('threatManagement.addThreat')}
         </Button>
       </div>
 
@@ -335,9 +339,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       {attachedThreats.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {([
-            { key: 'identified', color: 'var(--risk-high)', label: 'Identified' },
-            { key: 'mitigated',  color: 'var(--risk-low)',  label: 'Mitigated' },
-            { key: 'accepted',   color: 'var(--ds-stone-gray)', label: 'Accepted' },
+            { key: 'identified', color: 'var(--risk-high)', label: t('enums.status.identified') },
+            { key: 'mitigated',  color: 'var(--risk-low)',  label: t('enums.status.mitigated') },
+            { key: 'accepted',   color: 'var(--ds-stone-gray)', label: t('enums.status.accepted') },
           ] as const).map(({ key, color, label }) => (
             <div
               key={key}
@@ -364,13 +368,13 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
             <AlertTriangle className="h-5 w-5" style={{ color: 'var(--element-threat)' }} />
           </div>
           <div>
-            <p className="text-sm font-semibold mb-0.5">No threats identified</p>
+            <p className="text-sm font-semibold mb-0.5">{t('threatManagement.noThreatsIdentified')}</p>
             {activeModelId ? (
               <Button size="sm" variant="outline" onClick={() => setAddDialogOpen(true)} className="mt-2 gap-1.5 h-7 text-xs">
-                <Plus className="h-3 w-3" /> Add Threat
+                <Plus className="h-3 w-3" /> {t('threatManagement.addThreat')}
               </Button>
             ) : (
-              <p className="text-xs text-muted-foreground max-w-[220px]">Select a model to start adding threats to this element.</p>
+              <p className="text-xs text-muted-foreground max-w-[220px]">{t('threatManagement.selectModelPrompt')}</p>
             )}
           </div>
         </div>
@@ -445,24 +449,24 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                     {/* Status + Risk row */}
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5">STATUS</p>
+                        <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">{t('labels.status')}</p>
                         <Select value={dt.status} onValueChange={(v) => handleUpdateThreat(dt.id, { status: v })}>
                           <SelectTrigger className="h-8 text-xs rounded-lg">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="identified">Identified</SelectItem>
-                            <SelectItem value="mitigated">Mitigated</SelectItem>
-                            <SelectItem value="accepted">Accepted</SelectItem>
+                            <SelectItem value="identified">{t('enums.status.identified')}</SelectItem>
+                            <SelectItem value="mitigated">{t('enums.status.mitigated')}</SelectItem>
+                            <SelectItem value="accepted">{t('enums.status.accepted')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       {(dt.risk_score !== null || dt.severity) && (
                         <div>
-                          <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5">SEVERITY / RISK</p>
+                          <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-1.5">{t('labels.severityRisk')}</p>
                           <div className="flex items-center gap-2 h-8">
                             {dt.severity && (
-                              <Badge variant={getSeverityVariant(dt.severity)} className="capitalize text-[10px]">{dt.severity}</Badge>
+                              <Badge variant={getSeverityVariant(dt.severity)} className="capitalize text-[10px]">{t(`enums.severity.${dt.severity}`)}</Badge>
                             )}
                             {dt.risk_score !== null && (
                               <span className="text-sm font-bold tabular-nums" style={{ color: severityColor }}>
@@ -476,7 +480,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
 
                     {/* Risk assessment */}
                     <div>
-                      <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-2">RISK ASSESSMENT</p>
+                      <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase mb-2">{t('labels.riskAssessment')}</p>
                       <RiskSelector
                         likelihood={dt.likelihood}
                         impact={dt.impact}
@@ -498,7 +502,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-1.5">
                           <Shield className="h-3 w-3" style={{ color: 'var(--element-mitigation)' }} />
-                          <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">Mitigations</p>
+                          <p className="text-[10px] font-bold text-muted-foreground tracking-wider uppercase">{t('labels.mitigations')}</p>
                           {linkedMits.length > 0 && (
                             <span className="inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[9px] font-bold tabular-nums" style={{ backgroundColor: 'color-mix(in srgb, var(--element-mitigation) 12%, transparent)', color: 'var(--element-mitigation)' }}>
                               {linkedMits.length}
@@ -512,12 +516,12 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                           disabled={!activeModelId}
                           onClick={() => { setCurrentThreat(dt); setAddMitigationDialogOpen(true); }}
                         >
-                          <Plus className="h-3 w-3" /> Add
+                          <Plus className="h-3 w-3" /> {t('threatDetailsSheet.add')}
                         </Button>
                       </div>
 
                       {linkedMits.length === 0 ? (
-                        <p className="text-xs text-muted-foreground/60 italic">No mitigations linked yet.</p>
+                        <p className="text-xs text-muted-foreground/60 italic">{t('labels.noMitigationsLinkedYet')}</p>
                       ) : (
                         <div className="space-y-2">
                           {linkedMits.map((dm: any) => (
@@ -536,9 +540,9 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="proposed">Proposed</SelectItem>
-                                      <SelectItem value="implemented">Implemented</SelectItem>
-                                      <SelectItem value="verified">Verified</SelectItem>
+                                      <SelectItem value="proposed">{t('enums.status.proposed')}</SelectItem>
+                                      <SelectItem value="implemented">{t('enums.status.implemented')}</SelectItem>
+                                      <SelectItem value="verified">{t('enums.status.verified')}</SelectItem>
                                     </SelectContent>
                                   </Select>
                                 </div>
@@ -576,10 +580,15 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" style={{ color: 'var(--element-threat)' }} />
-              Add Threat
+              {t('threatManagement.addThreatDialogTitle')}
             </DialogTitle>
             <DialogDescription>
-              Showing threats from <strong>{frameworks.find(f => f.id === modelFrameworkId)?.name ?? 'the active framework'}</strong>.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.showingThreatsFrom"
+                values={{ framework: frameworks.find(f => f.id === modelFrameworkId)?.name ?? t('threatManagement.activeFrameworkFallback') }}
+                components={{ bold: <strong /> }}
+              />
             </DialogDescription>
           </DialogHeader>
 
@@ -588,7 +597,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Search threats…"
+                  placeholder={t('threatManagement.searchThreatsPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 h-9 text-sm"
@@ -600,7 +609,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                 )}
               </div>
               <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs shrink-0" onClick={() => { setAddDialogOpen(false); setCreateThreatDialogOpen(true); }}>
-                <Sparkles className="h-3.5 w-3.5" /> Custom
+                <Sparkles className="h-3.5 w-3.5" /> {t('threatManagement.custom')}
               </Button>
             </div>
 
@@ -609,7 +618,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                 {filteredAvailableThreats.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <AlertTriangle className="h-8 w-8 text-muted-foreground/30 mb-2" />
-                    <p className="text-sm text-muted-foreground">No threats found</p>
+                    <p className="text-sm text-muted-foreground">{t('threatManagement.noThreatsFound')}</p>
                   </div>
                 ) : (
                   filteredAvailableThreats.map((threat) => (
@@ -624,7 +633,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                             <span className="text-sm font-semibold group-hover:text-primary transition-colors">{threat.name}</span>
                             <Badge variant="outline" className="text-[10px] h-4 px-1.5">{threat.category}</Badge>
                             {threat.is_custom && (
-                              <Badge variant="secondary" className="text-[10px] h-4 px-1.5">Custom</Badge>
+                              <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{t('threatManagement.custom')}</Badge>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{threat.description}</p>
@@ -639,7 +648,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
           </div>
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setAddDialogOpen(false)}>Close</Button>
+            <Button variant="outline" size="sm" onClick={() => setAddDialogOpen(false)}>{t('common:actions.close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -650,11 +659,16 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Shield className="h-4 w-4" style={{ color: 'var(--element-mitigation)' }} />
-              Add Mitigation
-              {currentThreat && <span className="text-muted-foreground font-normal text-sm">for {currentThreat.threat.name}</span>}
+              {t('threatManagement.addMitigationDialogTitle')}
+              {currentThreat && <span className="text-muted-foreground font-normal text-sm">{t('threatManagement.forThreat', { name: currentThreat.threat.name })}</span>}
             </DialogTitle>
             <DialogDescription>
-              Showing mitigations from <strong>{frameworks.find(f => f.id === modelFrameworkId)?.name ?? 'the active framework'}</strong>.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.showingMitigationsFrom"
+                values={{ framework: frameworks.find(f => f.id === modelFrameworkId)?.name ?? t('threatManagement.activeFrameworkFallback') }}
+                components={{ bold: <strong /> }}
+              />
             </DialogDescription>
           </DialogHeader>
 
@@ -663,7 +677,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Search mitigations…"
+                  placeholder={t('labels.searchMitigationsPlaceholder')}
                   value={mitigationSearchQuery}
                   onChange={(e) => setMitigationSearchQuery(e.target.value)}
                   className="pl-9 h-9 text-sm"
@@ -675,7 +689,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                 )}
               </div>
               <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs shrink-0" onClick={() => { setAddMitigationDialogOpen(false); setCreateMitigationDialogOpen(true); }}>
-                <Sparkles className="h-3.5 w-3.5" /> Custom
+                <Sparkles className="h-3.5 w-3.5" /> {t('threatManagement.custom')}
               </Button>
             </div>
 
@@ -694,7 +708,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                     <div className="flex flex-col items-center justify-center py-12 text-center">
                       <Shield className="h-8 w-8 text-muted-foreground/30 mb-2" />
                       <p className="text-sm text-muted-foreground">
-                        {currentThreat ? `No mitigations for ${currentThreat.threat.category}` : 'No mitigations found'}
+                        {currentThreat ? t('threatManagement.noMitigationsForCategory', { category: currentThreat.threat.category }) : t('threatManagement.noMitigationsFound')}
                       </p>
                     </div>
                   ) : (
@@ -709,7 +723,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
                             <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                               <span className="text-sm font-semibold group-hover:text-primary transition-colors">{mitigation.name}</span>
                               <Badge variant="outline" className="text-[10px] h-4 px-1.5">{mitigation.category}</Badge>
-                              {mitigation.is_custom && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">Custom</Badge>}
+                              {mitigation.is_custom && <Badge variant="secondary" className="text-[10px] h-4 px-1.5">{t('threatManagement.custom')}</Badge>}
                             </div>
                             <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">{mitigation.description}</p>
                           </div>
@@ -724,7 +738,7 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
           </div>
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setAddMitigationDialogOpen(false)}>Close</Button>
+            <Button variant="outline" size="sm" onClick={() => setAddMitigationDialogOpen(false)}>{t('common:actions.close')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -733,18 +747,23 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       <AlertDialog open={!!threatToDelete} onOpenChange={() => setThreatToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Threat</AlertDialogTitle>
+            <AlertDialogTitle>{t('threatManagement.removeThreatTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Remove <strong>"{threatToDelete?.threat.name}"</strong> from this element? All linked mitigations will also be removed. This cannot be undone.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.removeThreatDescription"
+                values={{ name: threatToDelete?.threat.name }}
+                components={{ bold: <strong /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => { if (threatToDelete) { handleRemoveThreat(threatToDelete.id); setThreatToDelete(null); } }}
             >
-              Remove
+              {t('labels.remove')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -754,18 +773,23 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       <AlertDialog open={!!mitigationToDelete} onOpenChange={() => setMitigationToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove Mitigation</AlertDialogTitle>
+            <AlertDialogTitle>{t('threatManagement.removeMitigationTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Remove <strong>"{mitigationToDelete?.mitigation.name}"</strong>? This cannot be undone.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.removeMitigationDescription"
+                values={{ name: mitigationToDelete?.mitigation.name }}
+                components={{ bold: <strong /> }}
+              />
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:actions.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => { if (mitigationToDelete) { handleRemoveMitigation(mitigationToDelete.id); setMitigationToDelete(null); } }}
             >
-              Remove
+              {t('labels.remove')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -775,41 +799,46 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       <Dialog open={createThreatDialogOpen} onOpenChange={setCreateThreatDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Create Custom Threat</DialogTitle>
+            <DialogTitle>{t('threatManagement.createCustomThreatTitle')}</DialogTitle>
             <DialogDescription>
-              Adds a custom threat to <strong>{frameworks.find(f => f.id === modelFrameworkId)?.name ?? 'the active framework'}</strong> and attaches it here.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.createCustomThreatDescription"
+                values={{ framework: frameworks.find(f => f.id === modelFrameworkId)?.name ?? t('threatManagement.activeFrameworkFallback') }}
+                components={{ bold: <strong /> }}
+              />
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="ct-name" className="text-xs font-semibold">Name</Label>
-              <Input id="ct-name" value={threatForm.name} onChange={(e) => setThreatForm({ ...threatForm, name: e.target.value })} placeholder="Threat name" className="h-9" />
+              <Label htmlFor="ct-name" className="text-xs font-semibold">{t('threatManagement.nameLabel')}</Label>
+              <Input id="ct-name" value={threatForm.name} onChange={(e) => setThreatForm({ ...threatForm, name: e.target.value })} placeholder={t('threatManagement.threatNamePlaceholder')} className="h-9" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ct-cat" className="text-xs font-semibold">Category</Label>
+              <Label htmlFor="ct-cat" className="text-xs font-semibold">{t('threatManagement.categoryLabel')}</Label>
               {threatCategories.length > 0 ? (
                 <Select value={threatCategories.includes(threatForm.category) ? threatForm.category : '__custom__'} onValueChange={(v) => v !== '__custom__' && setThreatForm({ ...threatForm, category: v })}>
-                  <SelectTrigger id="ct-cat" className="h-9"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectTrigger id="ct-cat" className="h-9"><SelectValue placeholder={t('threatManagement.selectCategoryPlaceholder')} /></SelectTrigger>
                   <SelectContent>
                     {threatCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    <SelectItem value="__custom__">Other (custom)</SelectItem>
+                    <SelectItem value="__custom__">{t('threatManagement.otherCustom')}</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
-                <Input id="ct-cat" value={threatForm.category} onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })} placeholder="e.g., Spoofing, Tampering" className="h-9" />
+                <Input id="ct-cat" value={threatForm.category} onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })} placeholder={t('threatManagement.categoryExamplePlaceholderThreat')} className="h-9" />
               )}
               {threatCategories.length > 0 && !threatCategories.includes(threatForm.category) && (
-                <Input value={threatForm.category} onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })} placeholder="Custom category name" className="h-9 mt-1.5" />
+                <Input value={threatForm.category} onChange={(e) => setThreatForm({ ...threatForm, category: e.target.value })} placeholder={t('threatManagement.customCategoryNamePlaceholder')} className="h-9 mt-1.5" />
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ct-desc" className="text-xs font-semibold">Description</Label>
-              <Textarea id="ct-desc" value={threatForm.description} onChange={(e) => setThreatForm({ ...threatForm, description: e.target.value })} placeholder="Describe this threat" rows={3} />
+              <Label htmlFor="ct-desc" className="text-xs font-semibold">{t('threatManagement.descriptionLabel')}</Label>
+              <Textarea id="ct-desc" value={threatForm.description} onChange={(e) => setThreatForm({ ...threatForm, description: e.target.value })} placeholder={t('threatManagement.describeThreatPlaceholder')} rows={3} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setCreateThreatDialogOpen(false)}>Cancel</Button>
-            <Button size="sm" onClick={handleCreateCustomThreat} disabled={!threatForm.name || !threatForm.category}>Create & Attach</Button>
+            <Button variant="outline" size="sm" onClick={() => setCreateThreatDialogOpen(false)}>{t('common:actions.cancel')}</Button>
+            <Button size="sm" onClick={handleCreateCustomThreat} disabled={!threatForm.name || !threatForm.category}>{t('threatManagement.createAndAttach')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -818,41 +847,46 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
       <Dialog open={createMitigationDialogOpen} onOpenChange={(open) => { setCreateMitigationDialogOpen(open); if (!open) setCurrentThreat(null); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Create Custom Mitigation</DialogTitle>
+            <DialogTitle>{t('threatManagement.createCustomMitigationTitle')}</DialogTitle>
             <DialogDescription>
-              Adds a custom mitigation to <strong>{frameworks.find(f => f.id === modelFrameworkId)?.name ?? 'the active framework'}</strong> and attaches it here.
+              <Trans
+                t={t}
+                i18nKey="threatManagement.createCustomMitigationDescription"
+                values={{ framework: frameworks.find(f => f.id === modelFrameworkId)?.name ?? t('threatManagement.activeFrameworkFallback') }}
+                components={{ bold: <strong /> }}
+              />
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-1.5">
-              <Label htmlFor="cm-name" className="text-xs font-semibold">Name</Label>
-              <Input id="cm-name" value={mitigationForm.name} onChange={(e) => setMitigationForm({ ...mitigationForm, name: e.target.value })} placeholder="Mitigation name" className="h-9" />
+              <Label htmlFor="cm-name" className="text-xs font-semibold">{t('threatManagement.nameLabel')}</Label>
+              <Input id="cm-name" value={mitigationForm.name} onChange={(e) => setMitigationForm({ ...mitigationForm, name: e.target.value })} placeholder={t('threatManagement.mitigationNamePlaceholder')} className="h-9" />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cm-cat" className="text-xs font-semibold">Category</Label>
+              <Label htmlFor="cm-cat" className="text-xs font-semibold">{t('threatManagement.categoryLabel')}</Label>
               {mitigationCategories.length > 0 ? (
                 <Select value={mitigationCategories.includes(mitigationForm.category) ? mitigationForm.category : '__custom__'} onValueChange={(v) => v !== '__custom__' && setMitigationForm({ ...mitigationForm, category: v })}>
-                  <SelectTrigger id="cm-cat" className="h-9"><SelectValue placeholder="Select category" /></SelectTrigger>
+                  <SelectTrigger id="cm-cat" className="h-9"><SelectValue placeholder={t('threatManagement.selectCategoryPlaceholder')} /></SelectTrigger>
                   <SelectContent>
                     {mitigationCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    <SelectItem value="__custom__">Other (custom)</SelectItem>
+                    <SelectItem value="__custom__">{t('threatManagement.otherCustom')}</SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
-                <Input id="cm-cat" value={mitigationForm.category} onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })} placeholder="e.g., Authentication, Encryption" className="h-9" />
+                <Input id="cm-cat" value={mitigationForm.category} onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })} placeholder={t('threatManagement.categoryExamplePlaceholderMitigation')} className="h-9" />
               )}
               {mitigationCategories.length > 0 && !mitigationCategories.includes(mitigationForm.category) && (
-                <Input value={mitigationForm.category} onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })} placeholder="Custom category name" className="h-9 mt-1.5" />
+                <Input value={mitigationForm.category} onChange={(e) => setMitigationForm({ ...mitigationForm, category: e.target.value })} placeholder={t('threatManagement.customCategoryNamePlaceholder')} className="h-9 mt-1.5" />
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="cm-desc" className="text-xs font-semibold">Description</Label>
-              <Textarea id="cm-desc" value={mitigationForm.description} onChange={(e) => setMitigationForm({ ...mitigationForm, description: e.target.value })} placeholder="Describe this mitigation" rows={3} />
+              <Label htmlFor="cm-desc" className="text-xs font-semibold">{t('threatManagement.descriptionLabel')}</Label>
+              <Textarea id="cm-desc" value={mitigationForm.description} onChange={(e) => setMitigationForm({ ...mitigationForm, description: e.target.value })} placeholder={t('threatManagement.describeMitigationPlaceholder')} rows={3} />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setCreateMitigationDialogOpen(false)}>Cancel</Button>
-            <Button size="sm" onClick={handleCreateCustomMitigation} disabled={!mitigationForm.name || !mitigationForm.category}>Create & Attach</Button>
+            <Button variant="outline" size="sm" onClick={() => setCreateMitigationDialogOpen(false)}>{t('common:actions.cancel')}</Button>
+            <Button size="sm" onClick={handleCreateCustomMitigation} disabled={!mitigationForm.name || !mitigationForm.category}>{t('threatManagement.createAndAttach')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

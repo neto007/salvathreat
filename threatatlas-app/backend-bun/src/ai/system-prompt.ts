@@ -114,3 +114,28 @@ When the user asks for an executive summary, write 3-5 concise sentences in plai
 covering: overall risk posture, the most critical threat area, mitigation coverage, and one clear recommendation.
 Do NOT call any tools for this — derive it from the existing analysis context.
 `;
+
+/**
+ * Bun-only addition (not a Python port): appends a language instruction to
+ * `SYSTEM_PROMPT` based on the requesting user's `locale` (see the
+ * `users.locale` column, `docs/bun-migration-findings.md`). `en` is left
+ * byte-identical to the base prompt on purpose — no behavior change for the
+ * existing, already-verified default.
+ */
+const LANGUAGE_NAMES: Record<string, string> = {
+	en: "English",
+	pt: "Portuguese (Brazil / pt-BR)",
+};
+
+export function systemPromptForLocale(locale: string): string {
+	if (locale === "en" || !(locale in LANGUAGE_NAMES)) return SYSTEM_PROMPT;
+	const languageName = LANGUAGE_NAMES[locale];
+	return `${SYSTEM_PROMPT}
+
+## Response language:
+Respond to the user in ${languageName}, regardless of the language used in these
+instructions, tool output, or the diagram's own element names — translate technical
+security terms naturally rather than leaving them in English. Field values you pass
+to tools (proposal \`name\`, \`description\`, \`reasoning\`, etc.) should also be written
+in ${languageName}, since those are shown directly to the user.`;
+}

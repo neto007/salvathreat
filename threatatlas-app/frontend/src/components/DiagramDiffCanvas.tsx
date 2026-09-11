@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -20,13 +21,6 @@ const CHANGE_COLORS: Record<ChangeType, string> = {
   removed: 'var(--element-threat)',
   modified: 'var(--risk-medium)',
   unchanged: 'var(--border)',
-};
-
-const CHANGE_LABEL: Record<ChangeType, string> = {
-  added: 'Added',
-  removed: 'Removed',
-  modified: 'Modified',
-  unchanged: 'Unchanged',
 };
 
 // Render with the SAME node/edge components as the main canvas so elements and
@@ -65,6 +59,7 @@ interface DiagramDiffCanvasProps {
 }
 
 export default function DiagramDiffCanvas({ diagramId, fromVersion, toVersion, comparison }: DiagramDiffCanvasProps) {
+  const { t } = useTranslation('diagramCollab');
   const [fromData, setFromData] = useState<any | null>(null);
   const [toData, setToData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +76,7 @@ export default function DiagramDiffCanvas({ diagramId, fromVersion, toVersion, c
         setFromData(fromRes.data?.diagram_data ?? { nodes: [], edges: [] });
         setToData(toRes.data?.diagram_data ?? { nodes: [], edges: [] });
       })
-      .catch(() => !cancelled && toast.error('Failed to load version canvases'))
+      .catch(() => !cancelled && toast.error(t('diagramDiffCanvas.toast.loadError')))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
   }, [diagramId, fromVersion, toVersion]);
@@ -135,7 +130,7 @@ export default function DiagramDiffCanvas({ diagramId, fromVersion, toVersion, c
     return (
       <div className="flex items-center justify-center h-[420px] text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin mr-2" />
-        <span className="text-sm">Rendering visual diff…</span>
+        <span className="text-sm">{t('diagramDiffCanvas.loading')}</span>
       </div>
     );
   }
@@ -143,7 +138,7 @@ export default function DiagramDiffCanvas({ diagramId, fromVersion, toVersion, c
   if (nodes.length === 0) {
     return (
       <div className="flex items-center justify-center h-[420px] text-muted-foreground text-sm">
-        No diagram canvas data to compare for these versions.
+        {t('diagramDiffCanvas.empty')}
       </div>
     );
   }
@@ -178,7 +173,7 @@ export default function DiagramDiffCanvas({ diagramId, fromVersion, toVersion, c
                 border: `1.5px ${c === 'removed' ? 'dashed' : 'solid'} ${CHANGE_COLORS[c]}`,
               }}
             />
-            <span className="text-muted-foreground">{CHANGE_LABEL[c]}</span>
+            <span className="text-muted-foreground">{t(`diagramDiffCanvas.legend.${c}`)}</span>
           </div>
         ))}
       </div>

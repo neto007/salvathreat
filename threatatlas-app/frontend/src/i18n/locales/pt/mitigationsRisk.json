@@ -1,0 +1,129 @@
+{
+  "mitigationManagement": {
+    "title": "Mitigações ({{count}})",
+    "add": "Adicionar",
+    "loading": "Carregando mitigações...",
+    "unknownUser": "Usuário desconhecido",
+    "empty": {
+      "text": "Nenhuma mitigação anexada"
+    },
+    "status": {
+      "label": "Status:",
+      "proposed": "Proposta",
+      "implemented": "Implementada",
+      "verified": "Verificada"
+    },
+    "addDialog": {
+      "title": "Adicionar Mitigação",
+      "description": "Selecione uma mitigação da base de conhecimento para anexar a este elemento.",
+      "searchPlaceholder": "Buscar mitigações...",
+      "frameworkPlaceholder": "Framework",
+      "allFrameworks": "Todos os Frameworks",
+      "noResults": "Nenhuma mitigação encontrada com esses critérios",
+      "custom": "Personalizada"
+    },
+    "toasts": {
+      "loadError": "Falha ao carregar mitigações",
+      "attachSuccess": "Mitigação anexada com sucesso",
+      "attachError": "Falha ao anexar mitigação",
+      "updateSuccess": "Mitigação atualizada",
+      "updateError": "Falha ao atualizar mitigação",
+      "removeSuccess": "Mitigação removida",
+      "removeError": "Falha ao remover mitigação"
+    }
+  },
+  "acceptRiskDialog": {
+    "title": "Aceitar Risco — {{threatName}}",
+    "description": "Documente por que esse risco está sendo aceito. É obrigatório informar uma justificativa.",
+    "optional": "(opcional)",
+    "justification": {
+      "label": "Justificativa",
+      "placeholder": "Explique por que esse risco está sendo aceito (mínimo de 10 caracteres)...",
+      "error": "A justificativa deve ter pelo menos 10 caracteres."
+    },
+    "approver": {
+      "label": "Aprovador",
+      "loading": "Carregando membros…",
+      "placeholder": "Selecione um aprovador",
+      "none": "— Nenhum —"
+    },
+    "reviewDate": {
+      "label": "Data de Revisão"
+    },
+    "confirm": "Aceitar Risco"
+  },
+  "riskSelector": {
+    "likelihood": {
+      "label": "Probabilidade",
+      "1": "Rara",
+      "2": "Improvável",
+      "3": "Possível",
+      "4": "Provável",
+      "5": "Certa"
+    },
+    "impact": {
+      "label": "Impacto",
+      "1": "Insignificante",
+      "2": "Menor",
+      "3": "Moderado",
+      "4": "Grande",
+      "5": "Severo"
+    },
+    "notSet": "Não definido"
+  },
+  "aiProposalCard": {
+    "typeLabel": {
+      "riskAssessment": "Avaliação de Risco",
+      "createModel": "Criar Modelo de Ameaças",
+      "suggestThreat": "Sugestão da IA — Nova Ameaça",
+      "suggestMitigation": "Sugestão da IA — Nova Mitigação",
+      "removeThreat": "Remover Ameaça",
+      "removeMitigation": "Remover Mitigação",
+      "threatProposal": "Proposta de Ameaça",
+      "mitigationProposal": "Proposta de Mitigação"
+    },
+    "addsToKb": "Adiciona à Base de Conhecimento",
+    "elementType": {
+      "process": "Processo",
+      "dataStore": "Repositório de Dados",
+      "externalEntity": "Entidade Externa",
+      "trustBoundary": "Limite de Confiança",
+      "dataFlow": "Fluxo de Dados",
+      "element": "Elemento"
+    },
+    "riskUpdate": {
+      "threat": "Ameaça",
+      "element": "Elemento",
+      "riskScore": "Pontuação de Risco",
+      "likelihood": "Probabilidade <strong>{{value}}</strong>/5",
+      "impact": "Impacto <strong>{{value}}</strong>/5"
+    },
+    "severity": {
+      "low": "baixa",
+      "medium": "média",
+      "high": "alta",
+      "critical": "crítica"
+    },
+    "confidence": {
+      "high": "alta",
+      "medium": "média",
+      "low": "baixa"
+    },
+    "actions": {
+      "applyRiskScore": "Aplicar Pontuação de Risco",
+      "createModel": "Criar Modelo",
+      "addToKbApply": "Adicionar à Base e Aplicar",
+      "removeFromDiagram": "Remover do Diagrama",
+      "addToDiagram": "Adicionar ao Diagrama",
+      "dismiss": "Descartar"
+    },
+    "status": {
+      "riskScoreApplied": "Pontuação de risco aplicada",
+      "modelCreated": "Modelo de ameaças criado",
+      "addedToKb": "Adicionado à base e ao diagrama",
+      "removedFromDiagram": "Removido do diagrama",
+      "addedToDiagram": "Adicionado ao diagrama",
+      "dismissed": "Descartado"
+    }
+  }
+}
