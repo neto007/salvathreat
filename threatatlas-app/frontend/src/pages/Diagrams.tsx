@@ -312,7 +312,7 @@ export function DiagramsContent() {
 
   // ── Right panel tab control ───────────────────────────────────────────────
   const [rightPanelTab, setRightPanelTab] = useState<'inspector' | 'ai'>('inspector');
-  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[] } | null>(null);
+  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[]; internetFacing?: boolean } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [diagramToDelete, setDiagramToDelete] = useState<Diagram | null>(null);
 
@@ -751,7 +751,8 @@ export function DiagramsContent() {
       type: 'node',
       label: node.data.label as string,
       nodeType: node.data.type as string,
-      description: (node.data.description as string) ?? ''
+      description: (node.data.description as string) ?? '',
+      internetFacing: node.data.internetFacing as boolean | undefined,
     });
     setRightPanelTab('inspector');
   };
@@ -1759,6 +1760,17 @@ export function DiagramsContent() {
             );
             setSelectedElement({ ...selectedElement, nodeType: newType });
             requestAnimationFrame(() => setNodes(nds => [...nds]));
+          }}
+          onNodeInternetFacingChange={(_id, internetFacing) => {
+            if (!selectedElement || selectedElement.type !== 'node') return;
+            setNodes((nds) =>
+              nds.map((node) =>
+                node.id === selectedElement.id
+                  ? { ...node, data: { ...node.data, internetFacing } }
+                  : node
+              )
+            );
+            setSelectedElement({ ...selectedElement, internetFacing });
           }}
           onEdgeMetadataChange={(_id, patch) => {
             if (!selectedElement || selectedElement.type !== 'edge') return;

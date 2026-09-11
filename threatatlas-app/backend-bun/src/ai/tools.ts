@@ -64,7 +64,7 @@ function shortId(prefix: string): string {
 
 interface DiagramNode {
 	id?: string;
-	data?: { label?: string; type?: string };
+	data?: { label?: string; type?: string; internetFacing?: boolean };
 	position?: { x?: number; y?: number };
 	width?: number;
 	height?: number;
@@ -176,6 +176,10 @@ export async function getDiagramContext(deps: ToolDeps) {
 			id: n.id,
 			label: n.data?.label ?? "Unnamed",
 			type: n.data?.type ?? "unknown",
+			// Independent of boundary membership — a managed service outside every
+			// boundary is NOT automatically "exposed"; this is the actual signal
+			// for that. `null` means genuinely unknown, not "assume private".
+			internet_facing: n.data?.internetFacing ?? null,
 		}));
 	const boundaries = nodes
 		.filter((n) => n.data?.type === "boundary")
@@ -608,6 +612,11 @@ const ProposeDiagramCreationParams = Type.Object({
 					description: "The `id` of a 'boundary'-type element in this same list that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary). Omit for elements outside every boundary, and never set this on a boundary element itself.",
 				}),
 			),
+			internet_facing: Type.Optional(
+				Type.Boolean({
+					description: "Whether this element is directly reachable from the public internet — independent of `boundary_id`. Being outside a network boundary (e.g. a managed cloud service like S3/CloudWatch reached over the provider's own backbone) does NOT by itself mean internet-facing; conversely something inside a boundary can still be internet-facing (a public-facing load balancer in a VPC). Infer from any concrete signal in the input: an explicit 'internet-facing'/'public' scheme or listener, a security group/firewall rule allowing 0.0.0.0/0 or ::/0 ingress, a storage bucket/object with public read/list access NOT blocked, a database with 'publicly accessible' set true, an API Gateway with a public (not private) endpoint type. If the input explicitly blocks/denies public access (e.g. all public-access-block flags true) or says 'internal'/'private', set this to false — don't leave it unset just because the resource happens to sit outside a boundary. Omit only when there is truly no signal either way.",
+				}),
+			),
 		}),
 		{ minItems: 1 },
 	),
@@ -615,7 +624,11 @@ const ProposeDiagramCreationParams = Type.Object({
 		Type.Object({
 			from: Type.String({ description: "Source element id, matching one of `elements[].id`." }),
 			to: Type.String({ description: "Target element id, matching one of `elements[].id`." }),
-			label: Type.Optional(Type.String()),
+			label: Type.Optional(
+				Type.String({
+					description: "SHORT label rendered directly on the diagram edge — 2-5 words max (e.g. 'Login (HTTPS)', 'Reads/writes'). Never a full sentence or a list of endpoints/details; put that in `reasoning` instead. Long labels overlap other elements on the canvas.",
+				}),
+			),
 			protocol: Type.Optional(
 				Type.Union(PROTOCOLS.map((p) => Type.Literal(p)), {
 					description: "The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
@@ -662,7 +675,13 @@ export async function proposeDiagramCreation(
 	}
 
 	const { nodes, edges } = computeAutoLayout(
-		elements.map((e) => ({ id: e.id, label: e.label, type: e.type, boundaryId: e.boundary_id })),
+		elements.map((e) => ({
+			id: e.id,
+			label: e.label,
+			type: e.type,
+			boundaryId: e.boundary_id,
+			internetFacing: e.internet_facing,
+		})),
 		flows.map((f) => ({
 			source: f.from,
 			target: f.to,

@@ -180,6 +180,9 @@
         },
         "dataTags": {
           "label": "DADO TRAFEGADO"
+        },
+        "internetFacing": {
+          "label": "EXPOSTO À INTERNET"
         }
       },
       "nodeTypes": {

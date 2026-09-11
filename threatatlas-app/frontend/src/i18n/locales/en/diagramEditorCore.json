@@ -180,6 +180,9 @@
         },
         "dataTags": {
           "label": "DATA CARRIED"
+        },
+        "internetFacing": {
+          "label": "INTERNET-FACING"
         }
       },
       "nodeTypes": {

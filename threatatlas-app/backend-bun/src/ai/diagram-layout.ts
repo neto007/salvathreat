@@ -21,6 +21,8 @@ export interface LayoutInputNode {
 	type: DfdNodeType;
 	/** id of the boundary node this element sits inside, if any — lets the boundary box tightly wrap only its real members instead of everything on the canvas. */
 	boundaryId?: string;
+	/** Directly reachable from the public internet — independent of boundary membership; see propose_diagram_creation's schema doc for the full rationale. */
+	internetFacing?: boolean;
 }
 
 export interface LayoutInputEdge {
@@ -36,7 +38,7 @@ export interface LayoutOutputNode {
 	id: string;
 	type: "custom";
 	position: { x: number; y: number };
-	data: { label: string; type: DfdNodeType };
+	data: { label: string; type: DfdNodeType; internetFacing?: boolean };
 	zIndex: number;
 	width?: number;
 	height?: number;
@@ -60,10 +62,19 @@ const FIXED: Record<Exclude<DfdNodeType, "boundary">, { w: number; h: number }> 
 	external: { w: 120, h: 44 },
 };
 
-const COLUMN_SPACING = 260;
 const ROW_SPACING = 140;
 const MARGIN_X = 80;
 const MARGIN_Y = 80;
+// A "hub" node fanning out to many same-rank children (e.g. one API talking to
+// half a dozen datastores) used to stack all of them in a single tall column.
+// Wrap into a grid instead: at most this many rows before starting a new
+// sub-column within the same rank.
+const MAX_ROWS_PER_SUBCOLUMN = 3;
+const SUBCOLUMN_SPACING = 220;
+// Extra horizontal gap between the last sub-column of one rank and the first
+// sub-column of the next, on top of SUBCOLUMN_SPACING — keeps ranks visually
+// distinct instead of blurring into one continuous grid.
+const RANK_GAP = 80;
 
 /** BFS rank: distance from the nearest node with no incoming edge. Cycles and disconnected nodes land in rank 0. */
 function computeRanks(nodes: LayoutInputNode[], edges: LayoutInputEdge[]): Map<string, number> {
@@ -129,6 +140,20 @@ export function computeAutoLayout(
 		byRank.set(r, bucket);
 	}
 
+	const sortedRanks = [...byRank.entries()].sort((a, b) => a[0] - b[0]);
+
+	// Pass 1: how many sub-columns each rank needs (large fan-outs wrap into a
+	// grid instead of one tall column), and the cumulative x offset that gives
+	// each rank — so a wide rank pushes every rank after it further right
+	// instead of overlapping.
+	const rankBaseX = new Map<number, number>();
+	let cursorX = MARGIN_X;
+	for (const [rank, bucket] of sortedRanks) {
+		rankBaseX.set(rank, cursorX);
+		const numSubColumns = Math.max(1, Math.ceil(bucket.length / MAX_ROWS_PER_SUBCOLUMN));
+		cursorX += numSubColumns * SUBCOLUMN_SPACING + RANK_GAP;
+	}
+
 	const outNodes: LayoutOutputNode[] = [];
 	// Per-boundary bounding box, computed from the actual positions of its declared
 	// members only — an element with no `boundaryId` is never wrapped by any box,
@@ -136,16 +161,23 @@ export function computeAutoLayout(
 	// what the model actually said, not an accident of a single catch-all backdrop.
 	const boundaryBounds = new Map<string, { minX: number; minY: number; maxX: number; maxY: number }>();
 
-	for (const [rank, bucket] of [...byRank.entries()].sort((a, b) => a[0] - b[0])) {
-		bucket.forEach((n, row) => {
+	for (const [rank, bucket] of sortedRanks) {
+		const baseX = rankBaseX.get(rank) ?? MARGIN_X;
+		bucket.forEach((n, i) => {
 			const size = FIXED[n.type as Exclude<DfdNodeType, "boundary">] ?? FIXED.external;
-			const x = MARGIN_X + rank * COLUMN_SPACING;
-			const y = MARGIN_Y + row * ROW_SPACING;
+			const subColumn = Math.floor(i / MAX_ROWS_PER_SUBCOLUMN);
+			const subRow = i % MAX_ROWS_PER_SUBCOLUMN;
+			const x = baseX + subColumn * SUBCOLUMN_SPACING;
+			const y = MARGIN_Y + subRow * ROW_SPACING;
 			outNodes.push({
 				id: n.id,
 				type: "custom",
 				position: { x, y },
-				data: { label: n.label, type: n.type },
+				data: {
+					label: n.label,
+					type: n.type,
+					...(n.internetFacing !== undefined && { internetFacing: n.internetFacing }),
+				},
 				zIndex: 10,
 			});
 			if (n.boundaryId) {

@@ -69,10 +69,12 @@ export interface DiagramRightPanelProps {
     protocol?: string;
     encrypted?: boolean;
     dataTags?: string[];
+    internetFacing?: boolean;
   } | null;
   onRename: (id: string, label: string) => void;
   onDescriptionChange: (id: string, desc: string) => void;
   onChangeNodeType: (id: string, newType: string) => void;
+  onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[] }) => void;
   onDeleteElement: () => void;
   // Other
@@ -983,7 +985,7 @@ const DATA_TAG_OPTIONS = ['pii', 'credentials', 'financial', 'health', 'propriet
 
 function InspectorPanel({
   selectedElement, diagramId, activeModelId, activeModelFrameworkId, canWrite,
-  onRename, onDescriptionChange, onChangeNodeType, onEdgeMetadataChange, onDeleteElement,
+  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onEdgeMetadataChange, onDeleteElement,
 }: {
   selectedElement: DiagramRightPanelProps['selectedElement'];
   diagramId: number | null;
@@ -993,6 +995,7 @@ function InspectorPanel({
   onRename: (id: string, label: string) => void;
   onDescriptionChange: (id: string, desc: string) => void;
   onChangeNodeType: (id: string, newType: string) => void;
+  onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[] }) => void;
   onDeleteElement: () => void;
 }) {
@@ -1219,6 +1222,21 @@ function InspectorPanel({
             </div>
           )}
 
+          {/* Internet-facing — nodes only, independent of trust-boundary membership */}
+          {selectedElement.type === 'node' && selectedElement.nodeType !== 'boundary' && (
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold text-muted-foreground tracking-wider flex items-center gap-1">
+                <Globe className="h-2.5 w-2.5" style={selectedElement.internetFacing ? { color: 'var(--risk-high)' } : undefined} />
+                {t('diagramRightPanel.inspector.fields.internetFacing.label')}
+              </p>
+              <Switch
+                checked={selectedElement.internetFacing ?? false}
+                onCheckedChange={(checked) => canWrite && onNodeInternetFacingChange(selectedElement.id, checked)}
+                disabled={!canWrite}
+              />
+            </div>
+          )}
+
           {/* Element ID */}
           <div>
             <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
@@ -1307,7 +1325,7 @@ export default function DiagramRightPanel({
   focusedNodeIds, focusedNodeLabels, onClearFocus,
   onModelCreated, onProposalApproved, onDiagramCreated,
   selectedElement,
-  onRename, onDescriptionChange, onChangeNodeType, onEdgeMetadataChange, onDeleteElement,
+  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onEdgeMetadataChange, onDeleteElement,
   canWrite,
 }: DiagramRightPanelProps) {
   const { t } = useTranslation('diagramEditorCore');
@@ -1363,6 +1381,7 @@ export default function DiagramRightPanel({
             onRename={onRename}
             onDescriptionChange={onDescriptionChange}
             onChangeNodeType={onChangeNodeType}
+            onNodeInternetFacingChange={onNodeInternetFacingChange}
             onEdgeMetadataChange={onEdgeMetadataChange}
             onDeleteElement={onDeleteElement}
           />
