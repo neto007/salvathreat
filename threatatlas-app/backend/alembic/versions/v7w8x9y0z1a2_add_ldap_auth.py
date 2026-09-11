@@ -1,7 +1,7 @@
 """add native LDAP authentication
 
 Revision ID: v7w8x9y0z1a2
-Revises: u6v7w8x9y0z1
+Revises: v1w2x3y4z5a6
 Create Date: 2026-07-19 20:30:00.000000
 """
 
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 revision = "v7w8x9y0z1a2"
-down_revision = "u6v7w8x9y0z1"
+down_revision = "v1w2x3y4z5a6"
 branch_labels = None
 depends_on = None
 
