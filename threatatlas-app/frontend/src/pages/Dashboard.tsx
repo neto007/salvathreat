@@ -420,9 +420,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         {/* 4 metric cards */}
         {[
-          { label: t('dashboard.kpi.totalThreats.label'), value: threats.length, sub: t('dashboard.kpi.totalThreats.sub', { count: identifiedCount }), color: 'text-foreground', bg: 'bg-foreground/[0.035]', icon: AlertTriangle, iconColor: 'var(--risk-high)' },
-          { label: t('dashboard.kpi.critical.label'), value: riskStats.critical, sub: riskStats.critical > 0 ? t('dashboard.kpi.critical.subActive') : t('dashboard.kpi.critical.subNone'), color: riskStats.critical > 0 ? 'text-red-600' : 'text-muted-foreground', bg: riskStats.critical > 0 ? 'bg-red-500/8' : 'bg-foreground/[0.035]', icon: Flame, iconColor: 'var(--risk-critical)' },
-          { label: t('dashboard.kpi.highRisk.label'), value: riskStats.high, sub: riskStats.high > 0 ? t('dashboard.kpi.highRisk.subActive') : t('dashboard.kpi.highRisk.subNone'), color: riskStats.high > 0 ? 'text-orange-600' : 'text-muted-foreground', bg: riskStats.high > 0 ? 'bg-orange-500/8' : 'bg-foreground/[0.035]', icon: TrendingUp, iconColor: 'var(--risk-high)' },
+          { label: t('dashboard.kpi.totalThreats.label'), value: threats.length, sub: t('dashboard.kpi.totalThreats.sub', { count: identifiedCount }), color: 'text-foreground', bg: 'bg-card', icon: AlertTriangle, iconColor: 'var(--risk-high)' },
+          { label: t('dashboard.kpi.critical.label'), value: riskStats.critical, sub: riskStats.critical > 0 ? t('dashboard.kpi.critical.subActive') : t('dashboard.kpi.critical.subNone'), color: riskStats.critical > 0 ? 'text-red-600' : 'text-muted-foreground', bg: riskStats.critical > 0 ? 'bg-red-500/8' : 'bg-card', icon: Flame, iconColor: 'var(--risk-critical)' },
+          { label: t('dashboard.kpi.highRisk.label'), value: riskStats.high, sub: riskStats.high > 0 ? t('dashboard.kpi.highRisk.subActive') : t('dashboard.kpi.highRisk.subNone'), color: riskStats.high > 0 ? 'text-orange-600' : 'text-muted-foreground', bg: riskStats.high > 0 ? 'bg-orange-500/8' : 'bg-card', icon: TrendingUp, iconColor: 'var(--risk-high)' },
           { label: t('dashboard.kpi.mitigated.label'), value: mitigatedCount, sub: t('dashboard.kpi.mitigated.sub', { percent: coveragePercent }), color: 'text-emerald-600', bg: 'bg-emerald-500/8', icon: CheckCircle2, iconColor: 'var(--risk-low)', progress: coveragePercent },
         ].map(({ label, value, sub, color, bg, icon: Icon, iconColor, progress }) => (
           <Card key={label} className={cn('rounded-xl border-border/60 shadow-xs', bg)}>
@@ -439,7 +439,7 @@ export default function Dashboard() {
         ))}
 
         {/* 5th card: Products at Risk */}
-        <Card className="rounded-xl border-border/60 shadow-xs bg-foreground/[0.035] row-span-1">
+        <Card className="rounded-xl border-border/60 shadow-xs bg-card row-span-1">
           <CardContent className="pt-3 pb-2">
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{t('dashboard.kpi.atRisk.label')}</p>
