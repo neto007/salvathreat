@@ -1397,12 +1397,12 @@ export default function ProductDetails() {
                     return (
                       <Card
                         key={diagram.id}
-                        className="hover:shadow-lg hover:border-primary/30 transition-all duration-300 rounded-xl cursor-pointer group"
+                        className="hover:border-primary/30 transition-all duration-300 rounded-xl cursor-pointer group"
                         onClick={() => navigateToDiagram(diagram.id)}
                       >
                         <CardContent className="p-4">
                           <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 shadow-xs group-hover:shadow-md transition-all">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 transition-all">
                               <Grid3x3 className="h-5 w-5 text-primary" />
                             </div>
                             <div className="flex-1 min-w-0">
