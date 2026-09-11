@@ -217,12 +217,21 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 				controller.enqueue(encoder.encode(value));
 			} catch (err) {
 				c.get("logger")?.error({ err }, "send_message: stream failed");
-				controller.enqueue(
-					encoder.encode(
-						`data: ${JSON.stringify({ error: "Request failed. Please try again later." })}\n\n`,
-					),
-				);
-				controller.close();
+				// The client's connection (or, previously, Bun's HTTP idleTimeout)
+				// may have already torn down this stream out from under us —
+				// enqueue/close on an already-closed controller throws, and
+				// since we're already in the failure path there's nothing more
+				// useful to do with that than swallow it.
+				try {
+					controller.enqueue(
+						encoder.encode(
+							`data: ${JSON.stringify({ error: "Request failed. Please try again later." })}\n\n`,
+						),
+					);
+					controller.close();
+				} catch {
+					// stream already closed; nothing to report to.
+				}
 			}
 		},
 	});

@@ -124,7 +124,21 @@ app.on(["GET", "POST", "DELETE"], "/mcp/", handleMcpRequest);
 
 if (import.meta.main) {
 	const port = Number(Bun.env.PORT ?? 8000);
-	serve({ port, fetch: app.fetch, websocket: bunWebsocket });
+	serve({
+		port,
+		fetch: app.fetch,
+		websocket: bunWebsocket,
+		// Bun's default is 10s of no bytes sent on a connection before it is
+		// killed mid-response — too short for the AI chat SSE endpoint, which
+		// can go quiet for a while waiting on a slow model or a multi-step
+		// tool-calling loop before it has anything to stream back. Python has
+		// no equivalent cap (uvicorn has none by default), so this isn't a
+		// deliberate behavior difference to preserve — it's a Bun-specific
+		// default that broke real usage (client saw
+		// `ERR_INCOMPLETE_CHUNKED_ENCODING` mid-stream). 255s is the practical
+		// max Bun accepts for this option.
+		idleTimeout: 255,
+	});
 	logger.info(
 		{ port, title: settings.apiTitle, version: settings.apiVersion },
 		"backend-bun listening",
