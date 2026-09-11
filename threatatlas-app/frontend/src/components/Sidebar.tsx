@@ -23,7 +23,7 @@ import {
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
 import PasswordChangeDialog from '@/components/PasswordChangeDialog';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -62,6 +62,7 @@ import {
     useSidebar,
 } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
+import { loadProfileExtras, PROFILE_EXTRAS_UPDATED_EVENT } from '@/lib/profileExtras';
 
 const navigation = [
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, labelKey: 'sidebar.nav.dashboard' },
@@ -111,6 +112,23 @@ export default function AppSidebar() {
     const themeTooltip = theme === 'light' ? t('sidebar.themeToggle.switchToDark') : theme === 'dark' ? t('sidebar.themeToggle.switchToSystem') : t('sidebar.themeToggle.switchToLight');
 
     const isCollapsed = state === 'collapsed';
+
+    const [photoDataUrl, setPhotoDataUrl] = useState('');
+    useEffect(() => {
+        if (!user?.email) {
+            setPhotoDataUrl('');
+            return;
+        }
+        setPhotoDataUrl(loadProfileExtras(user.email).photoDataUrl);
+        const onUpdated = (e: Event) => {
+            const detail = (e as CustomEvent<{ email: string }>).detail;
+            if (detail?.email === user.email) {
+                setPhotoDataUrl(loadProfileExtras(user.email).photoDataUrl);
+            }
+        };
+        window.addEventListener(PROFILE_EXTRAS_UPDATED_EVENT, onUpdated);
+        return () => window.removeEventListener(PROFILE_EXTRAS_UPDATED_EVENT, onUpdated);
+    }, [user?.email]);
 
     const displayName = user?.full_name || user?.username || '';
     const initials = displayName
@@ -281,6 +299,7 @@ export default function AppSidebar() {
                                         tooltip={isCollapsed ? (displayName || user.email) : undefined}
                                     >
                                         <Avatar size="default" className="border border-primary/25 shadow-sm rounded-lg">
+                                            {photoDataUrl && <AvatarImage src={photoDataUrl} alt="" />}
                                             <AvatarFallback className="bg-primary/15 text-primary text-xs font-bold rounded-lg">
                                                 {initials || '?'}
                                             </AvatarFallback>
@@ -305,6 +324,7 @@ export default function AppSidebar() {
                                     <DropdownMenuLabel className="p-0 font-normal">
                                         <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                                             <Avatar size="default" className="border border-primary/25 shadow-sm rounded-lg">
+                                                {photoDataUrl && <AvatarImage src={photoDataUrl} alt="" />}
                                                 <AvatarFallback className="bg-primary/15 text-primary text-xs font-bold rounded-lg">
                                                     {initials || '?'}
                                                 </AvatarFallback>

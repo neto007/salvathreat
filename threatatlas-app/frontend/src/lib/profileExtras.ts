@@ -44,8 +44,14 @@ export function loadProfileExtras(email: string): ProfileExtras {
   }
 }
 
+/** Fired after a save so other mounted components showing the same user's
+ *  avatar (e.g. the sidebar) can pick up the change immediately — a same-tab
+ *  write doesn't trigger the browser's cross-tab `storage` event. */
+export const PROFILE_EXTRAS_UPDATED_EVENT = 'threatatlas:profile-extras-updated';
+
 export function saveProfileExtras(email: string, extras: ProfileExtras): void {
   localStorage.setItem(storageKey(email), JSON.stringify(extras));
+  window.dispatchEvent(new CustomEvent(PROFILE_EXTRAS_UPDATED_EVENT, { detail: { email } }));
 }
 
 export function getInitials(name: string): string {

@@ -56,7 +56,7 @@ export default function Profile() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 lg:p-8 animate-fadeIn">
-      <div className="max-w-3xl mx-auto space-y-6">
+      <div className="space-y-6">
         <h1 className="text-2xl font-serif font-bold">{t('title')}</h1>
         <Tabs defaultValue="general">
           <TabsList className="mb-2">
