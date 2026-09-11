@@ -21,6 +21,11 @@ let productId: number;
 let diagramId: number;
 let modelRowId: number;
 let localModelId: string | null = null;
+// This suite deliberately wipes ai_configs mid-test (it needs a true
+// "nothing configured" state to test that code path) on a shared dev DB —
+// snapshot whatever was really configured before the suite ran and restore
+// it in afterAll, instead of leaving a real admin-configured provider gone.
+let preExistingAiConfigs: Awaited<ReturnType<typeof prisma.ai_configs.findMany>> = [];
 
 async function authed(path: string, init: RequestInit = {}) {
 	return app.request(path, {
@@ -39,6 +44,8 @@ async function readSSE(res: Response): Promise<string[]> {
 }
 
 beforeAll(async () => {
+	preExistingAiConfigs = await prisma.ai_configs.findMany();
+
 	const loginRes = await app.request("/api/auth/login", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
@@ -111,6 +118,23 @@ afterAll(async () => {
 		.catch(() => {});
 	await prisma.products.delete({ where: { id: productId } }).catch(() => {});
 	await prisma.ai_configs.deleteMany({}).catch(() => {});
+
+	for (const cfg of preExistingAiConfigs) {
+		await prisma.ai_configs
+			.create({
+				data: {
+					provider: cfg.provider,
+					model_name: cfg.model_name,
+					api_key_encrypted: cfg.api_key_encrypted,
+					base_url: cfg.base_url,
+					temperature: cfg.temperature,
+					max_tokens: cfg.max_tokens,
+					is_active: cfg.is_active,
+					created_by: cfg.created_by,
+				},
+			})
+			.catch(() => {});
+	}
 });
 
 describe("conversation CRUD", () => {

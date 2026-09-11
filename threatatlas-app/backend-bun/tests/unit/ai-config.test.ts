@@ -25,6 +25,12 @@ const LOCAL_LLM_BASE_URL = "http://localhost:1234/v1";
 
 let adminToken: string;
 let localModelId: string | null = null;
+// This suite's tests assume a clean slate (e.g. "GET with no config -> 200
+// null"), so it needs the table genuinely empty during the run — but
+// `deleteMany({})` with no filter previously discarded whatever a real
+// admin had configured on this shared dev DB, permanently. Snapshot it here
+// and recreate it in afterAll instead.
+let preExistingAiConfigs: Awaited<ReturnType<typeof prisma.ai_configs.findMany>> = [];
 
 async function authed(path: string, init: RequestInit = {}) {
 	return app.request(path, {
@@ -49,6 +55,8 @@ async function login() {
 
 beforeAll(async () => {
 	adminToken = await login();
+	preExistingAiConfigs = await prisma.ai_configs.findMany();
+	await prisma.ai_configs.deleteMany({});
 
 	try {
 		const res = await fetch(`${LOCAL_LLM_BASE_URL}/models`, {
@@ -69,6 +77,22 @@ afterEach(async () => {
 
 afterAll(async () => {
 	await prisma.ai_configs.deleteMany({});
+	for (const cfg of preExistingAiConfigs) {
+		await prisma.ai_configs
+			.create({
+				data: {
+					provider: cfg.provider,
+					model_name: cfg.model_name,
+					api_key_encrypted: cfg.api_key_encrypted,
+					base_url: cfg.base_url,
+					temperature: cfg.temperature,
+					max_tokens: cfg.max_tokens,
+					is_active: cfg.is_active,
+					created_by: cfg.created_by,
+				},
+			})
+			.catch(() => {});
+	}
 });
 
 describe("CRUD", () => {
