@@ -30,11 +30,25 @@ interface ComponentLink {
 	mitigations: string[];
 }
 
+interface NewComponent {
+	name: string;
+	name_pt: string;
+	slug: string;
+	category: string;
+	node_type: string;
+	icon: string;
+	description: string;
+	description_pt: string;
+	threats: string[];
+	mitigations: string[];
+}
+
 interface ExpansionData {
 	frameworks: Record<string, { name: string; description: string } | null>;
 	threats: EntrySrc[];
 	mitigations: EntrySrc[];
 	component_links: ComponentLink[];
+	new_components?: NewComponent[];
 }
 
 async function main() {
@@ -145,8 +159,47 @@ async function main() {
 		linksCreated += tResult.count + mResult.count;
 	}
 
+	let componentsCreated = 0;
+	for (const nc of data.new_components ?? []) {
+		let component = await prisma.component_templates.findUnique({ where: { slug: nc.slug } });
+		if (!component) {
+			component = await prisma.component_templates.create({
+				data: {
+					name: nc.name,
+					slug: nc.slug,
+					category: nc.category,
+					node_type: nc.node_type,
+					icon: nc.icon,
+					description: nc.description,
+					threats: [],
+					mitigations: [],
+					is_custom: false,
+					created_by: null,
+				},
+			});
+			componentsCreated++;
+		}
+		await prisma.component_templates.update({
+			where: { id: component.id },
+			data: { name_pt: nc.name_pt, description_pt: nc.description_pt },
+		});
+
+		const threatIds = nc.threats.map((n) => threatIdByName.get(n)).filter((id): id is number => id !== undefined);
+		const mitigationIds = nc.mitigations
+			.map((n) => mitigationIdByName.get(n))
+			.filter((id): id is number => id !== undefined);
+		await prisma.component_template_threats.createMany({
+			data: threatIds.map((threat_id) => ({ component_id: component.id, threat_id })),
+			skipDuplicates: true,
+		});
+		await prisma.component_template_mitigations.createMany({
+			data: mitigationIds.map((mitigation_id) => ({ component_id: component.id, mitigation_id })),
+			skipDuplicates: true,
+		});
+	}
+
 	console.log(
-		`Threats: ${threatsCreated} created (${data.threats.length} total). Mitigations: ${mitigationsCreated} created (${data.mitigations.length} total). Component links: ${linksCreated} created.`,
+		`Threats: ${threatsCreated} created (${data.threats.length} total). Mitigations: ${mitigationsCreated} created (${data.mitigations.length} total). Component links: ${linksCreated} created. New components: ${componentsCreated} created (${(data.new_components ?? []).length} total).`,
 	);
 }
 

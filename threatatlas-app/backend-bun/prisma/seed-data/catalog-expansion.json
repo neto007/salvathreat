@@ -4,7 +4,15 @@
       "name": "OWASP Mobile Top 10",
       "description": "The OWASP Mobile Top 10 (2024 edition) identifies the most critical security risks for mobile applications, from improper credential usage and insecure data storage to insufficient binary protections and weak cryptography. See https://owasp.org/www-project-mobile-top-10/ for the full specification."
     },
-    "OWASP Top 10": null
+    "OWASP Top 10": null,
+    "__iot__": {
+      "name": "OWASP IoT Top 10",
+      "description": "The OWASP Internet of Things Top 10 (2018) identifies the most critical security risks for IoT devices and their ecosystems, from weak default credentials and insecure network services to lack of secure update mechanisms and insufficient physical hardening. See https://owasp.org/www-project-internet-of-things/ for the full specification."
+    },
+    "__sc__": {
+      "name": "OWASP Smart Contract Top 10",
+      "description": "The OWASP Smart Contract Top 10 identifies the most critical security risks in blockchain smart contracts, from access control flaws and price oracle manipulation to reentrancy and flash loan attacks. See https://owasp.org/www-project-smart-contract-top-10/ for the full specification."
+    }
   },
   "threats": [
     {
@@ -134,6 +142,214 @@
       "description": "Attacker roots or jailbreaks a device, or uses tooling such as Frida or SSL Kill Switch, to bypass client-side certificate pinning and intercept TLS traffic through a proxy.",
       "description_pt": "O atacante faz root ou jailbreak de um dispositivo, ou usa ferramentas como Frida ou SSL Kill Switch, para contornar o certificate pinning no cliente e interceptar tráfego TLS através de um proxy.",
       "framework": "OWASP Top 10"
+    },
+    {
+      "name": "I1: Weak, Guessable, or Hardcoded Passwords",
+      "name_pt": "I1: Senhas Fracas, Adivinháveis ou Fixas no Código",
+      "category": "Weak, Guessable, or Hardcoded Passwords",
+      "description": "Devices ship with easily bruteforced, publicly known, or unchangeable default credentials, including backdoor accounts in firmware.",
+      "description_pt": "Dispositivos são enviados com credenciais padrão facilmente quebráveis por força bruta, publicamente conhecidas ou imutáveis, incluindo contas backdoor no firmware.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I2: Insecure Network Services",
+      "name_pt": "I2: Serviços de Rede Inseguros",
+      "category": "Insecure Network Services",
+      "description": "Unnecessary or vulnerable network services running on the device expose it to remote compromise, DoS, or unauthorized access to data.",
+      "description_pt": "Serviços de rede desnecessários ou vulneráveis rodando no dispositivo o expõem a comprometimento remoto, DoS ou acesso não autorizado a dados.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I3: Insecure Ecosystem Interfaces",
+      "name_pt": "I3: Interfaces do Ecossistema Inseguras",
+      "category": "Insecure Ecosystem Interfaces",
+      "description": "Insecure web, backend API, cloud, or mobile interfaces surrounding the device allow compromise through weak authentication, lack of encryption, or missing input filtering.",
+      "description_pt": "Interfaces web, de API backend, de nuvem ou móveis inseguras em torno do dispositivo permitem comprometimento por autenticação fraca, falta de criptografia ou ausência de filtragem de entrada.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I4: Lack of Secure Update Mechanism",
+      "name_pt": "I4: Falta de Mecanismo de Atualização Seguro",
+      "category": "Lack of Secure Update Mechanism",
+      "description": "Firmware updates are unsigned, transmitted without encryption, or lack anti-rollback protection, letting an attacker push malicious firmware or replay an old vulnerable version.",
+      "description_pt": "Atualizações de firmware não são assinadas, são transmitidas sem criptografia ou não têm proteção contra rollback, permitindo que um atacante envie firmware malicioso ou reaplique uma versão antiga vulnerável.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I5: Use of Insecure or Outdated Components",
+      "name_pt": "I5: Uso de Componentes Inseguros ou Desatualizados",
+      "category": "Use of Insecure or Outdated Components",
+      "description": "Devices rely on deprecated OS/libraries, third-party hardware modules, or unsupported legacy components with known, unpatched vulnerabilities.",
+      "description_pt": "Dispositivos dependem de SO/bibliotecas obsoletas, módulos de hardware de terceiros ou componentes legados sem suporte, com vulnerabilidades conhecidas e não corrigidas.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I6: Insufficient Privacy Protection",
+      "name_pt": "I6: Proteção de Privacidade Insuficiente",
+      "category": "Insufficient Privacy Protection",
+      "description": "Personal information collected by the device is stored or transmitted without adequate protection, or used beyond what the user consented to.",
+      "description_pt": "Informações pessoais coletadas pelo dispositivo são armazenadas ou transmitidas sem proteção adequada, ou usadas além do que o usuário consentiu.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I7: Insecure Data Transfer and Storage",
+      "name_pt": "I7: Transferência e Armazenamento de Dados Inseguros",
+      "category": "Insecure Data Transfer and Storage",
+      "description": "Sensitive data is transmitted or stored by the device, its cloud backend, or its mobile companion app without encryption or access control.",
+      "description_pt": "Dados sensíveis são transmitidos ou armazenados pelo dispositivo, seu backend em nuvem ou seu app móvel companheiro sem criptografia ou controle de acesso.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I8: Lack of Device Management",
+      "name_pt": "I8: Falta de Gerenciamento de Dispositivos",
+      "category": "Lack of Device Management",
+      "description": "Absence of fleet-wide asset tracking, remote decommissioning, and security monitoring leaves compromised or end-of-life devices undetected on the network indefinitely.",
+      "description_pt": "A ausência de rastreamento de ativos em toda a frota, descomissionamento remoto e monitoramento de segurança deixa dispositivos comprometidos ou fora de vida útil indetectáveis na rede indefinidamente.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I9: Insecure Default Settings",
+      "name_pt": "I9: Configurações Padrão Inseguras",
+      "category": "Insecure Default Settings",
+      "description": "Devices ship with insecure default configurations (open ports, permissive access) that administrators cannot modify or are unaware need changing.",
+      "description_pt": "Dispositivos são enviados com configurações padrão inseguras (portas abertas, acesso permissivo) que administradores não conseguem modificar ou não sabem que precisam ser alteradas.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "I10: Lack of Physical Hardening",
+      "name_pt": "I10: Falta de Hardening Físico",
+      "category": "Lack of Physical Hardening",
+      "description": "Exposed debug ports (UART, JTAG), removable storage, or an accessible enclosure let an attacker with physical access extract firmware, keys, or tamper with the device.",
+      "description_pt": "Portas de debug expostas (UART, JTAG), armazenamento removível ou um gabinete acessível permitem que um atacante com acesso físico extraia firmware, chaves ou adultere o dispositivo.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "SC01: Access Control Vulnerabilities",
+      "name_pt": "SC01: Vulnerabilidades de Controle de Acesso",
+      "category": "Access Control Vulnerabilities",
+      "description": "Missing or incorrect access modifiers on contract functions let unauthorized accounts call privileged operations such as minting tokens or withdrawing funds.",
+      "description_pt": "Modificadores de acesso ausentes ou incorretos em funções do contrato permitem que contas não autorizadas chamem operações privilegiadas, como cunhar tokens ou sacar fundos.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC02: Price Oracle Manipulation",
+      "name_pt": "SC02: Manipulação de Oráculo de Preço",
+      "category": "Price Oracle Manipulation",
+      "description": "A contract trusts a single, manipulable on-chain price source (e.g. a thin-liquidity DEX pool), letting an attacker flash-loan the price to trigger favorable liquidations or trades.",
+      "description_pt": "O contrato confia em uma única fonte de preço on-chain manipulável (ex: um pool de DEX com pouca liquidez), permitindo que um atacante use flash loan para manipular o preço e disparar liquidações ou trocas favoráveis.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC03: Logic Errors",
+      "name_pt": "SC03: Erros de Lógica",
+      "category": "Logic Errors",
+      "description": "Flawed business logic in the contract's state machine or accounting produces outcomes the design never intended, exploitable without any single obviously 'broken' function.",
+      "description_pt": "Falhas na lógica de negócio da máquina de estados ou da contabilidade do contrato produzem resultados que o design nunca pretendeu, exploráveis sem nenhuma função isoladamente 'quebrada'.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC04: Lack of Input Validation",
+      "name_pt": "SC04: Falta de Validação de Entrada",
+      "category": "Lack of Input Validation",
+      "description": "Contract functions accept attacker-controlled parameters (amounts, addresses, array lengths) without bounds or sanity checks, enabling overflow, out-of-gas, or unintended state changes.",
+      "description_pt": "Funções do contrato aceitam parâmetros controlados pelo atacante (valores, endereços, tamanhos de array) sem checagens de limite ou sanidade, permitindo overflow, falta de gas ou mudanças de estado não intencionais.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC05: Reentrancy Attacks",
+      "name_pt": "SC05: Ataques de Reentrância",
+      "category": "Reentrancy Attacks",
+      "description": "An external call made before the contract's internal state is updated lets a malicious callee re-enter the function and drain funds across multiple nested calls.",
+      "description_pt": "Uma chamada externa feita antes que o estado interno do contrato seja atualizado permite que um callee malicioso reentre na função e drene fundos ao longo de múltiplas chamadas aninhadas.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC06: Unchecked External Calls",
+      "name_pt": "SC06: Chamadas Externas Não Verificadas",
+      "category": "Unchecked External Calls",
+      "description": "The contract does not check the return value or success of a low-level external call, silently continuing execution as if a failed transfer or call had succeeded.",
+      "description_pt": "O contrato não verifica o valor de retorno ou o sucesso de uma chamada externa de baixo nível, continuando a execução silenciosamente como se uma transferência ou chamada que falhou tivesse tido sucesso.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC07: Flash Loan Attacks",
+      "name_pt": "SC07: Ataques de Flash Loan",
+      "category": "Flash Loan Attacks",
+      "description": "An attacker borrows a large, uncollateralized sum within a single transaction to manipulate prices, governance votes, or collateral ratios, then repays the loan before the transaction ends.",
+      "description_pt": "Um atacante toma emprestado um valor grande e sem garantia dentro de uma única transação para manipular preços, votos de governança ou índices de colateral, e paga o empréstimo antes do fim da transação.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC08: Integer Overflow and Underflow",
+      "name_pt": "SC08: Overflow e Underflow de Inteiros",
+      "category": "Integer Overflow and Underflow",
+      "description": "Arithmetic on fixed-size integers wraps around silently outside checked/SafeMath contexts, letting balances or counters become unexpectedly huge or negative.",
+      "description_pt": "Aritmética sobre inteiros de tamanho fixo transborda silenciosamente fora de contextos verificados/SafeMath, fazendo saldos ou contadores se tornarem inesperadamente enormes ou negativos.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC09: Insecure Randomness",
+      "name_pt": "SC09: Aleatoriedade Insegura",
+      "category": "Insecure Randomness",
+      "description": "The contract derives randomness from predictable, miner/validator-influenceable on-chain values (block hash, timestamp), letting an attacker predict or bias the outcome.",
+      "description_pt": "O contrato deriva aleatoriedade de valores on-chain previsíveis e influenciáveis por mineradores/validadores (hash do bloco, timestamp), permitindo que um atacante preveja ou vicie o resultado.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "SC10: Denial of Service Attacks",
+      "name_pt": "SC10: Ataques de Negação de Serviço",
+      "category": "Denial of Service Attacks",
+      "description": "An unbounded loop, a griefing pattern that forces every call through a failing recipient, or gas-limit exhaustion can permanently block a contract's critical functions.",
+      "description_pt": "Um loop sem limite, um padrão de griefing que força toda chamada a passar por um destinatário que falha, ou o esgotamento do limite de gas podem bloquear permanentemente as funções críticas de um contrato.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Tailgating / Piggybacking",
+      "name_pt": "Tailgating / Piggybacking (Acesso Físico por Cola)",
+      "category": "Physical Security",
+      "description": "An attacker follows an authorized employee through a badge-controlled door without presenting their own credentials, gaining physical access to restricted areas.",
+      "description_pt": "Um atacante segue um funcionário autorizado por uma porta controlada por crachá sem apresentar suas próprias credenciais, obtendo acesso físico a áreas restritas.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Badge Cloning / RFID Skimming",
+      "name_pt": "Clonagem de Crachá / Skimming de RFID",
+      "category": "Physical Security",
+      "description": "An attacker uses a proximity RFID reader to covertly clone an employee's access badge, then uses the clone to unlock doors as if they were that employee.",
+      "description_pt": "Um atacante usa um leitor RFID de proximidade para clonar secretamente o crachá de acesso de um funcionário e usa o clone para destrancar portas como se fosse aquele funcionário.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "USB Drop Attack (Rogue USB Device)",
+      "name_pt": "Ataque de Pen Drive Abandonado (Dispositivo USB Malicioso)",
+      "category": "Physical Security",
+      "description": "An attacker leaves a malicious USB drive or a HID-emulating device (BadUSB) where an employee will find and plug it in, executing malware or injected keystrokes.",
+      "description_pt": "Um atacante deixa um pen drive malicioso ou um dispositivo que emula teclado (BadUSB) onde um funcionário vai encontrar e conectar, executando malware ou teclas injetadas.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Shoulder Surfing",
+      "name_pt": "Shoulder Surfing (Espionagem Visual)",
+      "category": "Physical Security",
+      "description": "An attacker in physical proximity visually observes a user entering a password, PIN, or viewing sensitive data on screen without needing any technical access.",
+      "description_pt": "Um atacante fisicamente próximo observa visualmente um usuário digitando uma senha, PIN, ou visualizando dados sensíveis na tela, sem precisar de nenhum acesso técnico.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Rogue Device on Internal Network",
+      "name_pt": "Dispositivo Não Autorizado na Rede Interna",
+      "category": "Physical Security",
+      "description": "An attacker with brief physical access plugs an unauthorized device (rogue access point, network implant) into an open network jack to gain a persistent foothold.",
+      "description_pt": "Um atacante com acesso físico breve conecta um dispositivo não autorizado (ponto de acesso não autorizado, implante de rede) em uma tomada de rede aberta para obter um ponto de apoio persistente.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Dumpster Diving",
+      "name_pt": "Dumpster Diving (Busca em Lixo Corporativo)",
+      "category": "Physical Security",
+      "description": "An attacker retrieves discarded printouts, storage media, or hardware from an organization's trash to recover credentials, network diagrams, or other sensitive information.",
+      "description_pt": "Um atacante recupera impressos descartados, mídias de armazenamento ou hardware do lixo de uma organização para obter credenciais, diagramas de rede ou outras informações sensíveis.",
+      "framework": "STRIDE"
     }
   ],
   "mitigations": [
@@ -280,6 +496,214 @@
       "description": "Combine certificate pinning with runtime integrity checks and pin backup keys, so protection survives certificate rotation, tampering attempts, and bypass tooling.",
       "description_pt": "Combine certificate pinning com checagens de integridade em tempo de execução e fixe chaves de backup, para que a proteção resista à rotação de certificados, tentativas de adulteração e ferramentas de bypass.",
       "framework": "OWASP Top 10"
+    },
+    {
+      "name": "Enforce Unique Per-Device Credentials",
+      "name_pt": "Exigir Credenciais Únicas por Dispositivo",
+      "category": "Weak, Guessable, or Hardcoded Passwords",
+      "description": "Provision each device with a unique, randomly generated credential at manufacturing time and require the user to change it on first setup — never ship a shared default password.",
+      "description_pt": "Provisione cada dispositivo com uma credencial única e gerada aleatoriamente no momento da fabricação e exija que o usuário a altere na primeira configuração — nunca envie uma senha padrão compartilhada.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Disable Unused Network Services",
+      "name_pt": "Desativar Serviços de Rede Não Utilizados",
+      "category": "Insecure Network Services",
+      "description": "Disable or firewall every network service the device doesn't actively need, and expose only what's required through an authenticated, encrypted channel.",
+      "description_pt": "Desative ou proteja com firewall todo serviço de rede que o dispositivo não precise ativamente, e exponha apenas o necessário por um canal autenticado e criptografado.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Harden Ecosystem Interfaces",
+      "name_pt": "Reforçar as Interfaces do Ecossistema",
+      "category": "Insecure Ecosystem Interfaces",
+      "description": "Apply the same authentication, encryption, and input validation standards to the device's companion web, mobile, and cloud APIs as to any other production interface.",
+      "description_pt": "Aplique os mesmos padrões de autenticação, criptografia e validação de entrada às interfaces web, móvel e de nuvem companheiras do dispositivo que aplicaria a qualquer outra interface de produção.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Signed, Encrypted Firmware Updates",
+      "name_pt": "Atualizações de Firmware Assinadas e Criptografadas",
+      "category": "Lack of Secure Update Mechanism",
+      "description": "Sign every firmware image, deliver updates over an encrypted channel, verify the signature before flashing, and enforce anti-rollback version checks.",
+      "description_pt": "Assine toda imagem de firmware, entregue atualizações por um canal criptografado, verifique a assinatura antes de gravar e aplique checagens de versão anti-rollback.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Track and Patch Third-Party Components",
+      "name_pt": "Rastrear e Corrigir Componentes de Terceiros",
+      "category": "Use of Insecure or Outdated Components",
+      "description": "Maintain a software/hardware bill of materials for every device model and establish a patching or end-of-life process for components with known vulnerabilities.",
+      "description_pt": "Mantenha uma lista de materiais de software/hardware para cada modelo de dispositivo e estabeleça um processo de correção ou fim de vida para componentes com vulnerabilidades conhecidas.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Data Minimization for Device Telemetry",
+      "name_pt": "Minimização de Dados na Telemetria do Dispositivo",
+      "category": "Insufficient Privacy Protection",
+      "description": "Collect only the telemetry the product genuinely needs, anonymize or aggregate it where possible, and disclose data use clearly to the user.",
+      "description_pt": "Colete apenas a telemetria que o produto genuinamente precisa, anonimize ou agregue quando possível, e divulgue claramente ao usuário o uso dos dados.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Encrypt Device Data in Transit and at Rest",
+      "name_pt": "Criptografar Dados do Dispositivo em Trânsito e em Repouso",
+      "category": "Insecure Data Transfer and Storage",
+      "description": "Use TLS for all device-to-cloud communication and encrypt sensitive data stored on the device or its backend, with keys managed outside the device's own flash storage.",
+      "description_pt": "Use TLS para toda comunicação dispositivo-nuvem e criptografe dados sensíveis armazenados no dispositivo ou em seu backend, com chaves gerenciadas fora do próprio armazenamento flash do dispositivo.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Fleet-Wide Device Inventory and Monitoring",
+      "name_pt": "Inventário e Monitoramento de Dispositivos em Toda a Frota",
+      "category": "Lack of Device Management",
+      "description": "Maintain a real-time inventory of deployed devices with remote monitoring, alerting, and the ability to quarantine or decommission a compromised unit.",
+      "description_pt": "Mantenha um inventário em tempo real dos dispositivos implantados com monitoramento remoto, alertas e a capacidade de colocar em quarentena ou descomissionar uma unidade comprometida.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Secure-by-Default Device Configuration",
+      "name_pt": "Configuração de Dispositivo Segura por Padrão",
+      "category": "Insecure Default Settings",
+      "description": "Ship devices with the most restrictive secure configuration by default (closed ports, minimal privileges), requiring explicit opt-in to loosen any setting.",
+      "description_pt": "Envie dispositivos com a configuração segura mais restritiva por padrão (portas fechadas, privilégios mínimos), exigindo opt-in explícito para afrouxar qualquer configuração.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Physical Tamper Resistance",
+      "name_pt": "Resistência Física a Adulteração",
+      "category": "Lack of Physical Hardening",
+      "description": "Disable or password-protect exposed debug interfaces (UART/JTAG) in production units, encrypt on-device storage, and add tamper-evident seals or detection circuitry.",
+      "description_pt": "Desative ou proteja com senha as interfaces de debug expostas (UART/JTAG) em unidades de produção, criptografe o armazenamento no dispositivo e adicione lacres ou circuitos de detecção de violação.",
+      "framework": "__iot__"
+    },
+    {
+      "name": "Role-Based Contract Access Modifiers",
+      "name_pt": "Modificadores de Acesso a Contrato Baseados em Papel",
+      "category": "Access Control Vulnerabilities",
+      "description": "Explicitly mark every privileged function with the correct access modifier (e.g. onlyOwner, role-based guards) and cover them with tests that assert unauthorized calls revert.",
+      "description_pt": "Marque explicitamente cada função privilegiada com o modificador de acesso correto (ex: onlyOwner, guardas baseados em papel) e cubra-as com testes que garantam que chamadas não autorizadas revertem.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Decentralized, Time-Weighted Price Oracles",
+      "name_pt": "Oráculos de Preço Descentralizados e Ponderados no Tempo",
+      "category": "Price Oracle Manipulation",
+      "description": "Source prices from multiple independent, high-liquidity feeds (e.g. Chainlink, TWAP averages) instead of a single spot price that a flash loan can move.",
+      "description_pt": "Obtenha preços de múltiplas fontes independentes e de alta liquidez (ex: Chainlink, médias TWAP) em vez de um único preço à vista que um flash loan pode movimentar.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Formal Verification and Invariant Testing",
+      "name_pt": "Verificação Formal e Testes de Invariantes",
+      "category": "Logic Errors",
+      "description": "Specify the contract's intended invariants explicitly and verify them with formal verification tools or property-based fuzzing, not just example-based unit tests.",
+      "description_pt": "Especifique explicitamente os invariantes pretendidos do contrato e verifique-os com ferramentas de verificação formal ou fuzzing baseado em propriedades, não apenas testes unitários baseados em exemplos.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Strict Bounds Checking on Contract Inputs",
+      "name_pt": "Checagem Rigorosa de Limites nas Entradas do Contrato",
+      "category": "Lack of Input Validation",
+      "description": "Validate every externally supplied parameter against explicit minimum/maximum bounds and expected types before it affects contract state.",
+      "description_pt": "Valide todo parâmetro fornecido externamente contra limites mínimo/máximo explícitos e tipos esperados antes que ele afete o estado do contrato.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Checks-Effects-Interactions Pattern",
+      "name_pt": "Padrão Checks-Effects-Interactions",
+      "category": "Reentrancy Attacks",
+      "description": "Update all internal state before making any external call, and add a reentrancy guard as defense in depth on functions that transfer value.",
+      "description_pt": "Atualize todo o estado interno antes de fazer qualquer chamada externa, e adicione uma proteção contra reentrância como defesa em profundidade em funções que transferem valor.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Verify Every External Call's Return Value",
+      "name_pt": "Verificar o Valor de Retorno de Toda Chamada Externa",
+      "category": "Unchecked External Calls",
+      "description": "Check the success/return value of every low-level call and token transfer, and revert the transaction explicitly when it fails.",
+      "description_pt": "Verifique o valor de sucesso/retorno de toda chamada de baixo nível e transferência de token, e reverta a transação explicitamente quando ela falhar.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Same-Block Manipulation Resistance",
+      "name_pt": "Resistência a Manipulação no Mesmo Bloco",
+      "category": "Flash Loan Attacks",
+      "description": "Base critical decisions (pricing, collateral ratio, governance weight) on values that cannot be materially shifted within a single transaction, and add minimum time-in-position requirements.",
+      "description_pt": "Baseie decisões críticas (precificação, índice de colateral, peso de governança) em valores que não podem ser materialmente alterados dentro de uma única transação, e adicione requisitos mínimos de tempo em posição.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Checked Arithmetic Everywhere",
+      "name_pt": "Aritmética Verificada em Todo Lugar",
+      "category": "Integer Overflow and Underflow",
+      "description": "Use a compiler version and library with built-in overflow/underflow reverts (Solidity ≥0.8, or SafeMath on older versions) for every arithmetic operation on user-influenced values.",
+      "description_pt": "Use uma versão do compilador e biblioteca com reversão automática de overflow/underflow (Solidity ≥0.8, ou SafeMath em versões antigas) para toda operação aritmética sobre valores influenciados pelo usuário.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Verifiable Randomness Function (VRF)",
+      "name_pt": "Função de Aleatoriedade Verificável (VRF)",
+      "category": "Insecure Randomness",
+      "description": "Source randomness from a verifiable off-chain oracle (e.g. Chainlink VRF) instead of block-derived values that a miner or validator can influence.",
+      "description_pt": "Obtenha aleatoriedade de um oráculo verificável fora da cadeia (ex: Chainlink VRF) em vez de valores derivados do bloco que um minerador ou validador pode influenciar.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Pull-Payment Pattern and Gas-Bounded Loops",
+      "name_pt": "Padrão Pull-Payment e Loops com Limite de Gas",
+      "category": "Denial of Service Attacks",
+      "description": "Let recipients withdraw funds themselves (pull) instead of pushing payments to a list in a loop, and bound any loop's iteration count to a safe, gas-predictable limit.",
+      "description_pt": "Deixe os destinatários sacarem os fundos eles mesmos (pull) em vez de empurrar pagamentos para uma lista em loop, e limite a contagem de iterações de qualquer loop a um valor seguro e previsível em gas.",
+      "framework": "__sc__"
+    },
+    {
+      "name": "Anti-Tailgating Access Control",
+      "name_pt": "Controle de Acesso Antitailgating",
+      "category": "Physical Security",
+      "description": "Deploy mantrap doors, turnstiles, or a enforced one-badge-one-entry policy with visible staff challenge culture at controlled entry points.",
+      "description_pt": "Instale portas mantrap, catracas, ou uma política de uma-pessoa-por-crachá reforçada com uma cultura visível de questionamento por parte da equipe nos pontos de entrada controlados.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Encrypted, Rotating Access Credentials",
+      "name_pt": "Credenciais de Acesso Criptografadas e Rotativas",
+      "category": "Physical Security",
+      "description": "Use encrypted RFID/NFC badge protocols resistant to skimming, and rotate or revoke credentials promptly on employee offboarding.",
+      "description_pt": "Use protocolos de crachá RFID/NFC criptografados e resistentes a skimming, e rotacione ou revogue credenciais prontamente no desligamento de funcionários.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Disable Unknown USB Devices by Policy",
+      "name_pt": "Desativar Dispositivos USB Desconhecidos por Política",
+      "category": "Physical Security",
+      "description": "Enforce endpoint device-control policies that block unrecognized USB storage and HID devices, and train staff to never plug in found media.",
+      "description_pt": "Aplique políticas de controle de dispositivos no endpoint que bloqueiem armazenamento USB e dispositivos HID não reconhecidos, e treine a equipe para nunca conectar mídias encontradas.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Privacy Screens and Clear-Screen Policy",
+      "name_pt": "Filtros de Privacidade e Política de Tela Limpa",
+      "category": "Physical Security",
+      "description": "Require privacy screen filters in open or public-facing workspaces and enforce automatic screen locking after a short idle period.",
+      "description_pt": "Exija filtros de tela de privacidade em espaços de trabalho abertos ou voltados ao público e aplique bloqueio automático de tela após um curto período de inatividade.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Port Security and Network Access Control (802.1X)",
+      "name_pt": "Segurança de Porta e Controle de Acesso à Rede (802.1X)",
+      "category": "Physical Security",
+      "description": "Require 802.1X authentication on wired network ports and disable or physically secure unused network jacks in accessible areas.",
+      "description_pt": "Exija autenticação 802.1X em portas de rede cabeadas e desative ou proteja fisicamente tomadas de rede não utilizadas em áreas acessíveis.",
+      "framework": "STRIDE"
+    },
+    {
+      "name": "Secure Document and Media Destruction",
+      "name_pt": "Destruição Segura de Documentos e Mídias",
+      "category": "Physical Security",
+      "description": "Shred sensitive printouts and securely wipe or physically destroy storage media before disposal, using a certified destruction process.",
+      "description_pt": "Triture impressos sensíveis e apague com segurança ou destrua fisicamente mídias de armazenamento antes do descarte, usando um processo de destruição certificado.",
+      "framework": "STRIDE"
     }
   ],
   "component_links": [
@@ -370,6 +794,118 @@
       ],
       "mitigations": [
         "Disable gRPC Reflection in Production"
+      ]
+    },
+    {
+      "slug": "backup-storage",
+      "threats": [
+        "Dumpster Diving"
+      ],
+      "mitigations": [
+        "Secure Document and Media Destruction"
+      ]
+    },
+    {
+      "slug": "admin-panel",
+      "threats": [
+        "Tailgating / Piggybacking",
+        "Badge Cloning / RFID Skimming",
+        "Shoulder Surfing",
+        "USB Drop Attack (Rogue USB Device)"
+      ],
+      "mitigations": [
+        "Anti-Tailgating Access Control",
+        "Encrypted, Rotating Access Credentials",
+        "Privacy Screens and Clear-Screen Policy",
+        "Disable Unknown USB Devices by Policy"
+      ]
+    },
+    {
+      "slug": "mfa-service",
+      "threats": [
+        "Shoulder Surfing"
+      ],
+      "mitigations": [
+        "Privacy Screens and Clear-Screen Policy"
+      ]
+    },
+    {
+      "slug": "vpc-security-groups",
+      "threats": [
+        "Rogue Device on Internal Network"
+      ],
+      "mitigations": [
+        "Port Security and Network Access Control (802.1X)"
+      ]
+    }
+  ],
+  "new_components": [
+    {
+      "name": "IoT Device / Embedded System",
+      "name_pt": "Dispositivo IoT / Sistema Embarcado",
+      "slug": "iot-device",
+      "category": "IoT & Embedded",
+      "node_type": "external",
+      "icon": "cpu",
+      "description": "A network-connected physical device (sensor, controller, appliance) with firmware, limited resources, and its own attack surface.",
+      "description_pt": "Um dispositivo físico conectado à rede (sensor, controlador, eletrodoméstico) com firmware, recursos limitados e superfície de ataque própria.",
+      "threats": [
+        "I1: Weak, Guessable, or Hardcoded Passwords",
+        "I2: Insecure Network Services",
+        "I3: Insecure Ecosystem Interfaces",
+        "I4: Lack of Secure Update Mechanism",
+        "I5: Use of Insecure or Outdated Components",
+        "I6: Insufficient Privacy Protection",
+        "I7: Insecure Data Transfer and Storage",
+        "I8: Lack of Device Management",
+        "I9: Insecure Default Settings",
+        "I10: Lack of Physical Hardening"
+      ],
+      "mitigations": [
+        "Enforce Unique Per-Device Credentials",
+        "Disable Unused Network Services",
+        "Harden Ecosystem Interfaces",
+        "Signed, Encrypted Firmware Updates",
+        "Track and Patch Third-Party Components",
+        "Data Minimization for Device Telemetry",
+        "Encrypt Device Data in Transit and at Rest",
+        "Fleet-Wide Device Inventory and Monitoring",
+        "Secure-by-Default Device Configuration",
+        "Physical Tamper Resistance"
+      ]
+    },
+    {
+      "name": "Smart Contract",
+      "name_pt": "Contrato Inteligente (Smart Contract)",
+      "slug": "smart-contract",
+      "category": "Blockchain & Web3",
+      "node_type": "process",
+      "icon": "git-branch",
+      "description": "Immutable, self-executing code deployed on a blockchain, handling value transfer and business logic without a trusted intermediary.",
+      "description_pt": "Código imutável e autoexecutável implantado em uma blockchain, tratando transferência de valor e lógica de negócio sem um intermediário confiável.",
+      "threats": [
+        "SC01: Access Control Vulnerabilities",
+        "SC02: Price Oracle Manipulation",
+        "SC03: Logic Errors",
+        "SC04: Lack of Input Validation",
+        "SC05: Reentrancy Attacks",
+        "SC06: Unchecked External Calls",
+        "SC07: Flash Loan Attacks",
+        "SC08: Integer Overflow and Underflow",
+        "SC09: Insecure Randomness",
+        "SC10: Denial of Service Attacks"
+      ],
+      "mitigations": [
+        "Role-Based Contract Access Modifiers",
+        "Decentralized, Time-Weighted Price Oracles",
+        "Formal Verification and Invariant Testing",
+        "Strict Bounds Checking on Contract Inputs",
+        "Checks-Effects-Interactions Pattern",
+        "Verify Every External Call's Return Value",
+        "Same-Block Manipulation Resistance",
+        "Checked Arithmetic Everywhere",
+        "Verifiable Randomness Function (VRF)",
+        "Pull-Payment Pattern and Gas-Bounded Loops"
       ]
     }
   ]
