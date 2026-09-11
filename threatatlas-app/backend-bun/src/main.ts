@@ -14,6 +14,9 @@ import { settings } from "./config";
 import { checkDatabaseConnection } from "./database";
 import { errorHandler } from "./errors";
 import type { AppEnv } from "./hono-env";
+import { mcpOauthRouter } from "./mcp/oauth-router";
+import { mcpOauthUiRouter } from "./mcp/oauth-ui";
+import { handleMcpRequest } from "./mcp/server";
 import { aiConfigRouter } from "./routers/ai-config";
 import { aiConversationsRouter } from "./routers/ai-conversations";
 import { analyticsRouter } from "./routers/analytics";
@@ -109,6 +112,15 @@ app.route("/api/ai-config", aiConfigRouter);
 app.route("/api/ai-conversations", aiConversationsRouter);
 // Same as `backend/app/routers/collaboration.py` — mounted at root, not under /api.
 app.route("/", collaborationRouter);
+
+// MCP server + its OAuth 2.1 authorization server, mounted at the domain
+// root like Python's `app.mount("/", mcp_asgi_app)` — RFC 8414/9728
+// discovery expects the well-known documents at the root, not under a
+// prefix. `/oauth/login` and `/oauth/consent` (mcpOauthUiRouter) must exist
+// before a client hits `/authorize`, since that's where it redirects.
+app.route("/", mcpOauthUiRouter);
+app.route("/", mcpOauthRouter);
+app.on(["GET", "POST", "DELETE"], "/mcp/", handleMcpRequest);
 
 if (import.meta.main) {
 	const port = Number(Bun.env.PORT ?? 8000);

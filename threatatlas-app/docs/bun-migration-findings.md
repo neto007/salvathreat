@@ -818,3 +818,83 @@ verificado: provider desconhecido → 404 com a mesma mensagem do Python; callba
 cookie de state prévio → redirect `?error=mismatching_state` (em vez do 500 que uma
 implementação ingênua produziria); segundo login do mesmo e-mail reaproveita o mesmo
 usuário (upsert idempotente, mesmo `id`).
+
+### 40.
+
+Porte do servidor MCP inteiro (`backend/app/mcp/server.py`, `tools.py`, `oauth_provider.py`,
+`context.py`, `db_session_middleware.py` + `backend/app/routers/mcp_oauth_ui.py`) para
+`backend-bun/src/mcp/{server,tools,oauth-provider,oauth-router,oauth-ui}.ts` — a última peça
+para fechar 175/175. Usa `@modelcontextprotocol/sdk@1.30.0` (a SDK oficial em TypeScript), não
+uma reimplementação do protocolo MCP.
+
+Decisão arquitetural — tools chamando REST em vez de lógica duplicada: Python chama a função
+de cada router Python DIRETAMENTE (`products_router.create_product(current_user=..., db=...)`),
+reaproveitando RBAC/validação/audit sem HTTP de verdade no meio. Em Hono isso não existe: um
+handler de router é um closure `(c: Context) => ...` amarrado a um request, não uma função
+solta chamável. A alternativa adotada foi cada uma das 29 tools do MCP montar um JWT interno de
+curta duração (`createAccessToken`, o mesmo mecanismo de login) para o usuário autenticado da
+chamada MCP e disparar `app.request()` (uma chamada real dentro do processo, sem round-trip de
+rede, mas passando pelo `fetch` handler completo do Hono) contra a própria REST API já portada.
+Resultado: MESMO middleware `requireAuth`, MESMA RBAC, MESMA validação Zod, MESMO audit logging
+que uma chamada REST normal — a mesma garantia que as chamadas diretas de função do Python dão,
+só que pelo caminho que os handlers request-scoped do Hono permitem. Contra-argumento
+considerado e descartado: duplicar a lógica de negócio dentro de cada tool (sem HTTP no meio)
+seria mais "direto" mas duplicaria validação/RBAC já escritos nos routers, com risco real de
+divergência ao longo do tempo — rejeitado pela mesma regra de paridade linha-a-linha do resto
+deste porte.
+
+Decisão arquitetural — stateless por requisição, não uma instância compartilhada: Python usa
+`FastMCP(stateless_http=True)` com UM `mcp_asgi_app` compartilhado entre todas as requisições
+(o SDK Python foi desenhado para isso). O SDK TypeScript não tem esse modo — `McpServer.connect()`
+tira posse exclusiva de UM transport por vez. Compartilhar uma única instância entre requisições
+concorrentes vazaria qual usuário autenticado uma tool call deveria representar entre requests
+paralelos. Em vez disso, `src/mcp/server.ts::handleMcpRequest` cria um par novo
+`McpServer`+`WebStandardStreamableHTTPServerTransport({sessionIdGenerator: undefined})` a cada
+requisição HTTP em `/mcp/`, com as 29 tools fechando sobre o `userId` já resolvido do bearer
+token daquela requisição especificamente — mesma garantia de stateless que `stateless_http=True`
+documenta, sem o risco de vazamento entre requisições de uma instância única.
+
+Decisão arquitetural — servidor de autorização OAuth 2.1 reimplementado à mão, não usando o
+router de auth do SDK: o SDK Python ganha de graça as rotas Starlette `/authorize`, `/token`,
+`/register`, `/revoke` e os dois documentos `.well-known` a partir de
+`FastMCP(auth_server_provider=..., auth=AuthSettings(...))`. O SDK TypeScript expõe essa mesma
+conveniência (`server/auth/router.js`) mas construída em cima do Express (req/res do Node), não
+da API Fetch padrão que o Hono usa — incompatível sem um adaptador. `oauth-router.ts` reimplementa
+diretamente contra `Request`/`Response` do Hono o que os handlers Python fazem
+(`authorize.py`/`token.py`/`register.py`/`revoke.py`/`metadata.py`, lidos par a par do pacote
+`mcp` instalado localmente): validação de PKCE S256 obrigatório, checagem de redirect_uri
+registrado, autenticação de cliente (`client_secret_basic`/`client_secret_post`/`none`),
+DCR (RFC 7591) com os mesmos defaults (`grant_types=[authorization_code,refresh_token]`,
+`response_types=[code]`), e revogação (RFC 7009) tentando access token e depois refresh token
+(ou a ordem invertida se `token_type_hint=refresh_token`). Diferente do resto deste porte, esta
+peça é julgada por conformidade a RFC + interoperabilidade real com um cliente MCP de verdade,
+não por paridade linha-a-linha com o handler Python — é infraestrutura OAuth genérica, não
+lógica de domínio do ThreatAtlas.
+
+As tabelas Postgres para isso (`mcp_oauth_clients`, `mcp_pending_authorizations`,
+`mcp_authorization_codes`, `mcp_access_tokens`, `mcp_refresh_tokens`) já existiam em
+`prisma/schema.prisma` desde a introspecção inicial (o Python já as usa) — nenhuma migração nova
+foi necessária.
+
+A página de login/consentimento (`src/mcp/oauth-ui.ts`) copia o HTML/CSS do Python verbatim
+(mesmos tokens de design usados na página de login do frontend) para não ficar visualmente
+destoante no meio do fluxo OAuth. Onde Python guarda o `user_id` logado na sessão genérica do
+Starlette (`request.session`), o porte usa um cookie assinado próprio e escopado
+(`mcp_oauth_session`, `path=/oauth`) — mesma técnica já usada para o cookie de state/nonce do
+login OIDC (achado #39), pela mesma razão: nada mais no app usa uma sessão genérica, então não
+compensa portar o mecanismo genérico do Starlette só para isso.
+
+Verificado ao vivo, ponta a ponta, com um cliente MCP REAL (`@modelcontextprotocol/sdk`'s
+`Client` + `StreamableHTTPClientTransport`), não simulado: descoberta RFC 8414/9728 → registro
+dinâmico de cliente (RFC 7591) → `/authorize` com PKCE real → login real na página HTML própria
+com um usuário real do Postgres → aprovação de consentimento → troca de código real por token em
+`/token` → conexão MCP real listando as 29 tools → `create_product` real gravando uma linha real
+em `products` (conferido depois via `psql` direto) → `list_products` real devolvendo essa linha
+→ chamada de erro (`get_product` com id inexistente) voltando como `isError: true` em vez de
+derrubar a conexão → revogação real em `/revoke` → confirmado que o token revogado passa a
+receber 401 imediatamente. Também verificado o fallback de token legado: um JWT normal (não
+emitido pelo fluxo OAuth deste MCP) autentica `/mcp/` do mesmo jeito, replicando
+`load_access_token`'s fallback para `resolve_user_from_bearer`. Ver
+`backend-bun/tests/unit/mcp.test.ts` (usa um `Bun.serve()` real na porta 18822, pela mesma razão
+de `collaboration.test.ts`: o transport do cliente MCP faz `fetch()` de verdade, não dá para
+usar `app.request()` em memória para essa perna).
