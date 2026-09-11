@@ -702,3 +702,31 @@ websocket })` numa porta de teste (`18811`) e conectar `WebSocket` de verdade co
 WebSocket/streaming no futuro (nenhum outro existe no ThreatAtlas hoje, mas o SSE do chat
 de IA — Fase 8 do plano — também não passa por `Response` simples, então é candidato ao
 mesmo padrão).
+
+## Fase 8 (IA — ai_config, agente Pi)
+
+### 36. Verificação da integração com o SDK Pi feita contra um LM Studio real, não um servidor falso
+
+A pedido explícito do usuário durante a sessão ("sem fake vc deve usar o harness" / "use
+os agent scalavel dele"): a integração `ai_config`/`ai/pi-runtime.ts` com o
+`@earendil-works/pi-coding-agent` foi verificada contra o servidor LM Studio de verdade
+já rodando nesta máquina (`http://localhost:1234/v1`, mesmo endereço que
+`Harness/backend/.env` usa via `PI_PROVIDER=lmstudio`), não um duplo sintético. O módulo
+`backend-bun/src/ai/local-provider.ts` é um porte quase literal de
+`Harness/backend/src/lib/chat/local.ts` (descoberta de catálogo via `GET /v1/models`,
+nunca fixo no código, mais a rota de medição de contexto específica do LM Studio,
+`/api/v0/models`) — a mesma peça que o Harness já tem em produção para a família de
+provedor "local", reaproveitada em vez de reescrita do zero.
+
+Rodada real e ponta a ponta durante o porte: `resolveRuntimeAndModel` descobriu o
+catálogo real (8 modelos anunciados, incluindo `qwenseek-3.8-27b-cyberlite`, o mesmo que
+o `.env` do Harness usa), mediu o contexto carregado (32768 de 262144 tokens), registrou
+o provider customizado no `ModelRuntime`, e `runtime.completeSimple` recebeu uma resposta
+de verdade do modelo real (com bloco de `thinking` incluso, já que o modelo carregado
+raciocina antes de responder). `tests/unit/ai-config.test.ts` roda esse mesmo caminho
+contra o servidor real quando ele está no ar, e pula (não falha) a verificação se não
+estiver — não finge que um mock prova algo sobre a integração real.
+
+O caminho `openai`/`anthropic` (catálogo embutido do SDK) não foi verificado contra uma
+credencial real desses provedores nesta sessão (nenhuma disponível neste ambiente) —
+lacuna documentada no comentário do próprio `pi-runtime.ts`, não escondida.

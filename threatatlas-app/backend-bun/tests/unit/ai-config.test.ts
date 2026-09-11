@@ -1,0 +1,267 @@
+/**
+ * Real HTTP contract tests for ai_config, against the live app + shared
+ * Postgres database, PLUS a genuine end-to-end run of `POST /ai-config/test`
+ * against a real local LM Studio server (http://localhost:1234/v1) via the
+ * Pi SDK — not a fake/mocked model. If that server isn't reachable in the
+ * environment running this suite, the live-model test skips itself (does
+ * not fail the run) rather than pretending a mock proves anything about the
+ * real integration.
+ */
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	test,
+} from "bun:test";
+import { decryptApiKey } from "../../src/ai/encryption";
+import { prisma } from "../../src/database";
+import { app } from "../../src/main";
+
+const ADMIN_EMAIL = "admin@acme.com";
+const ADMIN_PASSWORD = "Admin@1234";
+const LOCAL_LLM_BASE_URL = "http://localhost:1234/v1";
+
+let adminToken: string;
+let localModelId: string | null = null;
+
+async function authed(path: string, init: RequestInit = {}) {
+	return app.request(path, {
+		...init,
+		headers: {
+			...(init.headers ?? {}),
+			authorization: `Bearer ${adminToken}`,
+			"content-type": "application/json",
+		},
+	});
+}
+
+async function login() {
+	const res = await app.request("/api/auth/login", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD }),
+	});
+	const body = (await res.json()) as { access_token: string };
+	return body.access_token;
+}
+
+beforeAll(async () => {
+	adminToken = await login();
+
+	try {
+		const res = await fetch(`${LOCAL_LLM_BASE_URL}/models`, {
+			signal: AbortSignal.timeout(1500),
+		});
+		if (res.ok) {
+			const body = (await res.json()) as { data?: { id: string }[] };
+			localModelId = body.data?.[0]?.id ?? null;
+		}
+	} catch {
+		localModelId = null;
+	}
+});
+
+afterEach(async () => {
+	await prisma.ai_configs.deleteMany({});
+});
+
+afterAll(async () => {
+	await prisma.ai_configs.deleteMany({});
+});
+
+describe("CRUD", () => {
+	test("GET with no config -> 200 null", async () => {
+		const res = await authed("/api/ai-config");
+		expect(res.status).toBe(200);
+		expect(await res.json()).toBeNull();
+	});
+
+	test("POST creates a config, masks the key, applies defaults", async () => {
+		const res = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai",
+				model_name: "gpt-4o",
+				api_key: "sk-1234567890abcdef",
+			}),
+		});
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as {
+			id: number;
+			api_key_masked: string;
+			temperature: number;
+			max_tokens: number;
+			is_active: boolean;
+		};
+		expect(body.api_key_masked).toBe("sk-123...****");
+		expect(body.temperature).toBe(0.7);
+		expect(body.max_tokens).toBe(4096);
+		expect(body.is_active).toBe(true);
+
+		const row = await prisma.ai_configs.findUniqueOrThrow({
+			where: { id: body.id },
+		});
+		expect(
+			decryptApiKey(Buffer.from(row.api_key_encrypted).toString("utf-8")),
+		).toBe("sk-1234567890abcdef");
+	});
+
+	test("openai_compatible without base_url -> 422", async () => {
+		const res = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: "local-model",
+				api_key: "x",
+			}),
+		});
+		expect(res.status).toBe(422);
+	});
+
+	test("creating a second config deactivates the first", async () => {
+		const first = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai",
+				model_name: "gpt-4o",
+				api_key: "sk-first-key-value",
+			}),
+		});
+		const { id: firstId } = (await first.json()) as { id: number };
+
+		const second = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "anthropic",
+				model_name: "claude-opus-4-5",
+				api_key: "sk-second-key",
+			}),
+		});
+		expect(second.status).toBe(201);
+
+		const getRes = await authed("/api/ai-config");
+		const active = (await getRes.json()) as { model_name: string };
+		expect(active.model_name).toBe("claude-opus-4-5");
+
+		const firstRow = await prisma.ai_configs.findUniqueOrThrow({
+			where: { id: firstId },
+		});
+		expect(firstRow.is_active).toBe(false);
+	});
+
+	test("PUT updates fields, api_key re-encrypts", async () => {
+		const created = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai",
+				model_name: "gpt-4o",
+				api_key: "sk-original-key-1",
+			}),
+		});
+		const { id } = (await created.json()) as { id: number };
+
+		const res = await authed(`/api/ai-config/${id}`, {
+			method: "PUT",
+			body: JSON.stringify({ temperature: 1.2, api_key: "sk-rotated-key-2" }),
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { temperature: number };
+		expect(body.temperature).toBe(1.2);
+
+		const row = await prisma.ai_configs.findUniqueOrThrow({ where: { id } });
+		expect(
+			decryptApiKey(Buffer.from(row.api_key_encrypted).toString("utf-8")),
+		).toBe("sk-rotated-key-2");
+	});
+
+	test("PUT unknown id -> 404", async () => {
+		const res = await authed("/api/ai-config/999999", {
+			method: "PUT",
+			body: JSON.stringify({ temperature: 1.0 }),
+		});
+		expect(res.status).toBe(404);
+	});
+
+	test("DELETE removes the config", async () => {
+		const created = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai",
+				model_name: "gpt-4o",
+				api_key: "sk-to-delete-1",
+			}),
+		});
+		const { id } = (await created.json()) as { id: number };
+		const del = await authed(`/api/ai-config/${id}`, { method: "DELETE" });
+		expect(del.status).toBe(204);
+		expect(await prisma.ai_configs.findUnique({ where: { id } })).toBeNull();
+	});
+
+	test("token-stats with no messages -> zeros", async () => {
+		const res = await authed("/api/ai-config/token-stats");
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			total_tokens: number;
+			message_count: number;
+			per_model: unknown[];
+		};
+		expect(body.total_tokens).toBe(0);
+		expect(body.message_count).toBe(0);
+		expect(body.per_model).toEqual([]);
+	});
+});
+
+describe("/test against a real model", () => {
+	test("openai_compatible pointed at a real local LM Studio server returns ok:true with real model output", async () => {
+		if (!localModelId) {
+			// No local LLM server reachable in this environment — this is a real
+			// end-to-end check, not something to fake. See file header.
+			return;
+		}
+		const res = await authed("/api/ai-config/test", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: localModelId,
+				api_key: "lm-studio-placeholder",
+				base_url: LOCAL_LLM_BASE_URL,
+				max_tokens: 256,
+			}),
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { ok: boolean; response: string };
+		expect(body.ok).toBe(true);
+		expect(body.response.length).toBeGreaterThan(0);
+	}, 30_000);
+
+	test("openai_compatible pointed at an unreachable server -> 422 Connection failed", async () => {
+		const res = await authed("/api/ai-config/test", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: "whatever",
+				api_key: "x",
+				base_url: "http://localhost:1/v1",
+			}),
+		});
+		expect(res.status).toBe(422);
+		const body = (await res.json()) as { detail: string };
+		expect(body.detail).toContain("Connection failed");
+	});
+
+	test("openai_compatible with a model the server doesn't announce -> 422", async () => {
+		if (!localModelId) return;
+		const res = await authed("/api/ai-config/test", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: "definitely-not-a-real-model-id",
+				api_key: "x",
+				base_url: LOCAL_LLM_BASE_URL,
+			}),
+		});
+		expect(res.status).toBe(422);
+	});
+});

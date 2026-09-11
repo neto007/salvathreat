@@ -24,6 +24,7 @@
 		"typescript": "^5"
 	},
 	"dependencies": {
+		"@earendil-works/pi-coding-agent": "0.84.3",
 		"@prisma/adapter-pg": "^7.10.0",
 		"@prisma/client": "7.10.0",
 		"docx": "^9.7.1",

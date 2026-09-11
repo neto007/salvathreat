@@ -1,0 +1,122 @@
+/** Port of `backend/app/schemas/ai.py`'s `AIConfig*` classes. */
+import { z } from "zod";
+
+export const AIProviderSchema = z.enum([
+	"openai",
+	"anthropic",
+	"openai_compatible",
+]);
+
+function validateBaseUrl(
+	v: string | null | undefined,
+): string | null | undefined {
+	if (v == null) return v;
+	const trimmed = v.trim().replace(/\/+$/, "");
+	if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+		throw new Error("base_url must start with http:// or https://");
+	}
+	return trimmed;
+}
+
+export const AIConfigCreateSchema = z
+	.object({
+		provider: AIProviderSchema,
+		model_name: z
+			.string()
+			.transform((v) => v.trim())
+			.refine((v) => v.length > 0, "model_name must not be empty"),
+		api_key: z
+			.string()
+			.transform((v) => v.trim())
+			.refine((v) => v.length > 0, "api_key must not be empty"),
+		base_url: z
+			.string()
+			.nullable()
+			.optional()
+			.transform((v) => validateBaseUrl(v) ?? null),
+		temperature: z
+			.number()
+			.default(0.7)
+			.refine(
+				(v) => v >= 0.0 && v <= 2.0,
+				"temperature must be between 0.0 and 2.0",
+			),
+		max_tokens: z
+			.number()
+			.int()
+			.default(4096)
+			.refine(
+				(v) => v >= 256 && v <= 128000,
+				"max_tokens must be between 256 and 128000",
+			),
+	})
+	.refine((v) => v.provider !== "openai_compatible" || Boolean(v.base_url), {
+		message: "base_url is required for openai_compatible provider",
+		path: ["base_url"],
+	});
+export type AIConfigCreate = z.infer<typeof AIConfigCreateSchema>;
+
+export const AIConfigUpdateSchema = z.object({
+	provider: AIProviderSchema.nullable().optional(),
+	model_name: z
+		.string()
+		.nullable()
+		.optional()
+		.transform((v) => {
+			if (v == null) return v;
+			const trimmed = v.trim();
+			if (!trimmed) throw new Error("model_name must not be empty");
+			return trimmed;
+		}),
+	api_key: z.string().nullable().optional(),
+	base_url: z
+		.string()
+		.nullable()
+		.optional()
+		.transform((v) => (v == null ? v : validateBaseUrl(v))),
+	temperature: z
+		.number()
+		.nullable()
+		.optional()
+		.refine(
+			(v) => v == null || (v >= 0.0 && v <= 2.0),
+			"temperature must be between 0.0 and 2.0",
+		),
+	max_tokens: z
+		.number()
+		.int()
+		.nullable()
+		.optional()
+		.refine(
+			(v) => v == null || (v >= 256 && v <= 128000),
+			"max_tokens must be between 256 and 128000",
+		),
+	is_active: z.boolean().nullable().optional(),
+});
+
+export interface AIConfigRow {
+	id: number;
+	provider: string;
+	model_name: string;
+	api_key_masked: string;
+	base_url: string | null;
+	temperature: number;
+	max_tokens: number;
+	is_active: boolean;
+	created_at: Date;
+}
+
+/** Field order matches `schemas/ai.py::AIConfigResponse` exactly. */
+export function serializeAIConfig(cfg: AIConfigRow) {
+	return {
+		id: cfg.id,
+		provider: cfg.provider,
+		model_name: cfg.model_name,
+		api_key_masked: cfg.api_key_masked,
+		base_url: cfg.base_url,
+		temperature: cfg.temperature,
+		max_tokens: cfg.max_tokens,
+		is_active: cfg.is_active,
+		created_at: cfg.created_at.toISOString(),
+	};
+}
