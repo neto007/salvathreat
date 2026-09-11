@@ -493,13 +493,13 @@ export default function Products() {
                   </CardContent>
 
                   <CardFooter className="px-4 pb-4 pt-2 flex gap-2">
-                    <Button variant="default" size="sm" data-card-action
+                    <Button variant="default" data-card-action
                       className="flex-1"
                       onClick={() => navigate(`/products/${product.id}`)}>
                       <Eye className="mr-1.5 h-3.5 w-3.5" />{t('products.card.viewDetails')}
                     </Button>
                     {canWrite && (
-                      <Button variant="outline" size="sm" data-card-action
+                      <Button variant="outline" data-card-action
                         className="flex-1 hover:bg-primary/5 hover:text-primary transition-all"
                         onClick={() => openDiagramWizard(product.id)}>
                         <Plus className="mr-1.5 h-3.5 w-3.5" />{t('products.card.newDiagram')}

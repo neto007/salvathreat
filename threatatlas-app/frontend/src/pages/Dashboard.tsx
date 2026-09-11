@@ -407,10 +407,10 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="flex gap-2 shrink-0">
-          <Button variant="outline" size="sm" onClick={() => navigate('/products')}>
+          <Button variant="outline" onClick={() => navigate('/products')}>
             <Package className="h-3.5 w-3.5 mr-1.5" />{t('dashboard.actions.products')}
           </Button>
-          <Button size="sm" onClick={() => navigate('/diagrams')}>
+          <Button onClick={() => navigate('/diagrams')}>
             <Grid3x3 className="h-3.5 w-3.5 mr-1.5" />{t('dashboard.actions.newDiagram')}
           </Button>
         </div>
