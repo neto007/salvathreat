@@ -680,7 +680,7 @@ export default function ComponentLibrary() {
           </div>
         </div>
         {isAdmin && (
-          <Button size="sm" onClick={() => { setEditComponent(null); setShowForm(true); }} className="gap-1.5 shrink-0">
+          <Button onClick={() => { setEditComponent(null); setShowForm(true); }} className="gap-1.5 shrink-0">
             <Plus className="h-4 w-4" />
             {t('componentLibrary.newComponent')}
           </Button>

@@ -603,8 +603,7 @@ export default function KnowledgeBase() {
                 {canWrite && (
                   <Button
                     onClick={() => openThreatDialog()}
-                    size="sm"
-                    className="shadow-sm hover:shadow-md transition-all duration-200 hover:scale-105 rounded-lg font-semibold shrink-0"
+                    className="rounded-lg font-semibold shrink-0"
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {t('knowledgeBase.addCustomThreat')}
