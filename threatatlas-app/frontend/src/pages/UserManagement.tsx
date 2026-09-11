@@ -361,7 +361,7 @@ export default function UserManagement() {
         <div className="flex gap-3">
           <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="lg" variant="outline" className="shadow-md">
+              <Button size="lg" variant="outline">
                 <UserPlus className="h-4 w-4 mr-2" />
                 {t('userManagement.buttons.createUser')}
               </Button>
@@ -469,7 +469,7 @@ export default function UserManagement() {
 
           <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="lg" className="shadow-md">
+              <Button size="lg">
                 <Mail className="h-4 w-4 mr-2" />
                 {t('userManagement.buttons.inviteUser')}
               </Button>

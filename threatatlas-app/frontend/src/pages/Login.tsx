@@ -127,7 +127,7 @@ export default function Login() {
                   <span>{error}</span>
                 </div>
               )}
-              <Button type="submit" className="w-full h-11 shadow-md hover:shadow-lg transition-all" disabled={loading || !mfaCode.trim()}>
+              <Button type="submit" className="w-full h-11" disabled={loading || !mfaCode.trim()}>
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -183,7 +183,7 @@ export default function Login() {
                 <span>{error}</span>
               </div>
             )}
-            <Button type="submit" className="w-full h-11 shadow-md hover:shadow-lg transition-all" disabled={loading}>
+            <Button type="submit" className="w-full h-11" disabled={loading}>
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

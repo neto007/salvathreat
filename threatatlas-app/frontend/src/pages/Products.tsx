@@ -294,7 +294,6 @@ export default function Products() {
       <div className="flex justify-end">
         {canWrite && (
           <Button
-            className="shadow-sm hover:shadow-md transition-all duration-200"
             onClick={() => setWizardOpen(true)}
           >
             <Plus className="mr-2 h-4 w-4" />
@@ -320,7 +319,7 @@ export default function Products() {
                   : t('products.empty.descriptionReadOnly')}
               </p>
               {canWrite && (
-                <Button onClick={() => setWizardOpen(true)} className="shadow-sm hover:shadow-md transition-all">
+                <Button onClick={() => setWizardOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   {t('products.empty.createFirst')}
                 </Button>
@@ -495,13 +494,13 @@ export default function Products() {
 
                   <CardFooter className="px-4 pb-4 pt-2 flex gap-2">
                     <Button variant="default" size="sm" data-card-action
-                      className="flex-1 shadow-sm hover:shadow-md transition-all"
+                      className="flex-1"
                       onClick={() => navigate(`/products/${product.id}`)}>
                       <Eye className="mr-1.5 h-3.5 w-3.5" />{t('products.card.viewDetails')}
                     </Button>
                     {canWrite && (
                       <Button variant="outline" size="sm" data-card-action
-                        className="flex-1 hover:border-primary/40 hover:bg-primary/5 transition-all shadow-sm hover:shadow"
+                        className="flex-1 hover:bg-primary/5 hover:text-primary transition-all"
                         onClick={() => openDiagramWizard(product.id)}>
                         <Plus className="mr-1.5 h-3.5 w-3.5" />{t('products.card.newDiagram')}
                       </Button>
