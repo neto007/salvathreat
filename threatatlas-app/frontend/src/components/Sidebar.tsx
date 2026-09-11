@@ -129,20 +129,16 @@ export default function AppSidebar() {
             {/* ── Logo — also hosts the collapse toggle, like the reference platform's
                  sidebar-header (brand + chevron in one row), instead of a separate
                  trigger button in the top navbar. ─────────────────────────────── */}
-            <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:pl-2 px-3 py-3 min-h-[64px] justify-center">
+            <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:pl-0 px-3 py-3 min-h-[64px] justify-center">
                 <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between gap-2'}`}>
-                    <Link
-                        to="/"
-                        className={`flex items-center min-w-0 rounded-lg transition-all hover:bg-sidebar-accent -m-1 p-1 ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}
-                        title={isCollapsed ? 'ThreatAtlas' : undefined}
-                    >
-                        <div
-                            className={`flex items-center justify-center shrink-0 rounded-lg bg-primary text-primary-foreground transition-all duration-200 ${isCollapsed ? 'h-8 w-8' : 'h-7 w-7'
-                                }`}
+                    {!isCollapsed && (
+                        <Link
+                            to="/"
+                            className="flex items-center min-w-0 gap-2.5 rounded-lg transition-all hover:bg-sidebar-accent -m-1 p-1"
                         >
-                            <Network className="h-4 w-4" />
-                        </div>
-                        {!isCollapsed && (
+                            <div className="flex items-center justify-center shrink-0 h-7 w-7 rounded-lg bg-primary text-primary-foreground transition-all duration-200">
+                                <Network className="h-4 w-4" />
+                            </div>
                             <div className="flex flex-col items-start gap-0 min-w-0 truncate">
                                 <span className="font-serif font-bold text-base text-sidebar-foreground leading-tight truncate w-full">
                                     ThreatAtlas
@@ -151,17 +147,17 @@ export default function AppSidebar() {
                                     {t('sidebar.brand.tagline')}
                                 </span>
                             </div>
-                        )}
-                    </Link>
-                    {!isCollapsed && !isMobile && (
+                        </Link>
+                    )}
+                    {!isMobile && (
                         <button
                             type="button"
                             onClick={toggleSidebar}
-                            title={t('sidebar.collapse')}
-                            aria-label={t('sidebar.collapse')}
-                            className="flex items-center justify-center shrink-0 h-8 w-8 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all"
+                            title={isCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+                            aria-label={isCollapsed ? t('sidebar.expand') : t('sidebar.collapse')}
+                            className={`flex items-center justify-center shrink-0 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-all ${isCollapsed ? 'h-8 w-8' : 'h-8 w-8'}`}
                         >
-                            <ChevronLeft className="h-4 w-4" />
+                            <ChevronLeft className={`h-4 w-4 transition-transform duration-200 ${isCollapsed ? 'rotate-180' : ''}`} />
                         </button>
                     )}
                 </div>

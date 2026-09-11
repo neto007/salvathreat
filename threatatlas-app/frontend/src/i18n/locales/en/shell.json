@@ -47,7 +47,8 @@
       "description": "Are you sure you want to log out? Any unsaved changes will be lost.",
       "confirm": "Log out"
     },
-    "collapse": "Collapse sidebar"
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
   },
   "globalSearch": {
     "placeholder": "Search products, diagrams, threats, mitigations...",

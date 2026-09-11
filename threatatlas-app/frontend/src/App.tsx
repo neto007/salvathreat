@@ -140,7 +140,7 @@ function AppContent() {
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AppSidebar />
       <SidebarInset className="overflow-hidden min-h-0">
-        <header className="sticky top-0 z-50 flex h-[55px] shrink-0 items-center gap-4 border-b border-border bg-card px-5 transition-all duration-300">
+        <header className="sticky top-0 z-50 flex h-[55px] shrink-0 items-center gap-4 border-b border-border/40 bg-card px-5 transition-all duration-300">
           <div className="flex items-center gap-4 flex-1">
             {/* Desktop collapse/expand now lives on the sidebar's own logo row
                 (matching the reference platform); the drawer on small screens

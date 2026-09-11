@@ -47,7 +47,8 @@
       "description": "Tem certeza de que deseja sair? Alterações não salvas serão perdidas.",
       "confirm": "Sair"
     },
-    "collapse": "Recolher barra lateral"
+    "collapse": "Recolher barra lateral",
+    "expand": "Expandir barra lateral"
   },
   "globalSearch": {
     "placeholder": "Buscar produtos, diagramas, ameaças, mitigações...",
