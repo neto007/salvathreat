@@ -141,7 +141,7 @@ function AppContent() {
       <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
       <AppSidebar />
       <SidebarInset className="overflow-hidden min-h-0">
-        <header className="sticky top-0 z-50 flex h-[81px] shrink-0 items-center gap-4 border-b border-sidebar-border bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/80 px-6 transition-all duration-300">
+        <header className="sticky top-0 z-50 flex h-[55px] shrink-0 items-center gap-4 border-b border-border bg-card px-5 transition-all duration-300">
           <div className="flex items-center gap-4 flex-1">
             <SidebarTrigger className="hover:bg-muted/70 transition-all duration-200 rounded-lg p-2 -ml-2 hover:scale-105" />
             <Separator orientation="vertical" className="h-7 bg-border/60" />
@@ -151,7 +151,7 @@ function AppContent() {
             <NotificationBell />
           </div>
         </header>
-        <main className="flex-1 min-h-0 overflow-y-auto bg-gradient-to-br from-background via-muted/20 to-background">
+        <main className="flex-1 min-h-0 overflow-y-auto bg-background">
           <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Dashboard />} />

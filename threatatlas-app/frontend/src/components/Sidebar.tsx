@@ -126,25 +126,25 @@ export default function AppSidebar() {
         <Sidebar collapsible="icon">
 
             {/* ── Logo ────────────────────────────────────────────────── */}
-            <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:pl-2 px-3 py-4 min-h-[81px] justify-center">
+            <SidebarHeader className="border-b border-sidebar-border group-data-[collapsible=icon]:pl-2 px-3 py-3 min-h-[64px] justify-center">
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            className="hover:bg-sidebar-accent rounded-xl transition-all"
+                            className="hover:bg-sidebar-accent rounded-lg transition-all"
                             tooltip={isCollapsed ? "ThreatAtlas" : undefined}
                         >
-                            <Link to="/" className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'}`}>
+                            <Link to="/" className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2.5'}`}>
                                     <div
-                                    className={`flex items-center justify-center shrink-0 rounded-xl bg-linear-to-br from-primary to-primary/80 text-primary-foreground shadow-md transition-all duration-200 ${isCollapsed ? 'h-8 w-8' : 'h-10 w-10'
+                                    className={`flex items-center justify-center shrink-0 rounded-lg bg-primary text-primary-foreground transition-all duration-200 ${isCollapsed ? 'h-8 w-8' : 'h-7 w-7'
                                         }`}
                                 >
-                                    <Network className={`transition-all duration-200 ${isCollapsed ? 'h-4 w-4' : 'h-5 w-5'}`} />
+                                    <Network className={`transition-all duration-200 ${isCollapsed ? 'h-4 w-4' : 'h-4 w-4'}`} />
                                 </div>
                                 {!isCollapsed && (
                                     <div className="flex flex-col items-start gap-0 min-w-0 truncate">
-                                        <span className="font-semibold text-sm text-sidebar-foreground tracking-tight leading-tight truncate w-full">
+                                        <span className="font-serif font-bold text-base text-sidebar-foreground leading-tight truncate w-full">
                                             ThreatAtlas
                                         </span>
                                         <span className="text-[11px] text-sidebar-foreground/50 font-medium leading-tight truncate w-full">
