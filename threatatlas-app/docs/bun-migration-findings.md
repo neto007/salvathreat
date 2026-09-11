@@ -769,3 +769,52 @@ como instruído — sequência de eventos SSE idêntica ao contrato do Python
 (`tool_call`/`delta`/`done`), mensagem persistida em `ai_messages`. Também verificado
 `classify-elements` retornando classificações reais (não heurística de fallback) para
 elementos de exemplo. Ver `backend-bun/tests/unit/ai-conversations.test.ts`.
+
+### 39.
+
+Porte do login OIDC via redirect (`routers/auth.py`'s `/oidc/providers`, `/oidc/{name}/login`,
+`/oidc/{name}/callback`) para `backend-bun/src/routers/auth.ts`. Python usa Authlib
+(`OAuth().register()` + `authorize_redirect()`/`authorize_access_token()`) com o `state`/`nonce`
+guardados na `SessionMiddleware` do Starlette (um único cookie assinado com `SECRET_KEY`,
+adicionado em `main.py` só por causa do OIDC). Como esse cookie nunca atravessa backends
+nem sobrevive além de uma única ida-e-volta de login, não há necessidade de paridade
+byte-a-byte do formato do cookie — só das mesmas propriedades de segurança (assinado,
+httpOnly, same-site=lax, secure fora de DEBUG). Porte usa a API funcional do
+`openid-client@6` (`discovery`, `buildAuthorizationUrl`, `authorizationCodeGrant`,
+`randomState`/`randomNonce`, `fetchUserInfo`) e um cookie assinado próprio
+(`hono/cookie`'s `setSignedCookie`/`getSignedCookie`) guardando `{state, nonce, provider}`
+como JSON, escopado a `path: /api/auth/oidc`, `maxAge: 300`.
+
+Descoberta durante a verificação: `settings.debug` (== `DEBUG=true` em dev) também
+controla se `client.allowInsecureRequests` é habilitado no `discovery()`/todas as
+chamadas subsequentes da `Configuration` — necessário porque o Keycloak de
+desenvolvimento roda em `http://`, não `https://`, e o `openid-client` v6 recusa por
+padrão qualquer endpoint que não seja https. Isso espelha a mesma lógica condicional
+que o Python já usa para o `https_only` do cookie de sessão (`not settings.debug`),
+então não é uma nova bifurcação de comportamento — é a mesma regra aplicada a um
+segundo lugar que precisa dela.
+
+Verificado ao vivo, ponta a ponta, contra um Keycloak real (realm "threatatlas", ver
+`docs/scim-keycloak.md`), não um mock: subiu o container via
+`docker run ... quay.io/keycloak/keycloak:25.0 start-dev --import-realm` (porta 8180 no
+host — a 8080 padrão do `docker-compose.dev.yml` já estava ocupada por um container
+não relacionado desta máquina, `aspm-gateway-1`; isso é só uma particularidade local,
+não uma mudança no compose do projeto). O client OIDC "threatatlas" do realm tem
+`redirectUris` fixo em `http://localhost:8000/api/auth/oidc/keycloak/callback` — ou
+seja, o nome do provider TEM que ser exatamente "keycloak" e o backend TEM que estar
+escutando na porta 8000 (o padrão de `PORT` em `src/main.ts`), senão o próprio Keycloak
+rejeita com "Invalid parameter: redirect_uri" antes até de mostrar o formulário de
+login (descoberto ao vivo tentando com um nome de provider diferente,
+"debug-keycloak", durante a escrita do teste automatizado).
+
+Fluxo completo dirigido via HTTP real (script manual e depois
+`backend-bun/tests/unit/oidc-login.test.ts`): `GET /oidc/keycloak/login` (redirect real
+pro Keycloak) → submissão real de credenciais no formulário de login do Keycloak
+(usuário de teste `alice@threatatlas.dev` / `test123`) → `GET
+/oidc/keycloak/callback` com o `code` real emitido pelo Keycloak → troca de token real
+(`authorizationCodeGrant`) → claims do `id_token` real → upsert do usuário → JWT emitido
+→ `GET /api/auth/me` com esse JWT retornando o usuário real recém-criado. Também
+verificado: provider desconhecido → 404 com a mesma mensagem do Python; callback sem
+cookie de state prévio → redirect `?error=mismatching_state` (em vez do 500 que uma
+implementação ingênua produziria); segundo login do mesmo e-mail reaproveita o mesmo
+usuário (upsert idempotente, mesmo `id`).

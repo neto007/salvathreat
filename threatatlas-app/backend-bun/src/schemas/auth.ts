@@ -1,6 +1,14 @@
 /** Port of `backend/app/schemas/auth.py` (subset needed for local login — Fase 1). */
 import { z } from "zod";
 
+/** Port of `schemas/auth.py::OIDCProviderInfo` — public login-page listing shape. */
+export const OIDCProviderInfoSchema = z.object({
+	name: z.string(),
+	display_name: z.string(),
+	login_url: z.string(),
+});
+export type OIDCProviderInfo = z.infer<typeof OIDCProviderInfoSchema>;
+
 export const LoginRequestSchema = z.object({
 	email: z.string().email(),
 	password: z.string(),

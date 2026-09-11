@@ -5,8 +5,8 @@
  * assumed).
  *
  * Scope note: this router is ONLY the admin-facing config CRUD. The actual
- * OIDC authorization-code/callback login flow (`routers/auth.py`'s
- * `/oidc/*` endpoints) is out of scope and ported separately.
+ * OIDC authorization-code/callback login flow lives in `src/routers/auth.ts`
+ * (`/api/auth/oidc/*`), ported from `routers/auth.py`'s `/oidc/*` endpoints.
  */
 import { Prisma } from "@prisma/client";
 import { Hono } from "hono";
