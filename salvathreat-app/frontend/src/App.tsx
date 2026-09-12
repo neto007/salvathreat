@@ -9,6 +9,7 @@ import Products from '@/pages/Products';
 import ProductDetails from '@/pages/ProductDetails';
 import Diagrams from '@/pages/Diagrams';
 import KnowledgeBase from '@/pages/KnowledgeBase';
+import DataAssets from '@/pages/DataAssets';
 import ComponentLibrary from '@/pages/ComponentLibrary';
 import Analytics from '@/pages/Analytics';
 import Login from '@/pages/Login';
@@ -54,6 +55,7 @@ function HeaderBreadcrumb() {
       case '/analytics': return { title: t('pageTitles.analytics') };
       case '/approvals': return { title: t('pageTitles.approvals') };
       case '/knowledge': return { title: t('pageTitles.knowledgeBase') };
+      case '/data-assets': return { title: t('pageTitles.dataAssets') };
       case '/users': return { title: t('pageTitles.userManagement') };
       case '/settings': return { title: t('pageTitles.settings') };
       case '/profile': return { title: t('pageTitles.profile') };
@@ -163,6 +165,7 @@ function AppContent() {
               <Route path="/diagrams" element={<Diagrams />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
+              <Route path="/data-assets" element={<DataAssets />} />
               <Route path="/component-library" element={<ComponentLibrary />} />
               <Route path="/users" element={<UserManagement />} />
               <Route path="/settings" element={<Settings />} />

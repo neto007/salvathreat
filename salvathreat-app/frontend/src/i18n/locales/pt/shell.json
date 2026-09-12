@@ -6,6 +6,7 @@
     "analytics": "Análises",
     "approvals": "Aprovações",
     "knowledgeBase": "Base de Conhecimento",
+    "dataAssets": "Ativos de Dados",
     "userManagement": "Gerenciamento de Usuários",
     "settings": "Configurações",
     "changelog": "Changelog",
@@ -18,7 +19,7 @@
   },
   "sidebar": {
     "brand": {
-      "tagline": "Projeto OWASP"
+      "tagline": "Modelagem de Ameaças"
     },
     "navGroupLabel": "Navegação",
     "adminGroupLabel": "Administração",
@@ -29,6 +30,7 @@
       "approvals": "Aprovações",
       "knowledgeBase": "Base de Conhecimento",
       "componentLibrary": "Biblioteca de Componentes",
+      "dataAssets": "Ativos de Dados",
       "settings": "Configurações",
       "changelog": "Changelog",
       "about": "Sobre"

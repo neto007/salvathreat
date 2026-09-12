@@ -298,6 +298,25 @@ export const mitigationsApi = {
   delete: (id: number) => api.delete(`/mitigations/${id}`),
 };
 
+// DataAsset API — central catalog of named data types (see backend
+// `routers/data-assets.ts`), referenced from data flows by id.
+export interface DataAsset {
+  id: number;
+  name: string;
+  description: string | null;
+  tags: string[];
+  created_by: number | null;
+  created_at: string;
+  updated_at: string;
+}
+export const dataAssetsApi = {
+  list: (params?: { search?: string }) => api.get<DataAsset[]>('/data-assets', { params }),
+  get: (id: number) => api.get<DataAsset>(`/data-assets/${id}`),
+  create: (data: { name: string; description?: string | null; tags?: string[] }) => api.post<DataAsset>('/data-assets', data),
+  update: (id: number, data: { name?: string; description?: string | null; tags?: string[] }) => api.put<DataAsset>(`/data-assets/${id}`, data),
+  delete: (id: number) => api.delete(`/data-assets/${id}`),
+};
+
 // Diagram API
 export const diagramsApi = {
   list: (params?: { product_id?: number }) => api.get('/diagrams', { params }),

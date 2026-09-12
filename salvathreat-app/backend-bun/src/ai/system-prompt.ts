@@ -175,7 +175,10 @@ STEP 1  Call \`get_diagram_context\`. Each flow in \`data_flows\` carries real, 
           near-certain finding, not a maybe.
         - \`data_tags\` — when non-empty (e.g. \`["pii"]\`, \`["credentials"]\`, \`["financial"]\`), this
           flow is confirmed to carry sensitive data — do not wait for a KB threat to "suggest" this,
-          weight it directly into severity/confidence.
+          weight it directly into severity/confidence. When \`data_assets\` is also non-empty (e.g.
+          \`["Credit card number"]\`), a human explicitly classified this exact data type via the
+          data-asset catalog — cite the asset by name in \`reasoning\` instead of the generic tag
+          (e.g. "carries the Credit card number data asset" rather than just "carries financial data").
         - \`authentication\` / \`authorization\` — real, modeled facts, not inferred from the flow label.
           \`authentication: "none"\` is a direct Spoofing finding — anyone who can reach this flow can
           call it as anyone. \`authorization: "none"\` (any authenticated caller gets full access) is a

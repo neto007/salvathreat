@@ -28,7 +28,7 @@ model ai_configs {
   is_active         Boolean?
   created_by        Int?
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at        DateTime? @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at        DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
   users             users?    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([id], map: "ix_ai_configs_id")
@@ -40,7 +40,7 @@ model ai_conversations {
   user_id     Int
   title       String?       @db.VarChar(255)
   created_at  DateTime?     @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime?     @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at  DateTime?     @default(now()) @updatedAt @db.Timestamptz(6)
   diagrams    diagrams      @relation(fields: [diagram_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users       users         @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   ai_messages ai_messages[]
@@ -51,19 +51,19 @@ model ai_conversations {
 }
 
 model ai_messages {
-  id               Int              @id @default(autoincrement())
-  conversation_id  Int
-  role             String           @db.VarChar(20)
-  content          String
-  proposals        Json?            @db.Json
-  token_count      Int?
-  created_at       DateTime?        @default(now()) @db.Timestamptz(6)
-  input_tokens     Int?
-  output_tokens    Int?
-  ai_model_name    String?          @db.VarChar(100)
-  ai_provider      String?          @db.VarChar(50)
-  image_attachments Json?           @db.Json
-  ai_conversations ai_conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id                Int              @id @default(autoincrement())
+  conversation_id   Int
+  role              String           @db.VarChar(20)
+  content           String
+  proposals         Json?            @db.Json
+  token_count       Int?
+  created_at        DateTime?        @default(now()) @db.Timestamptz(6)
+  input_tokens      Int?
+  output_tokens     Int?
+  ai_model_name     String?          @db.VarChar(100)
+  ai_provider       String?          @db.VarChar(50)
+  image_attachments Json?            @db.Json
+  ai_conversations  ai_conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([conversation_id], map: "ix_ai_messages_conversation_id")
   @@index([id], map: "ix_ai_messages_id")
@@ -156,14 +156,39 @@ model component_templates {
   original_threat_ids            Json?                            @db.Json
   original_mitigation_ids        Json?                            @db.Json
   // Snapshot of name_pt/description_pt — see the identical note on mitigations.
-  original_name_pt                String?                          @db.VarChar(200)
-  original_description_pt         String?
+  original_name_pt               String?                          @db.VarChar(200)
+  original_description_pt        String?
   component_template_mitigations component_template_mitigations[]
   component_template_threats     component_template_threats[]
   users                          users?                           @relation(fields: [created_by], references: [id], onUpdate: NoAction)
 
   @@index([id], map: "ix_component_templates_id")
   @@index([slug], map: "ix_component_templates_slug")
+}
+
+// Bun-only addition (not a port). Central catalog of named data types
+// ("Credit card number", "Session token") so the same real-world piece of
+// data gets one consistent classification everywhere it's referenced,
+// instead of every data flow re-typing its own free-form `data_tags`.
+// Diagram flows reference these by id (`diagram_data.edges[].data.dataAssetIds`,
+// inside the existing `diagrams.diagram_data` JSON blob — there's no
+// normalized `diagram_edges` table to foreign-key against), so this is a
+// flat global catalog, not diagram-scoped.
+model data_assets {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(200)
+  description String?
+  // JSON array of the same tag vocabulary as flows' `data_tags`
+  // (pii/credentials/financial/health/proprietary/public) — see
+  // `DATA_TAGS` in `ai/tools.ts` and `DATA_TAG_OPTIONS` in
+  // `DiagramRightPanel.tsx`, kept in sync by hand.
+  tags        Json     @default("[]") @db.Json
+  created_by  Int?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  users       users?   @relation(fields: [created_by], references: [id], onDelete: SetNull)
+
+  @@index([name])
 }
 
 model diagram_mitigation_versions {
@@ -196,7 +221,7 @@ model diagram_mitigations {
   status                      String                        @db.VarChar(50)
   comments                    String?
   created_at                  DateTime                      @default(now()) @db.Timestamptz(6)
-  updated_at                  DateTime                      @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at                  DateTime                      @default(now()) @updatedAt @db.Timestamptz(6)
   threat_id                   Int?
   model_id                    Int
   diagram_mitigation_versions diagram_mitigation_versions[]
@@ -258,7 +283,7 @@ model diagram_threats {
   status                           String                             @db.VarChar(50)
   comments                         String?
   created_at                       DateTime                           @default(now()) @db.Timestamptz(6)
-  updated_at                       DateTime                           @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at                       DateTime                           @default(now()) @updatedAt @db.Timestamptz(6)
   likelihood                       Int?
   impact                           Int?
   risk_score                       Int?
@@ -312,7 +337,7 @@ model diagrams {
   description         String?
   diagram_data        Json?                 @db.Json
   created_at          DateTime              @default(now()) @db.Timestamptz(6)
-  updated_at          DateTime              @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at          DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
   current_version     Int                   @default(0)
   auto_version        Boolean               @default(true)
   created_by          Int?
@@ -336,7 +361,7 @@ model frameworks {
   name        String        @unique(map: "ix_frameworks_name") @db.VarChar(100)
   description String?
   created_at  DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at  DateTime      @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at  DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   is_custom   Boolean
   user_id     Int?
   users       users?        @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -355,7 +380,7 @@ model groups {
   role             userrole
   scim_external_id String?       @unique(map: "ix_groups_scim_external_id") @db.VarChar(256)
   created_at       DateTime      @default(now()) @db.Timestamptz(6)
-  updated_at       DateTime      @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at       DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   user_groups      user_groups[]
 
   @@index([id], map: "ix_groups_id")
@@ -398,7 +423,7 @@ model ldap_providers {
   auto_create_users       Boolean
   is_enabled              Boolean
   created_at              DateTime @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at              DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 
   @@index([id], map: "ix_ldap_providers_id")
 }
@@ -479,7 +504,7 @@ model mitigations {
   category                       String?                          @db.VarChar(100)
   is_custom                      Boolean
   created_at                     DateTime                         @default(now()) @db.Timestamptz(6)
-  updated_at                     DateTime                         @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at                     DateTime                         @default(now()) @updatedAt @db.Timestamptz(6)
   user_id                        Int?
   is_modified                    Boolean                          @default(false)
   original_name                  String?                          @db.VarChar(200)
@@ -496,8 +521,8 @@ model mitigations {
   // translation together with the English text instead of leaving it
   // cleared (edits null out name_pt/description_pt since they no longer
   // match the edited content — see routers/mitigations.ts).
-  original_name_pt                String?                          @db.VarChar(200)
-  original_description_pt         String?
+  original_name_pt               String?                          @db.VarChar(200)
+  original_description_pt        String?
   component_template_mitigations component_template_mitigations[]
   diagram_mitigation_versions    diagram_mitigation_versions[]
   diagram_mitigations            diagram_mitigations[]
@@ -555,7 +580,7 @@ model oidc_providers {
   scopes                  String   @default("openid email profile") @db.VarChar(256)
   is_enabled              Boolean  @default(true)
   created_at              DateTime @default(now()) @db.Timestamptz(6)
-  updated_at              DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at              DateTime @default(now()) @updatedAt @db.Timestamptz(6)
   metadata_url            String?  @db.VarChar(1024)
 
   @@index([id], map: "ix_oidc_providers_id")
@@ -581,7 +606,7 @@ model products {
   name                  String                  @db.VarChar(200)
   description           String?
   created_at            DateTime                @default(now()) @db.Timestamptz(6)
-  updated_at            DateTime                @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at            DateTime                @default(now()) @updatedAt @db.Timestamptz(6)
   user_id               Int
   is_public             Boolean                 @default(false)
   status                productstatus?
@@ -624,7 +649,7 @@ model threats {
   category                   String?                      @db.VarChar(100)
   is_custom                  Boolean
   created_at                 DateTime                     @default(now()) @db.Timestamptz(6)
-  updated_at                 DateTime                     @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at                 DateTime                     @default(now()) @updatedAt @db.Timestamptz(6)
   user_id                    Int?
   is_modified                Boolean                      @default(false)
   original_name              String?                      @db.VarChar(200)
@@ -681,7 +706,7 @@ model user_integrations {
   jira_token_encrypted String?
   jira_project_key     String?  @db.VarChar(50)
   created_at           DateTime @default(now()) @db.Timestamptz(6)
-  updated_at           DateTime @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at           DateTime @default(now()) @updatedAt @db.Timestamptz(6)
   users                users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([user_id, type], map: "uq_user_integrations_user_type")
@@ -723,7 +748,7 @@ model users {
   is_active                                                   Boolean
   is_superuser                                                Boolean
   created_at                                                  DateTime                           @default(now()) @db.Timestamptz(6)
-  updated_at                                                  DateTime                           @default(now()) @db.Timestamptz(6) @updatedAt
+  updated_at                                                  DateTime                           @default(now()) @updatedAt @db.Timestamptz(6)
   role                                                        userrole
   invited_by                                                  Int?
   scim_external_id                                            String?                            @unique(map: "ix_users_scim_external_id") @db.VarChar(256)
@@ -731,12 +756,13 @@ model users {
   ldap_dn                                                     String?                            @db.VarChar(1024)
   // UI/AI response language ("en", "pt"). Bun-only addition, not a port —
   // see docs/bun-migration-findings.md. Not present in the Python schema.
-  locale                                                       String                             @default("en") @db.VarChar(10)
+  locale                                                      String                             @default("en") @db.VarChar(10)
   ai_configs                                                  ai_configs[]
   ai_conversations                                            ai_conversations[]
   api_tokens                                                  api_tokens[]
   audit_events                                                audit_events[]
   component_templates                                         component_templates[]
+  data_assets                                                 data_assets[]
   diagram_threat_attack_techniques                            diagram_threat_attack_techniques[]
   diagram_threats                                             diagram_threats[]
   diagrams                                                    diagrams[]

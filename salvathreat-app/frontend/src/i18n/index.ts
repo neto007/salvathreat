@@ -19,6 +19,7 @@ import enDiagramCollab from './locales/en/diagramCollab.json';
 import enThreats from './locales/en/threats.json';
 import enMitigationsRisk from './locales/en/mitigationsRisk.json';
 import enKnowledge from './locales/en/knowledge.json';
+import enDataAssets from './locales/en/dataAssets.json';
 import enAiChat from './locales/en/aiChat.json';
 import enSettings from './locales/en/settings.json';
 import enUserManagement from './locales/en/userManagement.json';
@@ -39,6 +40,7 @@ import ptDiagramCollab from './locales/pt/diagramCollab.json';
 import ptThreats from './locales/pt/threats.json';
 import ptMitigationsRisk from './locales/pt/mitigationsRisk.json';
 import ptKnowledge from './locales/pt/knowledge.json';
+import ptDataAssets from './locales/pt/dataAssets.json';
 import ptAiChat from './locales/pt/aiChat.json';
 import ptSettings from './locales/pt/settings.json';
 import ptUserManagement from './locales/pt/userManagement.json';
@@ -58,7 +60,7 @@ export const LANGUAGE_STORAGE_KEY = 'salvathreat_language';
 const NAMESPACES = [
   'common', 'auth', 'shell', 'dashboard', 'products', 'productDialogs',
   'diagrams', 'diagramEditorCore', 'diagramEditorTools', 'importDrawio',
-  'diagramCollab', 'threats', 'mitigationsRisk', 'knowledge', 'aiChat',
+  'diagramCollab', 'threats', 'mitigationsRisk', 'knowledge', 'dataAssets', 'aiChat',
   'settings', 'userManagement', 'profile', 'misc',
 ] as const;
 
@@ -82,6 +84,7 @@ i18n
         threats: enThreats,
         mitigationsRisk: enMitigationsRisk,
         knowledge: enKnowledge,
+        dataAssets: enDataAssets,
         aiChat: enAiChat,
         settings: enSettings,
         userManagement: enUserManagement,
@@ -103,6 +106,7 @@ i18n
         threats: ptThreats,
         mitigationsRisk: ptMitigationsRisk,
         knowledge: ptKnowledge,
+        dataAssets: ptDataAssets,
         aiChat: ptAiChat,
         settings: ptSettings,
         userManagement: ptUserManagement,

@@ -1,0 +1,45 @@
+{
+  "title": "Data Assets",
+  "subtitle": "A shared catalog of named data types (e.g. \"Credit card number\") so the same real-world data gets one consistent classification everywhere it's referenced on a data flow.",
+  "new": "New Data Asset",
+  "searchPlaceholder": "Search data assets…",
+  "loading": "Loading…",
+  "empty": "No data assets yet. Create one to start linking it from data flows.",
+  "columns": {
+    "name": "Name",
+    "tags": "Classification",
+    "description": "Description"
+  },
+  "newTitle": "New Data Asset",
+  "editTitle": "Edit Data Asset",
+  "dialogDescription": "Data assets are shared across every diagram — editing one updates its classification everywhere it's linked.",
+  "form": {
+    "name": "Name",
+    "namePlaceholder": "e.g. Credit card number",
+    "description": "Description",
+    "descriptionPlaceholder": "What is this data, and where does it usually come from?",
+    "tags": "Classification"
+  },
+  "tags": {
+    "pii": "PII",
+    "credentials": "Credentials",
+    "financial": "Financial",
+    "health": "Health",
+    "proprietary": "Proprietary / IP",
+    "public": "Public"
+  },
+  "cancel": "Cancel",
+  "save": "Save",
+  "saving": "Saving…",
+  "created": "Data asset created",
+  "updated": "Data asset updated",
+  "deleted": "Data asset deleted",
+  "loadError": "Failed to load data assets",
+  "saveError": "Failed to save data asset",
+  "deleteError": "Failed to delete data asset",
+  "deleteDialog": {
+    "title": "Delete Data Asset",
+    "description": "Delete \"{{name}}\"? Data flows that reference it will keep their own tags, but lose this asset's link.",
+    "confirm": "Delete"
+  }
+}

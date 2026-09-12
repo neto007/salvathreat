@@ -36,6 +36,7 @@ import { useAIChat, type ChatMessage } from '@/hooks/useAIChat';
 import AIProposalCard from '@/components/AIProposalCard';
 import ThreatManagement from '@/components/ThreatManagement';
 import { getElementColor } from '@/lib/designSystem';
+import { dataAssetsApi, type DataAsset } from '@/lib/api';
 import { CloudIcon } from '@/components/CloudIcon';
 import { CLOUD_ICON_SLUGS } from '@/lib/cloudIconSlugs';
 
@@ -71,6 +72,7 @@ export interface DiagramRightPanelProps {
     protocol?: string;
     encrypted?: boolean;
     dataTags?: string[];
+    dataAssetIds?: number[];
     internetFacing?: boolean;
     encryptedAtRest?: boolean;
     authentication?: string;
@@ -83,7 +85,7 @@ export interface DiagramRightPanelProps {
   onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onNodeEncryptedAtRestChange: (id: string, encryptedAtRest: boolean) => void;
   onNodeTechnologyChange: (id: string, technology: string) => void;
-  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; authentication?: string; authorization?: string }) => void;
+  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; authentication?: string; authorization?: string }) => void;
   onDeleteElement: () => void;
   // Other
   canWrite: boolean;
@@ -1014,7 +1016,7 @@ function InspectorPanel({
   onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onNodeEncryptedAtRestChange: (id: string, encryptedAtRest: boolean) => void;
   onNodeTechnologyChange: (id: string, technology: string) => void;
-  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; authentication?: string; authorization?: string }) => void;
+  onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; authentication?: string; authorization?: string }) => void;
   onDeleteElement: () => void;
 }) {
   const { t } = useTranslation('diagramEditorCore');
@@ -1024,6 +1026,11 @@ function InspectorPanel({
   const [technologyInput, setTechnologyInput] = useState('');
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activeInnerTab, setActiveInnerTab] = useState('properties');
+  const [dataAssets, setDataAssets] = useState<DataAsset[]>([]);
+
+  useEffect(() => {
+    dataAssetsApi.list().then((res) => setDataAssets(res.data)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (selectedElement) {
@@ -1217,6 +1224,42 @@ function InspectorPanel({
                     </SelectContent>
                   </Select>
                 </div>
+
+                {dataAssets.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1">
+                      <Database className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.dataAssets.label')}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {dataAssets.map((asset) => {
+                        const active = (selectedElement.dataAssetIds ?? []).includes(asset.id);
+                        return (
+                          <button
+                            key={asset.id}
+                            type="button"
+                            disabled={!canWrite}
+                            title={asset.description ?? undefined}
+                            onClick={() => {
+                              const current = selectedElement.dataAssetIds ?? [];
+                              const next = active ? current.filter((v) => v !== asset.id) : [...current, asset.id];
+                              onEdgeMetadataChange(selectedElement.id, { dataAssetIds: next });
+                            }}
+                            className={cn(
+                              'text-[10px] font-medium px-2 py-1 rounded-full border transition-colors',
+                              active
+                                ? 'border-transparent text-white'
+                                : 'border-border/50 text-muted-foreground hover:border-border hover:text-foreground',
+                              !canWrite && 'opacity-60 cursor-not-allowed'
+                            )}
+                            style={active ? { backgroundColor: 'var(--element-datastore)' } : {}}
+                          >
+                            {asset.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1.5 flex items-center gap-1">

@@ -312,7 +312,7 @@ export function DiagramsContent() {
 
   // ── Right panel tab control ───────────────────────────────────────────────
   const [rightPanelTab, setRightPanelTab] = useState<'inspector' | 'ai'>('inspector');
-  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[]; internetFacing?: boolean; encryptedAtRest?: boolean; authentication?: string; authorization?: string; technology?: string } | null>(null);
+  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; internetFacing?: boolean; encryptedAtRest?: boolean; authentication?: string; authorization?: string; technology?: string } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [diagramToDelete, setDiagramToDelete] = useState<Diagram | null>(null);
 
@@ -760,7 +760,7 @@ export function DiagramsContent() {
   };
 
   const handleEdgeClick = (_event: React.MouseEvent, edge: Edge) => {
-    const flowData = (edge.data ?? {}) as { protocol?: string; encrypted?: boolean; dataTags?: string[]; authentication?: string; authorization?: string };
+    const flowData = (edge.data ?? {}) as { protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; authentication?: string; authorization?: string };
     setSelectedElement({
       id: edge.id,
       type: 'edge',
@@ -768,6 +768,7 @@ export function DiagramsContent() {
       protocol: flowData.protocol,
       encrypted: flowData.encrypted,
       dataTags: flowData.dataTags,
+      dataAssetIds: flowData.dataAssetIds,
       authentication: flowData.authentication,
       authorization: flowData.authorization,
     });

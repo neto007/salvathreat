@@ -1,0 +1,45 @@
+{
+  "title": "Ativos de Dados",
+  "subtitle": "Um catálogo compartilhado de tipos de dados nomeados (ex: \"Número do cartão de crédito\") para que o mesmo dado real tenha uma classificação consistente em todo lugar onde for referenciado num fluxo de dados.",
+  "new": "Novo Ativo de Dados",
+  "searchPlaceholder": "Buscar ativos de dados…",
+  "loading": "Carregando…",
+  "empty": "Nenhum ativo de dados ainda. Crie um para começar a vinculá-lo a fluxos de dados.",
+  "columns": {
+    "name": "Nome",
+    "tags": "Classificação",
+    "description": "Descrição"
+  },
+  "newTitle": "Novo Ativo de Dados",
+  "editTitle": "Editar Ativo de Dados",
+  "dialogDescription": "Ativos de dados são compartilhados entre todos os diagramas — editar um atualiza a classificação em todos os lugares onde está vinculado.",
+  "form": {
+    "name": "Nome",
+    "namePlaceholder": "ex: Número do cartão de crédito",
+    "description": "Descrição",
+    "descriptionPlaceholder": "O que é esse dado, e de onde ele costuma vir?",
+    "tags": "Classificação"
+  },
+  "tags": {
+    "pii": "Dado Pessoal (PII)",
+    "credentials": "Credenciais",
+    "financial": "Financeiro",
+    "health": "Saúde",
+    "proprietary": "Propriedade Intelectual",
+    "public": "Público"
+  },
+  "cancel": "Cancelar",
+  "save": "Salvar",
+  "saving": "Salvando…",
+  "created": "Ativo de dados criado",
+  "updated": "Ativo de dados atualizado",
+  "deleted": "Ativo de dados excluído",
+  "loadError": "Falha ao carregar os ativos de dados",
+  "saveError": "Falha ao salvar o ativo de dados",
+  "deleteError": "Falha ao excluir o ativo de dados",
+  "deleteDialog": {
+    "title": "Excluir Ativo de Dados",
+    "description": "Excluir \"{{name}}\"? Fluxos de dados que o referenciam mantêm suas próprias tags, mas perdem o vínculo com esse ativo.",
+    "confirm": "Excluir"
+  }
+}

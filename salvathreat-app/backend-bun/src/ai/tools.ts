@@ -81,6 +81,8 @@ interface DiagramEdge {
 		dataTags?: string[];
 		authentication?: string;
 		authorization?: string;
+		/** Ids into the `data_assets` catalog — see `routers/data-assets.ts`. Manually curated by users in the inspector panel, not set by the AI. */
+		dataAssetIds?: number[];
 	};
 }
 interface DiagramData {
@@ -190,9 +192,30 @@ export async function getDiagramContext(deps: ToolDeps) {
 		.filter((n) => n.data?.type === "boundary")
 		.map((n) => n.data?.label ?? "Boundary");
 	const boundaryMembership = computeBoundaryMembership(nodes);
+
+	// Data assets are a manually-curated catalog (see routers/data-assets.ts) —
+	// a flow's `dataAssetIds` links it to one or more named, centrally-classified
+	// data types. Fetch them once and merge each asset's own `tags` into that
+	// flow's `data_tags`, so a flow tagged only via the catalog still drives
+	// analysis the same way an ad-hoc `data_tags` value would.
+	const assetIds = [
+		...new Set(edges.flatMap((e) => e.data?.dataAssetIds ?? [])),
+	];
+	const assetRows = assetIds.length
+		? await prisma.data_assets.findMany({ where: { id: { in: assetIds } } })
+		: [];
+	const assetById = new Map(assetRows.map((a) => [a.id, a]));
+
 	const flows = edges.map((e) => {
 		const fromBoundary = boundaryMembership.get(e.source ?? "");
 		const toBoundary = boundaryMembership.get(e.target ?? "");
+		const linkedAssets = (e.data?.dataAssetIds ?? [])
+			.map((id) => assetById.get(id))
+			.filter((a): a is NonNullable<typeof a> => !!a);
+		const assetTags = linkedAssets.flatMap((a) =>
+			Array.isArray(a.tags) ? (a.tags as string[]) : [],
+		);
+		const dataTags = [...new Set([...(e.data?.dataTags ?? []), ...assetTags])];
 		return {
 			id: e.id,
 			from: e.source ?? "",
@@ -202,7 +225,12 @@ export async function getDiagramContext(deps: ToolDeps) {
 			label: e.data?.label || e.label || "Data Flow",
 			protocol: e.data?.protocol ?? null,
 			encrypted: e.data?.encrypted ?? null,
-			data_tags: e.data?.dataTags ?? [],
+			data_tags: dataTags,
+			// Named catalog assets this flow carries, when curated — e.g.
+			// ["Credit card number"]. Cite these by name in reasoning when
+			// present; they're a stronger signal than a bare data_tags value
+			// since a human explicitly classified this exact data type.
+			data_assets: linkedAssets.map((a) => a.name),
 			authentication: e.data?.authentication ?? null,
 			authorization: e.data?.authorization ?? null,
 			// Computed geometrically (node positions vs. boundary bounding boxes) —

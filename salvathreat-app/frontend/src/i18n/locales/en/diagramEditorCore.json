@@ -181,6 +181,9 @@
         "dataTags": {
           "label": "DATA CARRIED"
         },
+        "dataAssets": {
+          "label": "DATA ASSETS"
+        },
         "internetFacing": {
           "label": "INTERNET-FACING"
         },

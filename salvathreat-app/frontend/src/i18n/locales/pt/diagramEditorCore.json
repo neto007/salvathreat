@@ -181,6 +181,9 @@
         "dataTags": {
           "label": "DADO TRAFEGADO"
         },
+        "dataAssets": {
+          "label": "ATIVOS DE DADOS"
+        },
         "internetFacing": {
           "label": "EXPOSTO À INTERNET"
         },

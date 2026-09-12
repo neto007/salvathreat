@@ -19,6 +19,7 @@ import {
     ShieldCheck,
     Info,
     UserCircle,
+    Database,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { approvalsApi } from '@/lib/api';
@@ -71,6 +72,7 @@ const navigation = [
     { name: 'Approvals', href: '/approvals', icon: ShieldCheck, labelKey: 'sidebar.nav.approvals' },
     { name: 'Knowledge Base', href: '/knowledge', icon: Library, labelKey: 'sidebar.nav.knowledgeBase' },
     { name: 'Component Library', href: '/component-library', icon: Package, labelKey: 'sidebar.nav.componentLibrary' },
+    { name: 'Data Assets', href: '/data-assets', icon: Database, labelKey: 'sidebar.nav.dataAssets' },
 ];
 
 export default function AppSidebar() {
