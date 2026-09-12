@@ -64,7 +64,7 @@ function shortId(prefix: string): string {
 
 interface DiagramNode {
 	id?: string;
-	data?: { label?: string; type?: string; internetFacing?: boolean; encryptedAtRest?: boolean };
+	data?: { label?: string; type?: string; internetFacing?: boolean; encryptedAtRest?: boolean; technology?: string };
 	position?: { x?: number; y?: number };
 	width?: number;
 	height?: number;
@@ -174,9 +174,50 @@ export async function getDiagramContext(deps: ToolDeps) {
 		nodes.map((n) => [n.id ?? "", n.data?.label ?? n.id ?? ""]),
 	);
 
-	const elements = nodes
-		.filter((n) => n.data?.type !== "boundary")
-		.map((n) => ({
+	const nonBoundaryNodes = nodes.filter((n) => n.data?.type !== "boundary");
+
+	// An element's `technology` (e.g. "aws-s3") may match a Component Library
+	// template's `slug` — those templates carry manually-curated
+	// threats/mitigations specific to that exact service, which are more
+	// precise than a generic STRIDE/OWASP knowledge-base search. Batch-fetch
+	// every candidate once rather than a query per element. Matching isn't
+	// exact-only: the AI emits short-form slugs (e.g. "aws-sqs") that don't
+	// always equal the library's slug (e.g. "aws-sqs-sns"), so exact match is
+	// tried first and a same-provider prefix match ("aws-sqs" vs
+	// "aws-sqs-sns") is the fallback — same spirit as the frontend's
+	// `resolveCloudIconSlug`, but not shared code since this runs server-side
+	// against the DB instead of the bundled icon slug list.
+	const technologies = [
+		...new Set(
+			nonBoundaryNodes
+				.map((n) => n.data?.technology?.trim().toLowerCase())
+				.filter((t): t is string => !!t),
+		),
+	];
+	const allComponentTemplates = technologies.length
+		? await prisma.component_templates.findMany({
+				include: {
+					component_template_threats: { include: { threats: true } },
+					component_template_mitigations: { include: { mitigations: true } },
+				},
+			})
+		: [];
+	const componentBySlug = new Map(allComponentTemplates.map((c) => [c.slug, c]));
+
+	function resolveComponent(technology: string) {
+		const exact = componentBySlug.get(technology);
+		if (exact) return exact;
+		return (
+			allComponentTemplates.find(
+				(c) => c.slug.startsWith(technology) || technology.startsWith(c.slug),
+			) ?? null
+		);
+	}
+
+	const elements = nonBoundaryNodes.map((n) => {
+		const technology = n.data?.technology?.trim().toLowerCase();
+		const component = technology ? resolveComponent(technology) : null;
+		return {
 			id: n.id,
 			label: n.data?.label ?? "Unnamed",
 			type: n.data?.type ?? "unknown",
@@ -187,7 +228,19 @@ export async function getDiagramContext(deps: ToolDeps) {
 			// Only meaningful for `datastore` elements; `null` for everything else
 			// (and for datastores where the input gave no signal either way).
 			encrypted_at_rest: n.data?.encryptedAtRest ?? null,
-		}));
+			// Curated threats/mitigations from a matching Component Library
+			// template (by `technology` == template slug) — prefer these over a
+			// generic KB search for this element when present; they were
+			// hand-picked for this exact technology, not just its element type.
+			component_template: component ? component.name : null,
+			component_threats: component
+				? component.component_template_threats.map((ct) => ({ id: ct.threats.id, name: ct.threats.name }))
+				: [],
+			component_mitigations: component
+				? component.component_template_mitigations.map((cm) => ({ id: cm.mitigations.id, name: cm.mitigations.name }))
+				: [],
+		};
+	});
 	const boundaries = nodes
 		.filter((n) => n.data?.type === "boundary")
 		.map((n) => n.data?.label ?? "Boundary");

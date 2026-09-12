@@ -176,7 +176,21 @@ STEP -1 (only if model_id is None):
 STEP 0  Call \`get_existing_diagram_analysis\`. Build a mental map of what is already covered.
         Never re-propose an existing threat/mitigation.
 
-STEP 1  Call \`get_diagram_context\`. Each flow in \`data_flows\` carries real, computed signals — use
+STEP 1  Call \`get_diagram_context\`.
+
+        MANDATORY FIRST CHECK — before anything else, scan \`elements\` for any with a non-empty
+        \`component_threats\` or \`component_mitigations\` array. These exist because the element's
+        \`technology\` matched a Component Library template (\`component_template\` names it) —
+        hand-curated for that EXACT service, more precise than a generic KB search for its element
+        type. For every such element you MUST call \`propose_threats_batch\` with every id in its
+        \`component_threats\` (skip only ids already covered per STEP 0) before doing anything else
+        with that element, and likewise \`propose_mitigations_batch\` with every id in
+        \`component_mitigations\` in STEP 5. Only after the curated set is proposed should you add
+        further KB-search threats on top, and only for gaps the curated set doesn't cover (its flows,
+        boundary crossings, exposure). Elements with empty \`component_threats\` (no technology match)
+        are unaffected — proceed with KB search as normal for those.
+
+        Each flow in \`data_flows\` carries real, computed signals — use
         them, don't re-derive them from labels:
         - \`crosses_boundary\` — geometrically computed from node positions vs. boundary bounding
           boxes, not a guess. \`true\` means the flow genuinely crosses a trust perimeter.
