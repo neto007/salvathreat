@@ -47,6 +47,8 @@ export interface LayoutInputEdge {
 	dataTags?: string[];
 	authentication?: string;
 	authorization?: string;
+	/** Named data-asset catalog entries this flow carries (e.g. "Credit card number") — resolved to real `dataAssetIds` at proposal-approval time in `services/ai-service.ts` (matched by name, created if missing), never written to the catalog before the user approves. */
+	dataAssetNames?: string[];
 }
 
 export interface LayoutOutputNode {
@@ -240,6 +242,7 @@ export function computeAutoLayout(
 				...(e.protocol !== undefined && { protocol: e.protocol }),
 				...(e.encrypted !== undefined && { encrypted: e.encrypted }),
 				...(e.dataTags !== undefined && e.dataTags.length > 0 && { dataTags: e.dataTags }),
+				...(e.dataAssetNames !== undefined && e.dataAssetNames.length > 0 && { dataAssetNames: e.dataAssetNames }),
 				...(e.authentication !== undefined && { authentication: e.authentication }),
 				...(e.authorization !== undefined && { authorization: e.authorization }),
 			},

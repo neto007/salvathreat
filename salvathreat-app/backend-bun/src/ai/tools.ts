@@ -724,6 +724,11 @@ const ProposeDiagramCreationParams = Type.Object({
 					description: "How access is authorized once authenticated: 'none' (any authenticated caller gets full access, no per-caller check), 'technical_user' (a single shared service-account/role is used regardless of which end user triggered the call — the callee can't distinguish end users), 'end_user' (the end user's own identity/permissions are checked or propagated through, e.g. row-level access control tied to the logged-in user). Omit if genuinely unclear.",
 				}),
 			),
+			data_asset_names: Type.Optional(
+				Type.Array(Type.String(), {
+					description: "Named, specific data type(s) this flow carries, when the input names a concrete kind of data (not a generic category) — e.g. \"Credit card number\", \"User email address\", \"Session token\", \"Patient diagnosis\". These are matched against a shared data-asset catalog by name (case-insensitive) and reused if a matching entry already exists, or created new if not — that decision happens only after the user approves this proposal, never before. Use short, specific, human-readable names (title case, no ids) so they naturally match existing catalog entries instead of creating near-duplicates (e.g. always 'Credit card number', not sometimes 'Card Number' and sometimes 'CC number'). Omit for generic/unnamed data — this is for a NAMED data type the input actually calls out, not a restatement of `data_tags`.",
+				}),
+			),
 		}),
 	),
 	reasoning: Type.Optional(Type.String()),
@@ -791,6 +796,7 @@ export async function proposeDiagramCreation(
 			protocol: f.protocol,
 			encrypted: f.encrypted,
 			dataTags: f.data_tags,
+			dataAssetNames: f.data_asset_names,
 			authentication: f.authentication,
 			authorization: f.authorization,
 		})),

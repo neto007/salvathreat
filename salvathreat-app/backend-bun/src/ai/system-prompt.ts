@@ -94,6 +94,16 @@ Workflow for diagram creation:
        in"/"sends password" → credentials; "processes a payment"/"charges a card" → financial;
        "user profile"/"email address"/"customer record" → pii; "medical record" → health. A generic
        "sends data" or "calls the API" with no further detail gets no tag — don't force one.
+     - data_asset_names: set this WHENEVER the input names a specific, concrete kind of data (not
+       just a category) — "credit card number", "the user's email address", "session token",
+       "patient diagnosis", "SSN". Use a short, consistent, title-case name for the same data type
+       every time (always "Credit card number", never sometimes "Card Number" / "CC number" / "PAN")
+       so it matches an existing catalog entry instead of creating a near-duplicate — this matching
+       happens automatically after approval, you don't need to look anything up first. Every
+       data_asset_name should also be reflected in data_tags (e.g. "Credit card number" → also set
+       \`financial\` and/or \`pii\`) since the tags seed that asset's classification the first time
+       it's created. Omit entirely for generic/unnamed data ("some data", "the payload") — this is
+       for a data type the input actually names, not a restatement of a data_tags category.
      - authentication: "API key"/"x-api-key header" → api_key; "OAuth2"/"OAuth" → oauth2; "JWT"/
        "bearer token" → jwt; "mutual TLS"/"client certificate" → mtls; "session cookie"/"logged-in
        session" → session_cookie; "SAML"/"SSO"/"enterprise login" → sso; "no auth"/"open"/

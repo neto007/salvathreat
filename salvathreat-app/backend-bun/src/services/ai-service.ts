@@ -7,12 +7,64 @@ import {
 	runAgentTurn,
 	ToolSchemaRejectedError,
 } from "../ai/agent";
+import type { LayoutOutputEdge } from "../ai/diagram-layout";
 import { resolveRuntimeAndModel } from "../ai/pi-runtime";
 import { systemPromptForLocale } from "../ai/system-prompt";
 import type { Proposal, ToolDeps } from "../ai/tools";
 import { TOOLS } from "../ai/tools";
 import { prisma } from "../database";
 import { createVersion } from "./version";
+
+/**
+ * Resolves each edge's AI-proposed `dataAssetNames` (see `data_asset_names`
+ * on `propose_diagram_creation`) against the shared `data_assets` catalog —
+ * matched by name (case-insensitive) if it already exists, created new
+ * (seeded with the union of that name's own flows' `dataTags`) if not. Runs
+ * only at proposal-APPROVAL time, same as every other AI mutation in this
+ * file — a pending proposal never touches the catalog.
+ */
+async function resolveDataAssetNames(
+	edges: LayoutOutputEdge[],
+	userId: number,
+): Promise<LayoutOutputEdge[]> {
+	const tagsByName = new Map<string, Set<string>>();
+	for (const e of edges) {
+		const data = e.data as { dataAssetNames?: string[]; dataTags?: string[] };
+		for (const rawName of data.dataAssetNames ?? []) {
+			const name = rawName.trim();
+			if (!name) continue;
+			const set = tagsByName.get(name) ?? new Set<string>();
+			for (const tag of data.dataTags ?? []) set.add(tag);
+			tagsByName.set(name, set);
+		}
+	}
+	if (tagsByName.size === 0) return edges;
+
+	const nameToId = new Map<string, number>();
+	for (const [name, tagSet] of tagsByName) {
+		const existing = await prisma.data_assets.findFirst({
+			where: { name: { equals: name, mode: "insensitive" } },
+		});
+		if (existing) {
+			nameToId.set(name, existing.id);
+			continue;
+		}
+		const created = await prisma.data_assets.create({
+			data: { name, tags: [...tagSet], created_by: userId },
+		});
+		nameToId.set(name, created.id);
+	}
+
+	return edges.map((e) => {
+		const data = e.data as { dataAssetNames?: string[]; [k: string]: unknown };
+		if (!data.dataAssetNames?.length) return e;
+		const ids = data.dataAssetNames
+			.map((n) => nameToId.get(n.trim()))
+			.filter((id): id is number => id !== undefined);
+		const { dataAssetNames: _drop, ...rest } = data;
+		return { ...e, data: { ...rest, ...(ids.length > 0 && { dataAssetIds: ids }) } };
+	});
+}
 
 export async function getActiveConfig() {
 	return prisma.ai_configs.findFirst({ where: { is_active: true } });
@@ -401,10 +453,14 @@ export async function approveProposal(
 			nodes?: unknown[];
 			edges?: unknown[];
 		};
+		const resolvedEdges = await resolveDataAssetNames(
+			proposal.diagram_edges ?? [],
+			userId,
+		);
 		const mergedData = {
 			...currentData,
 			nodes: [...(currentData.nodes ?? []), ...(proposal.diagram_nodes ?? [])],
-			edges: [...(currentData.edges ?? []), ...(proposal.diagram_edges ?? [])],
+			edges: [...(currentData.edges ?? []), ...resolvedEdges],
 		};
 
 		if (diagram.auto_version) {
