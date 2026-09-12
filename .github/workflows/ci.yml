@@ -87,3 +87,100 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+  # ── End-to-end tests (Playwright) ────────────────────────────────────────────
+  e2e-tests:
+    name: E2E Tests (Playwright)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: salvathreat
+          POSTGRES_PASSWORD: salvathreat_dev
+          POSTGRES_DB: salvathreat_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U salvathreat"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://salvathreat:salvathreat_dev@localhost:5432/salvathreat_e2e
+      REDIS_URL: redis://localhost:6379/0
+      E2E_PASSWORD: e2e-ci-only-password-2026
+      E2E_BASE_URL: http://localhost:5173
+      VITE_API_URL: http://localhost:8002
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install backend dependencies
+        working-directory: salvathreat-app/backend-bun
+        run: bun install --frozen-lockfile
+
+      - name: Run migrations
+        working-directory: salvathreat-app/backend-bun
+        run: bunx prisma migrate deploy
+
+      - name: Create E2E test user
+        working-directory: salvathreat-app/backend-bun
+        run: bun run scripts/ensure-e2e-user.ts
+
+      - name: Start backend
+        working-directory: salvathreat-app/backend-bun
+        run: nohup bun run src/main.ts > backend.log 2>&1 &
+
+      - name: Wait for backend
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8002/health && exit 0
+            sleep 1
+          done
+          echo "Backend never became healthy" && exit 1
+
+      - name: Install frontend dependencies
+        working-directory: salvathreat-app/frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        working-directory: salvathreat-app/frontend
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        working-directory: salvathreat-app/frontend
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: salvathreat-app/frontend/playwright-report/
+          retention-days: 7

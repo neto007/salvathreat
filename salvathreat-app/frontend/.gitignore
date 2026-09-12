@@ -25,3 +25,8 @@ dist-ssr
 
 .pnpm-store
 package-lock.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/e2e/.auth/

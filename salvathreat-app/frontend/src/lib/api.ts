@@ -19,11 +19,19 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Add response interceptor to handle 401 errors
+// Add response interceptor to handle 401 errors (an expired/invalid session
+// token). Login/MFA endpoints also legitimately return 401 for wrong
+// credentials — those aren't a session expiring, so they're excluded here;
+// forcing the redirect on them would wipe the login form's own error state
+// before React ever renders it.
+const AUTH_ENDPOINTS_WITHOUT_SESSION = ['/auth/login', '/auth/ldap/', '/auth/mfa/'];
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url: string = error.config?.url ?? '';
+    const isAuthEndpoint = AUTH_ENDPOINTS_WITHOUT_SESSION.some((p) => url.includes(p));
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token');
       window.location.href = '/login';
     }
