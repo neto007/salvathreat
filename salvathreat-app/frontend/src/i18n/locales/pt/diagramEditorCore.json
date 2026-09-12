@@ -1,0 +1,273 @@
+{
+  "diagramRightPanel": {
+    "tabs": {
+      "inspector": "Inspetor",
+      "aiAnalysis": "Análise de IA"
+    },
+    "elementTypes": {
+      "process": "Processo",
+      "dataStore": "Armazenamento de Dados",
+      "externalEntity": "Entidade Externa",
+      "trustBoundary": "Limite de Confiança",
+      "dataFlow": "Fluxo de Dados",
+      "element": "Elemento"
+    },
+    "badges": {
+      "modelActive": "Modelo ativo",
+      "noModel": "Sem modelo"
+    },
+    "proposals": {
+      "count_one": "{{count}} proposta",
+      "count_other": "{{count}} propostas",
+      "added": "{{count}} adicionada(s)",
+      "pendingReview": "{{count}} pendente(s) de revisão",
+      "modelSetupRequired": "Configuração de Modelo Necessária",
+      "moreCount": "+{{count}} mais",
+      "existingRemove": "Existente — remover?",
+      "mitigations": "Mitigações"
+    },
+    "riskTable": {
+      "threatAbbr": "A",
+      "likelihoodAbbr": "P",
+      "impactAbbr": "I",
+      "riskAbbr": "R"
+    },
+    "chat": {
+      "you": "Você",
+      "aiAnalyst": "Analista de IA",
+      "focusedOn": "Focado em: {{elements}}",
+      "thinking": "Pensando…"
+    },
+    "ai": {
+      "title": "Análise de Ameaças com IA",
+      "header": {
+        "modelActiveHint": "Modelo ativo",
+        "noModelHint": "Sem modelo — a IA vai propor um"
+      },
+      "newConversationMenuItem": "Nova Conversa",
+      "newConversationTooltip": "Nova conversa",
+      "conversationFallbackName": "Conversa {{id}}",
+      "deleteConversationDialog": {
+        "title": "Excluir conversa",
+        "description": "Tem certeza de que deseja excluir <bold>{{name}}</bold>? Essa ação não pode ser desfeita.",
+        "thisConversationFallback": "esta conversa"
+      },
+      "focusBar": {
+        "count_one": "Focado em {{count}} elemento",
+        "count_other": "Focado em {{count}} elementos",
+        "clear": "Limpar"
+      },
+      "newElementsBanner": {
+        "count_one": "{{count}} elemento novo desde o último salvamento",
+        "count_other": "{{count}} elementos novos desde o último salvamento",
+        "analyze": "Analisar"
+      },
+      "unanalyzedBanner": {
+        "count_one": "{{count}} elemento sem cobertura",
+        "count_other": "{{count}} elementos sem cobertura",
+        "analyze": "Analisar"
+      },
+      "emptyState": {
+        "description": "Analise seu diagrama em busca de ameaças de segurança. Toda proposta requer sua aprovação.",
+        "newElementsCard": {
+          "count_one": "{{count}} elemento novo desde o salvamento",
+          "count_other": "{{count}} elementos novos desde o salvamento",
+          "hint": "Analisar apenas os elementos recém-adicionados"
+        },
+        "unanalyzedCard": {
+          "hint": "Executar análise direcionada nos elementos sem cobertura"
+        }
+      },
+      "suggestions": {
+        "fullStride": {
+          "label": "Análise STRIDE Completa",
+          "description": "Cobertura STRIDE exaustiva para cada elemento",
+          "prompt": "Realize uma análise STRIDE completa em todos os elementos e fluxos de dados deste diagrama. Proponha ameaças e mitigações com base na base de conhecimento."
+        },
+        "dataFlowRisks": {
+          "label": "Riscos nos Fluxos de Dados",
+          "description": "Interceptação, adulteração e injeção nos fluxos",
+          "prompt": "Analise todos os fluxos de dados deste diagrama em busca de riscos de segurança — foque em interceptação, adulteração, injeção e ataques de repetição (replay)."
+        },
+        "trustBoundaryReview": {
+          "label": "Revisão de Limites de Confiança",
+          "description": "Identifique o que cruza os limites e quais controles existem",
+          "prompt": "Revise todos os limites de confiança deste diagrama. Identifique quais fluxos de dados e controle os atravessam e quais controles deveriam estar em vigor."
+        },
+        "authAccessControl": {
+          "label": "Autenticação e Controle de Acesso",
+          "description": "Riscos de autenticação, autorização e sessão",
+          "prompt": "Analise este diagrama em busca de fragilidades de autenticação, autorização e gerenciamento de sessão em todos os processos e entidades externas."
+        },
+        "dataStoreSecurity": {
+          "label": "Segurança dos Armazenamentos de Dados",
+          "description": "Criptografia, acesso, injeção e trilhas de auditoria",
+          "prompt": "Revise todos os armazenamentos de dados deste diagrama em busca de riscos: controle de acesso, criptografia em repouso, vulnerabilidades de injeção, trilhas de auditoria e vazamento de dados."
+        },
+        "owaspTop10": {
+          "label": "OWASP Top 10",
+          "description": "Mapeie os elementos aos riscos do OWASP Top 10",
+          "prompt": "Analise este diagrama em relação ao OWASP Top 10. Associe cada categoria de risco aplicável aos elementos relevantes do diagrama e proponha mitigações."
+        },
+        "sensitiveDataExposure": {
+          "label": "Exposição de Dados Sensíveis",
+          "description": "Riscos de PII, segredos e dados em trânsito",
+          "prompt": "Identifique todos os caminhos em que dados sensíveis (PII, credenciais, tokens) poderiam ser expostos em trânsito ou em repouso, e proponha mitigações."
+        },
+        "topCriticalThreats": {
+          "label": "Principais Ameaças Críticas",
+          "description": "Riscos de maior impacto com correções prioritárias",
+          "prompt": "Quais são as 5 ameaças de segurança mais críticas deste diagrama? Classifique-as por nível de risco e sugira as mitigações de maior impacto."
+        },
+        "executiveSummary": {
+          "label": "Resumo Executivo",
+          "description": "Resumo em linguagem simples para as partes interessadas",
+          "prompt": "Escreva um resumo executivo conciso (3 a 5 frases) deste modelo de ameaças em linguagem simples e não técnica, adequado para um relatório de gestão ou conformidade. Destaque as principais áreas de risco, a postura geral de segurança, a cobertura de mitigações e uma recomendação clara."
+        }
+      },
+      "approveBar": {
+        "toAdd": "{{count}} para adicionar",
+        "removals_one": "{{count}} remoção",
+        "removals_other": "{{count}} remoções",
+        "approveAll": "Aprovar Tudo"
+      },
+      "input": {
+        "placeholder": "Pergunte sobre ameaças, fluxos de dados…",
+        "hint": "↵ Enviar · ⇧↵ Nova linha"
+      },
+      "stopTooltip": "Parar",
+      "incrementalPrompt": {
+        "newElements": "Os elementos a seguir foram adicionados recentemente ao diagrama e ainda não foram analisados. Analise apenas esses novos elementos em busca de ameaças e mitigações e adicione-os ao modelo existente:\n{{list}}",
+        "unanalyzedElements": "Os elementos a seguir do diagrama atualmente não têm cobertura de ameaças. Analise apenas esses elementos em busca de ameaças e mitigações usando o modelo e o framework ativos:\n{{list}}"
+      }
+    },
+    "inspector": {
+      "emptyState": {
+        "title": "Nenhum elemento selecionado",
+        "description": "Clique em um nó ou aresta para inspecioná-lo"
+      },
+      "fallbackLabel": "Elemento",
+      "types": {
+        "node": "Elemento",
+        "edge": "Fluxo de Dados"
+      },
+      "tabsList": {
+        "properties": "Propriedades",
+        "threatsAndMitigations": "Ameaças e Mitigações"
+      },
+      "fields": {
+        "elementName": {
+          "label": "NOME DO ELEMENTO",
+          "placeholder": "Digite o nome do elemento"
+        },
+        "description": {
+          "label": "DESCRIÇÃO",
+          "placeholder": "Descreva este elemento…"
+        },
+        "elementType": {
+          "label": "TIPO DE ELEMENTO",
+          "changeTo": "Mudar para {{label}}"
+        },
+        "elementId": {
+          "label": "ID DO ELEMENTO"
+        },
+        "protocol": {
+          "label": "PROTOCOLO",
+          "placeholder": "Selecione o protocolo…"
+        },
+        "encrypted": {
+          "label": "CRIPTOGRAFADO"
+        },
+        "dataTags": {
+          "label": "DADO TRAFEGADO"
+        },
+        "internetFacing": {
+          "label": "EXPOSTO À INTERNET"
+        },
+        "encryptedAtRest": {
+          "label": "CRIPTOGRAFADO EM REPOUSO"
+        },
+        "technology": {
+          "label": "TECNOLOGIA / ÍCONE",
+          "placeholder": "ex: aws-lambda, postgresql…"
+        },
+        "authentication": {
+          "label": "AUTENTICAÇÃO",
+          "placeholder": "Selecione a autenticação…"
+        },
+        "authorization": {
+          "label": "AUTORIZAÇÃO",
+          "placeholder": "Selecione a autorização…"
+        }
+      },
+      "nodeTypes": {
+        "process": "Processo",
+        "datastore": "Armazenamento",
+        "external": "Externo",
+        "boundary": "Limite"
+      },
+      "protocols": {
+        "https": "HTTPS",
+        "http": "HTTP",
+        "grpc": "gRPC",
+        "websocket": "WebSocket",
+        "wss": "WebSocket Seguro (WSS)",
+        "tcp": "TCP (bruto/sem criptografia)",
+        "jdbc": "JDBC / driver SQL",
+        "amqp": "AMQP",
+        "mqtt": "MQTT",
+        "kafka": "Kafka",
+        "smtp": "SMTP",
+        "ldap": "LDAP",
+        "ipc": "IPC / chamada local",
+        "other": "Outro"
+      },
+      "dataTags": {
+        "pii": "Dado Pessoal (PII)",
+        "credentials": "Credenciais",
+        "financial": "Financeiro",
+        "health": "Saúde",
+        "proprietary": "Propriedade Intelectual",
+        "public": "Público"
+      },
+      "authentication": {
+        "none": "Nenhuma (não autenticado)",
+        "api_key": "Chave de API",
+        "basic": "HTTP Basic",
+        "oauth2": "OAuth2",
+        "jwt": "JWT / Bearer token",
+        "mtls": "TLS Mútuo (certificado cliente)",
+        "session_cookie": "Cookie de sessão",
+        "sso": "SSO (SAML/corporativo)",
+        "other": "Outro"
+      },
+      "authorization": {
+        "none": "Nenhuma (qualquer autenticado tem acesso total)",
+        "technical_user": "Usuário técnico compartilhado",
+        "end_user": "Identidade do usuário final propagada"
+      },
+      "dangerZone": {
+        "title": "Zona de Risco",
+        "description": "Exclui permanentemente este elemento e todas as ameaças e mitigações associadas.",
+        "deleteButton": "Excluir Elemento"
+      },
+      "deleteDialog": {
+        "title": "Excluir Elemento",
+        "description": "Excluir <bold>\"{{name}}\"</bold>? Todas as ameaças e mitigações também serão removidas. Isso não pode ser desfeito."
+      },
+      "threatsTab": {
+        "noDiagram": {
+          "title": "Nenhum diagrama selecionado",
+          "description": "Abra um diagrama para gerenciar ameaças."
+        }
+      }
+    }
+  },
+  "diagramNode": {
+    "releaseToAttach": "Solte para anexar",
+    "trustBoundaryLabel": "Limite de Confiança"
+  },
+  "diagramEdge": {
+    "midpointTooltip": "Arraste para remodelar • Clique duas vezes para redefinir"
+  }
+}

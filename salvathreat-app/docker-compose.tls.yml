@@ -1,0 +1,54 @@
+# TLS overlay: terminates HTTPS on :443 via Caddy, proxies plain HTTP to
+# backend-bun (8000) and frontend (8080) on the internal Docker network.
+#
+# Usage (from salvathreat-app/):
+#   # Mode 1 — self-signed (dev/test):
+#   TLS_DIRECTIVE='tls internal' \
+#     docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+#   # Mode 2 — your own cert (production with corporate CA):
+#   #   Drop cert + key into ./certs/cert.pem and ./certs/key.pem first
+#   TLS_DIRECTIVE='tls /etc/caddy/certs/cert.pem /etc/caddy/certs/key.pem' \
+#   SALVATHREAT_HOSTNAME=salvathreat.corp.example \
+#     docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+#   # Mode 3 — Let's Encrypt (public hostname required):
+#   TLS_DIRECTIVE='tls admin@example.com' \
+#   SALVATHREAT_HOSTNAME=salvathreat.example.com \
+#     docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+#
+# See docs/tls.md for the full walkthrough including how to import a
+# corporate CA-signed certificate.
+
+services:
+  caddy:
+    image: caddy:2
+    container_name: salvathreat-caddy
+    restart: unless-stopped
+    ports:
+      - "${TLS_HTTPS_PORT:-443}:443"
+      - "${TLS_HTTP_PORT:-80}:80"
+    environment:
+      SALVATHREAT_HOSTNAME: ${SALVATHREAT_HOSTNAME:-localhost}
+      # Default to self-signed so `up` works out of the box.
+      TLS_DIRECTIVE: ${TLS_DIRECTIVE:-tls internal}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/etc/caddy/certs:ro
+      - caddy_data:/data         # ACME state, locally generated CA
+      - caddy_config:/config
+    depends_on:
+      - backend-bun
+      - frontend
+    networks:
+      - salvathreat-network
+
+  backend-bun:
+    environment:
+      # Redirects + invitation links should use the public HTTPS URL.
+      FRONTEND_URL: https://${SALVATHREAT_HOSTNAME:-localhost}
+      CORS_ORIGINS: '["https://${SALVATHREAT_HOSTNAME:-localhost}"]'
+
+volumes:
+  caddy_data:
+  caddy_config:

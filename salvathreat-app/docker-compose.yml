@@ -1,0 +1,94 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: salvathreat-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-salvathreat}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-salvathreat_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-salvathreat}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-salvathreat}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - salvathreat-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: salvathreat-redis
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - salvathreat-network
+    restart: unless-stopped
+
+  backend-bun:
+    build:
+      context: ./backend-bun
+      dockerfile: Dockerfile
+    container_name: salvathreat-backend-bun
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-salvathreat}:${POSTGRES_PASSWORD:-salvathreat_dev}@postgres:5432/${POSTGRES_DB:-salvathreat}
+      REDIS_URL: redis://redis:6379/0
+      API_TITLE: ${API_TITLE:-SalvaThreat API}
+      API_VERSION: ${API_VERSION:-1.0.0}
+      DEBUG: ${DEBUG:-True}
+      SECRET_KEY: ${SECRET_KEY:-your-secret-key-here-change-in-production}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3001}
+      BACKEND_BASE_URL: ${BACKEND_BUN_BASE_URL:-http://localhost:8002}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3001","http://localhost:5173","http://localhost:3000"]}
+      PORT: 8000
+    ports:
+      - "${BACKEND_BUN_PORT:-8002}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://localhost:8000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - salvathreat-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8002}
+    container_name: salvathreat-frontend
+    ports:
+      - "${FRONTEND_PORT:-3001}:8080"
+    depends_on:
+      backend-bun:
+        condition: service_healthy
+    networks:
+      - salvathreat-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  salvathreat-network:
+    driver: bridge

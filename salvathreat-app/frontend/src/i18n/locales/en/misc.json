@@ -1,0 +1,112 @@
+{
+  "changelog": {
+    "entryTypes": {
+      "added": "Added",
+      "improved": "Improved",
+      "fixed": "Fixed",
+      "removed": "Removed"
+    },
+    "tags": {
+      "unreleased": "Unreleased",
+      "feature": "Feature Release",
+      "initial": "Initial Release",
+      "patch": "Patch"
+    }
+  },
+  "about": {
+    "hero": {
+      "subtitle": "An AI-assisted threat modeling platform for engineering and security teams — built to make structured security analysis fast, collaborative, and actionable."
+    },
+    "stats": {
+      "components": "Built-in Components",
+      "frameworks": "Threat Frameworks",
+      "aiProposals": "AI Proposals",
+      "humanApproved": "Human-Approved"
+    },
+    "sections": {
+      "about": "About the Project",
+      "features": "Key Features",
+      "stack": "Technology Stack",
+      "team": "Team & Contributors",
+      "resources": "Resources"
+    },
+    "aboutText": {
+      "paragraph1": "SalvaThreat is an open-source, self-hosted threat modeling application designed for modern software teams. It combines Data Flow Diagram (DFD) editing with an AI chat interface that proposes threats and mitigations from a curated knowledge base — all aligned to industry-standard frameworks. Every AI proposal requires explicit human approval before it is committed, keeping security engineers in full control.",
+      "paragraph2": "Teams can model multiple products, run multi-framework analyses in parallel, manage risk acceptance workflows, and integrate threat model exports into CI/CD pipelines — all from a single self-hosted platform."
+    },
+    "features": {
+      "aiAnalysis": {
+        "title": "AI-Powered Analysis",
+        "desc": "Pydantic-AI agent with SSE streaming generates threat proposals across STRIDE, OWASP Top 10, PASTA, LINDDUN and more — every suggestion requires human approval."
+      },
+      "liveCollaboration": {
+        "title": "Live Collaboration",
+        "desc": "WebSocket-based real-time diagram editing with presence indicators and live cursors for distributed security teams."
+      },
+      "knowledgeBase": {
+        "title": "Knowledge Base",
+        "desc": "Curated threat and mitigation library per framework, fully editable with custom entries and restorable to factory defaults."
+      },
+      "riskAcceptance": {
+        "title": "Risk Acceptance Workflow",
+        "desc": "Formal accept / approve / reject lifecycle for accepted risks with an approvals dashboard and full audit trail."
+      },
+      "teamSso": {
+        "title": "Team & SSO",
+        "desc": "Multi-tenant user management, role-based access control, and SAML/OIDC SSO with SCIM provisioning support."
+      },
+      "cicd": {
+        "title": "CI/CD Integration",
+        "desc": "Machine-to-machine API tokens, GitHub / GitLab / Azure DevOps webhook recipes, and exportable threat reports."
+      },
+      "drawioImport": {
+        "title": "Draw.io Import",
+        "desc": "Import existing architecture diagrams from Draw.io (.drawio / .xml) and enrich them instantly with threat metadata."
+      },
+      "componentLibrary": {
+        "title": "Component Library",
+        "desc": "28 pre-built architecture components (AWS S3, API Gateway, etc.) each pre-loaded with KB-backed threats and mitigations."
+      }
+    },
+    "stack": {
+      "frontend": "Frontend",
+      "backend": "Backend",
+      "infra": "Infra",
+      "aiModels": "AI Models"
+    },
+    "team": {
+      "contributorsTitle": "Contributors",
+      "contributorsDesc": "Everyone who built SalvaThreat",
+      "viewOnGithub": "View on GitHub"
+    },
+    "resources": {
+      "github": "GitHub Repository",
+      "owaspThreatModeling": "OWASP Threat Modeling",
+      "owaspTop10": "OWASP Top 10",
+      "strideMethodology": "STRIDE Methodology"
+    },
+    "footerNote": "SalvaThreat is built with security engineering teams in mind. All AI proposals require human review before committing to the threat model."
+  },
+  "auditTerminal": {
+    "loadError": "Failed to load audit log",
+    "filterPlaceholder": "filter…",
+    "autoScrollTitle": "Auto-scroll",
+    "loading": "Loading audit log…",
+    "noMatch": "No events matching \"{{search}}\"",
+    "noEvents": "No audit events yet.",
+    "systemActor": "system",
+    "columns": {
+      "timestamp": "Timestamp",
+      "action": "Action",
+      "actor": "Actor",
+      "detail": "Detail",
+      "product": "Product"
+    },
+    "loadingMore": "…loading more…",
+    "loadMore": "▼ load more",
+    "eventCount_one": "{{count}} event",
+    "eventCount_other": "{{count}} events",
+    "filteredSuffix": " (filtered)",
+    "statusBarBrand": "SalvaThreat Audit"
+  }
+}

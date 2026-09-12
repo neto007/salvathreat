@@ -1,0 +1,141 @@
+{
+  "trigger": {
+    "importButton": "Import Draw.io or JSON"
+  },
+  "upload": {
+    "title": "Import Draw.io or JSON",
+    "replaceTitle": "Replace Current Diagram",
+    "replaceDescription": "Upload a Draw.io or JSON file to replace the content of this diagram. The existing elements will be overwritten.",
+    "description": "Supports <0>.drawio</0>, <0>.xml</0> or <0>.json</0> files — including Threat Dragon exports, SalvaThreat exports, multi-page, compressed, and cloud-exported formats.",
+    "fileLabel": "File",
+    "fileInfo": "{{filename}} — {{size}} KB",
+    "nameLabel": "Diagram Name",
+    "namePlaceholder": "My threat model",
+    "mappingHeading": "Automatic shape mapping",
+    "mapping": {
+      "process": "Ellipse / BPMN task → <strong>Process</strong>",
+      "datastore": "Cylinder / DB / Cloud storage → <strong>Data Store</strong>",
+      "external": "Rectangle / Actor → <strong>External Entity</strong>",
+      "boundary": "Swimlane / Dashed container → <strong>Trust Boundary</strong>"
+    },
+    "mappingFooter": "Edge connectors are routed to the geometrically optimal side of each element.",
+    "aiAssist": {
+      "label": "AI Assist",
+      "description": "Uses the configured AI model to classify elements more accurately from labels and context — especially useful for complex or custom-styled diagrams."
+    },
+    "parseButton": {
+      "parsing": "Parsing…",
+      "aiClassifying": "AI classifying…",
+      "default": "Parse & Review"
+    }
+  },
+  "remap": {
+    "title": "Review Element Mapping",
+    "summary": "{{nodeCount}} elements and {{edgeCount}} data flows detected.",
+    "aiClassifiedNote": " <highlight>AI classified {{count}} elements</highlight> — review and adjust below.",
+    "typeCounts": {
+      "process_one": "{{count}} Process",
+      "process_other": "{{count}} Processes",
+      "datastore_one": "{{count}} Data Store",
+      "datastore_other": "{{count}} Data Stores",
+      "external_one": "{{count}} External Entity",
+      "external_other": "{{count}} External Entities",
+      "boundary_one": "{{count}} Trust Boundary",
+      "boundary_other": "{{count}} Trust Boundaries"
+    },
+    "dataFlowCount_one": "{{count}} data flow",
+    "dataFlowCount_other": "{{count}} data flows",
+    "aiAssistedBadge": "AI assisted",
+    "table": {
+      "element": "Element",
+      "dfdType": "DFD Type"
+    },
+    "autoDetect": {
+      "button": "Auto-detect",
+      "title": "Re-run automatic detection"
+    },
+    "importButton": {
+      "replacing": "Replacing…",
+      "importing": "Importing…",
+      "replace_one": "Replace with {{count}} element",
+      "replace_other": "Replace with {{count}} elements",
+      "import_one": "Import {{count}} element",
+      "import_other": "Import {{count}} elements"
+    }
+  },
+  "nodeTypes": {
+    "process": "Process",
+    "datastore": "Data Store",
+    "external": "External Entity",
+    "boundary": "Trust Boundary"
+  },
+  "errors": {
+    "missingFileOrName": "Please select a file and provide a diagram name.",
+    "xmlParse": "XML parse error — file may be corrupt or not a draw.io export.",
+    "noElementsFound": "No diagram elements found in file.",
+    "noElementsFoundThreatDragon": "No diagram elements found in Threat Dragon file.",
+    "noDiagramsInExport": "No diagrams found in SalvaThreat export.",
+    "parseFailed": "Failed to parse file.",
+    "importFailed": "Import failed. Please try again.",
+    "aiClassificationFailed": "AI classification failed — using automatic detection instead."
+  },
+  "toasts": {
+    "foundThreatsAndMitigations": "Found {{threatCount}} threats and {{mitigationCount}} mitigations — they will be restored on import.",
+    "diagramReplaced": "Diagram replaced — {{nodeCount}} elements, {{edgeCount}} flows",
+    "imported": "\"{{name}}\" imported — {{summary}}",
+    "parts": {
+      "elements_one": "{{count}} element",
+      "elements_other": "{{count}} elements",
+      "flows_one": "{{count}} flow",
+      "flows_other": "{{count}} flows",
+      "threats_one": "{{count}} threat",
+      "threats_other": "{{count}} threats",
+      "mitigations_one": "{{count}} mitigation",
+      "mitigations_other": "{{count}} mitigations"
+    }
+  },
+  "defaults": {
+    "dataFlow": "Data Flow",
+    "element": "Element {{id}}",
+    "threatDragonImport": "Threat Dragon Import",
+    "importedDiagram": "Imported Diagram",
+    "importedThreat": "Imported Threat",
+    "mitigatePrefix": "Mitigate: {{title}}",
+    "modelName": "{{name}} — Imported Threats"
+  },
+  "shapeNames": {
+    "lambda": "Lambda Function",
+    "apiGateway": "API Gateway",
+    "fargate": "Fargate Task",
+    "ecs": "ECS Service",
+    "eks": "EKS Cluster",
+    "ec2": "EC2 Instance",
+    "eventbridge": "EventBridge",
+    "dynamodb": "DynamoDB",
+    "kinesis": "Kinesis",
+    "elasticache": "ElastiCache",
+    "aurora": "Aurora",
+    "rds": "RDS",
+    "documentdb": "DocumentDB",
+    "sqs": "SQS Queue",
+    "sns": "SNS Topic",
+    "s3": "S3 Bucket",
+    "efs": "EFS",
+    "gcpFunction": "Cloud Function",
+    "gcpKubernetes": "GKE Cluster",
+    "gcpCloudSql": "Cloud SQL",
+    "gcpCloudStorage": "Cloud Storage",
+    "gcpPubSub": "Pub/Sub",
+    "azureFunction": "Azure Function",
+    "azureKubernetes": "AKS Cluster",
+    "azureSql": "Azure SQL",
+    "azureBlob": "Blob Storage",
+    "azureCosmosDb": "Cosmos DB",
+    "azureQueue": "Azure Queue",
+    "azureAppService": "App Service",
+    "database": "Database",
+    "user": "User",
+    "process": "Process",
+    "trustBoundary": "Trust Boundary"
+  }
+}

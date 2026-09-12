@@ -5,13 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Release notes are kept in sync with the in-app changelog (`threatatlas-app/frontend/src/data/changelog.json`).
+Release notes are kept in sync with the in-app changelog (`salvathreat-app/frontend/src/data/changelog.json`).
 
 ## [0.8.0] - 2026-07-19
 
 ### Added
 
-- MCP server for AI coding assistants: connect Claude Code, Claude.ai, Claude Desktop, and other MCP clients directly to ThreatAtlas. Includes OAuth 2.1 browser login/consent flow, 30+ tools spanning products, diagrams, frameworks, threats, mitigations, component templates, and risk assessment. All tool calls run through the same routers, RBAC checks, and audit logging as the REST API.
+- MCP server for AI coding assistants: connect Claude Code, Claude.ai, Claude Desktop, and other MCP clients directly to SalvaThreat. Includes OAuth 2.1 browser login/consent flow, 30+ tools spanning products, diagrams, frameworks, threats, mitigations, component templates, and risk assessment. All tool calls run through the same routers, RBAC checks, and audit logging as the REST API.
 - MCP server documentation: docs/mcp.md covers endpoint configuration, authentication (OAuth 2.1 and personal API tokens), available tools, and self-hosting requirements including BACKEND_BASE_URL.
 - AI provider TLS support: new AI_CA_BUNDLE_PATH environment variable for corporate proxy environments with internal CAs.
 
@@ -97,7 +97,7 @@ Release notes are kept in sync with the in-app changelog (`threatatlas-app/front
 - Groups with role grants: create named groups that grant admin / standard / read_only, assign users, and a user's effective role is automatically the most permissive between their direct role and any group membership.
 - Full SCIM 2.0 server at /scim/v2 (RFC 7643 / 7644): Users and Groups CRUD, discovery endpoints (ServiceProviderConfig, ResourceTypes, Schemas), filter parsing (eq), PATCH with add / replace / remove including member path filters (members[value eq "id"]).
 - SCIM bearer tokens: admin-generated, SHA-256 hashed at rest, shown in plaintext exactly once. Full inbound provisioning from Keycloak (via the scim-for-keycloak extension), Okta, Entra ID, JumpCloud, Authentik, etc.
-- Ready-to-run Keycloak 25 dev environment: pre-imported realm with a confidential client, two test users, OIDC correctly configured for the Docker network, and a pre-registered OIDC provider in ThreatAtlas.
+- Ready-to-run Keycloak 25 dev environment: pre-imported realm with a confidential client, two test users, OIDC correctly configured for the Docker network, and a pre-registered OIDC provider in SalvaThreat.
 - Documentation: docs/scim-keycloak.md walks through token generation, scim-for-keycloak setup, SCIM client configuration, and role-mapping workflow.
 - Product optional metadata: project status (Design / Development / Testing / Deployment / Production), repository URL, Confluence URL, application URL, business area, owner name and email. Surfaced in the New Product wizard (collapsible "Additional details"), the Edit dialog, and the product details page with clickable links.
 - Product downloads from the details page: Diagrams (JSON, re-importable), Threats & Mitigations (CSV), full Report (standalone print-friendly HTML), and an All-files ZIP bundle with a README.
@@ -204,7 +204,7 @@ Release notes are kept in sync with the in-app changelog (`threatatlas-app/front
 - RBAC (Role-Based Access Control) and invitation system for team collaboration.
 - User authentication with JWT, password hashing, and admin/member roles.
 - Threat modeling models (STRIDE, PASTA, LINDDUN, etc.) with framework associations.
-- Initial project setup for ThreatAtlas OWASP project.
+- Initial project setup for SalvaThreat OWASP project.
 - Root project structure, GitHub issue and pull request templates.
 - Backend FastAPI architecture with PostgreSQL integration and Alembic migrations.
 - Frontend React + TypeScript application with ReactFlow for interactive diagram editing.

@@ -1,0 +1,561 @@
+[
+  {
+    "version": "0.8.0",
+    "date": "2026-07-19",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "MCP server for AI coding assistants: connect Claude Code, Claude.ai, Claude Desktop, and other MCP clients directly to SalvaThreat. Includes OAuth 2.1 browser login/consent flow, 30+ tools spanning products, diagrams, frameworks, threats, mitigations, component templates, and risk assessment. All tool calls run through the same routers, RBAC checks, and audit logging as the REST API."
+      },
+      {
+        "type": "added",
+        "text": "MCP server documentation: docs/mcp.md covers endpoint configuration, authentication (OAuth 2.1 and personal API tokens), available tools, and self-hosting requirements including BACKEND_BASE_URL."
+      },
+      {
+        "type": "added",
+        "text": "AI provider TLS support: new AI_CA_BUNDLE_PATH environment variable for corporate proxy environments with internal CAs."
+      },
+      {
+        "type": "improved",
+        "text": "Router trailing slash normalization: removed trailing slashes from route paths across ai_conversations, notifications, search, and approvals routers for consistency."
+      },
+      {
+        "type": "improved",
+        "text": "Auth refactor: extracted resolve_user_from_bearer with proper ExpiredApiToken exception handling for clearer expired token error messages."
+      },
+      {
+        "type": "improved",
+        "text": "AI service tool schema fallback: gracefully handles providers that reject tool-calling schemas (Azure OpenAI, LiteLLM gateways) by retrying without tools."
+      },
+      {
+        "type": "fixed",
+        "text": "Frontend trailing slash interceptor: removed automatic trailing slash addition from API requests to prevent double-slash issues."
+      },
+      {
+        "type": "improved",
+        "text": "Container startup: backend now runs pending Alembic migrations before starting the server to prevent schema drift."
+      },
+      {
+        "type": "improved",
+        "text": "Default ports changed in docker-compose: Redis 6379→6380, Backend 8000→8001, Frontend 3000→3001 to avoid conflicts with common local services."
+      }
+    ]
+  },
+  {
+    "version": "0.7.0",
+    "date": "2026-05-22",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "Three-panel diagram editor: left tool/component sidebar, ReactFlow canvas, and a right-side Inspector + AI Analysis panel. The AI chat and element properties now live inline instead of as overlay sheets."
+      },
+      {
+        "type": "added",
+        "text": "Component Library: 28 pre-built security components (AWS S3, PostgreSQL, Redis, Kafka, OAuth2, Docker, Kubernetes, Lambda, CI/CD Pipeline, and more) with curated Knowledge Base threats and mitigations per framework. Drag from the left panel to add to a diagram and get instant KB-backed threat proposals."
+      },
+      {
+        "type": "added",
+        "text": "Component Threat Library management page: browse, view T&M relationships, edit (admin), and revert-to-original for predefined components. T&M linked to the KB as single source of truth, filtered by active framework."
+      },
+      {
+        "type": "added",
+        "text": "Diagram templates: New Diagram wizard now offers 4 pre-built DFD starters — Web Application, Microservices, Mobile + API, and CI/CD Pipeline."
+      },
+      {
+        "type": "added",
+        "text": "Right-click context menu on the diagram canvas: Copy, Duplicate, Paste, Select All, Delete, Add element at cursor position, and Set as AI Focus for targeted analysis."
+      },
+      {
+        "type": "added",
+        "text": "Keyboard shortcuts: Ctrl/⌘+C (copy), Ctrl/⌘+V (paste), Ctrl/⌘+D (duplicate), Ctrl/⌘+A (select all), Delete/Backspace (delete selected), Escape (close menus)."
+      },
+      {
+        "type": "added",
+        "text": "AI Element Focus: pin specific diagram nodes for targeted AI analysis. Focused nodes get a blue ring; the AI panel shows a focus bar and the AI only analyzes selected elements."
+      },
+      {
+        "type": "added",
+        "text": "Notification system: in-app bell with unread count badge. Triggered on: threat added, risk acceptance submitted, approval decision (approved/rejected), and collaborator invitation. Polls every 60 seconds."
+      },
+      {
+        "type": "added",
+        "text": "Risk Acceptance Workflow: accepting a threat opens a formal dialog requiring justification text, optional approver (from user list), and optional review date. Approval/rejection is handled by the assignee via the new Approvals page."
+      },
+      {
+        "type": "added",
+        "text": "Approvals dashboard: dedicated page where assigned approvers can review pending risk acceptances, add notes, approve or reject. Rejected acceptances revert the threat to 'identified'. Sidebar shows pending count badge."
+      },
+      {
+        "type": "added",
+        "text": "Global search ⌘K / Ctrl+K: command palette searching products, diagrams, KB threats, and KB mitigations with keyboard navigation."
+      },
+      {
+        "type": "added",
+        "text": "API Tokens: generate long-lived machine-to-machine tokens (ta_ prefix) in Settings → Integrations → Access Tokens for CI/CD pipelines."
+      },
+      {
+        "type": "added",
+        "text": "JIRA integration: configure JIRA URL, email, and API token in Settings. 'Create JIRA Issue' button on threat cards pushes threats directly as JIRA issues."
+      },
+      {
+        "type": "added",
+        "text": "CI/CD Security Gate endpoint: GET /api/products/{id}/security-status returns machine-readable JSON with configurable pass/fail thresholds. Settings → CI/CD shows platform-specific code snippets for GitHub Actions, GitLab CI, Azure DevOps, Jenkins, and Bitbucket with syntax highlighting and VCS logos."
+      },
+      {
+        "type": "improved",
+        "text": "Dashboard redesign: greeting header, 5-column KPI strip (Total Threats, Critical, High, Mitigated, Products at Risk), improved threat list with compact filter pills."
+      },
+      {
+        "type": "improved",
+        "text": "Product Details hub: 4-tab navigation (Overview, Threats, Mitigations, Analytics) with always-visible KPI strip. New Mitigations tab shows all mitigations in a filterable table."
+      },
+      {
+        "type": "improved",
+        "text": "Settings redesign: sidebar navigation (Team, SSO & SCIM, AI Model, Integrations, Audit Log) replacing horizontal tabs. Integrations tab has sub-tabs for Access Tokens, Connections (JIRA), and CI/CD."
+      },
+      {
+        "type": "improved",
+        "text": "Audit Log: replaced card-based timeline with a terminal-style log viewer (dark/light theme-aware). Used in Settings → Audit Log (global, admin-only)."
+      },
+      {
+        "type": "improved",
+        "text": "New Diagram wizard now adds a Model setup step (framework selection, optional skip) after naming the diagram, navigating directly to canvas with the model ready."
+      },
+      {
+        "type": "improved",
+        "text": "AI thinking steps now show as a live log above the response — completed steps show a green checkmark, the current step shows animated dots."
+      },
+      {
+        "type": "improved",
+        "text": "AI confidence scoring: threat and mitigation proposals now include a confidence level (high/medium/low) shown as a colored pill on each proposal card."
+      },
+      {
+        "type": "improved",
+        "text": "Threat heat map overlay: toggle in the diagram toolbar colors nodes by their worst-severity threat (red=critical, orange=high, yellow=medium, green=low)."
+      },
+      {
+        "type": "improved",
+        "text": "Incremental re-analysis: the AI chat shows banners for unanalyzed elements and newly added nodes since last save, with one-click targeted analysis."
+      },
+      {
+        "type": "improved",
+        "text": "Real-time collaboration: live cursor tracking (flow coordinates), diagram state sync (200ms debounce), auto-save after 3 seconds of inactivity with Unsaved/Auto-saved indicator."
+      },
+      {
+        "type": "improved",
+        "text": "Product owner field is now a user dropdown (pulled from user list) instead of free-text name + email fields."
+      },
+      {
+        "type": "improved",
+        "text": "Analytics: Risk Trend Over Time chart (per diagram, across versions) and Cross-Product Risk Breakdown (stacked bar by severity per product)."
+      },
+      {
+        "type": "fixed",
+        "text": "Multi-framework AI analysis: approving a model proposal no longer incorrectly assigns threats from other frameworks to the wrong model."
+      },
+      {
+        "type": "fixed",
+        "text": "WebSocket disconnect causing infinite receive loop that blocked the backend event loop — all other API requests would hang until restart."
+      },
+      {
+        "type": "fixed",
+        "text": "Draw.io import: HTML tags (bold, font, style attributes) now stripped correctly from element labels using DOM-based parsing instead of regex."
+      },
+      {
+        "type": "fixed",
+        "text": "Connector handle positions now recompute correctly after changing a node's type (process → datastore, etc.)."
+      },
+      {
+        "type": "fixed",
+        "text": "Audit log in ProductDetails and Settings was calling localStorage with the wrong key ('access_token' instead of 'token'), returning 401 and crashing with 'map is not a function'."
+      }
+    ]
+  },
+  {
+    "version": "0.6.1",
+    "date": "2026-05-10",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "New Diagram Wizard: replaced the simple 'New Diagram' button with a guided choice between starting from a blank canvas or importing an existing Draw.io (.drawio/.xml) file."
+      },
+      {
+        "type": "improved",
+        "text": "AI Threat Modeling Assistant: complete overhaul of the chat interface with rich markdown support (tables, fenced code blocks, blockquotes), real-time 'thinking' status updates, and improved proposal management (add/remove threats and mitigations)."
+      },
+      {
+        "type": "improved",
+        "text": "Diagram canvas performance: refined DiagramNode rendering and selection logic for smoother interaction on complex threat models."
+      },
+      {
+        "type": "improved",
+        "text": "Product workflow: the Import Draw.io tool is now a first-class citizen of the product details page, accessible directly via the New Diagram wizard."
+      },
+      {
+        "type": "improved",
+        "text": "AI Configuration: admin panel now supports more granular provider settings and improved credential management for OpenAI, Anthropic, and compatible providers."
+      },
+      {
+        "type": "fixed",
+        "text": "State synchronization in the Create Product wizard to ensure 'Additional details' are correctly persisted when toggled."
+      }
+    ]
+  },
+  {
+    "version": "0.6.0",
+    "date": "2026-04-29",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "Single Sign-On via generic OIDC: works with Microsoft Entra ID, Okta, PingFederate, Keycloak / Red Hat SSO, Auth0, Google, and any OIDC-compliant provider."
+      },
+      {
+        "type": "added",
+        "text": "SSO providers are managed at runtime via User Management → SSO Providers — no redeploys or env-var edits needed. Client secrets are encrypted at rest (Fernet) using the app SECRET_KEY."
+      },
+      {
+        "type": "added",
+        "text": "Login screen auto-renders a button per enabled SSO provider; callback page finalizes the JWT handoff."
+      },
+      {
+        "type": "added",
+        "text": "Optional Discovery URL override per provider — enables split DNS setups (e.g. docker-net internal hostname for backchannel vs. public hostname in the issuer claim)."
+      },
+      {
+        "type": "added",
+        "text": "Groups with role grants: create named groups that grant admin / standard / read_only, assign users, and a user's effective role is automatically the most permissive between their direct role and any group membership."
+      },
+      {
+        "type": "added",
+        "text": "Full SCIM 2.0 server at /scim/v2 (RFC 7643 / 7644): Users and Groups CRUD, discovery endpoints (ServiceProviderConfig, ResourceTypes, Schemas), filter parsing (eq), PATCH with add / replace / remove including member path filters (members[value eq \"id\"])."
+      },
+      {
+        "type": "added",
+        "text": "SCIM bearer tokens: admin-generated, SHA-256 hashed at rest, shown in plaintext exactly once. Full inbound provisioning from Keycloak (via the scim-for-keycloak extension), Okta, Entra ID, JumpCloud, Authentik, etc."
+      },
+      {
+        "type": "added",
+        "text": "Ready-to-run Keycloak 25 dev environment: pre-imported realm with a confidential client, two test users, OIDC correctly configured for the Docker network, and a pre-registered OIDC provider in SalvaThreat."
+      },
+      {
+        "type": "added",
+        "text": "Documentation: docs/scim-keycloak.md walks through token generation, scim-for-keycloak setup, SCIM client configuration, and role-mapping workflow."
+      },
+      {
+        "type": "improved",
+        "text": "User model: users.hashed_password is now nullable to support SSO-only accounts, and users.scim_external_id ties records back to the upstream IdP."
+      },
+      {
+        "type": "improved",
+        "text": "RBAC permission checks (require_admin, require_standard_or_admin, resource access) now evaluate effective_role, so group-granted roles are honored everywhere."
+      },
+      {
+        "type": "improved",
+        "text": "/auth/me now returns effective_role alongside the direct role, so the UI can reflect group-based elevation."
+      },
+      {
+        "type": "improved",
+        "text": "SessionMiddleware wired into the app: required by Authlib for OIDC state/nonce and previously missing — OIDC flows now actually work end-to-end."
+      },
+      {
+        "type": "added",
+        "text": "Product optional metadata: project status (Design / Development / Testing / Deployment / Production), repository URL, Confluence URL, application URL, business area, owner name and email. Surfaced in the New Product wizard (collapsible \"Additional details\"), the Edit dialog, and the product details page with clickable links."
+      },
+      {
+        "type": "added",
+        "text": "Product downloads from the details page: Diagrams (JSON, re-importable), Threats & Mitigations (CSV), full Report (standalone print-friendly HTML), and an All-files ZIP bundle with a README."
+      },
+      {
+        "type": "added",
+        "text": "Description field on the Element Information panel — free-form notes per node (role, trust level, data handled, owners). Persisted with the diagram."
+      },
+      {
+        "type": "improved",
+        "text": "Diagram editor: replaced the share-style icon on the per-diagram JSON export with a proper Download icon and tooltip (\"Download (JSON)\") for clarity."
+      },
+      {
+        "type": "added",
+        "text": "Optional TLS overlay (docker-compose.tls.yml) — adds a Caddy 2 reverse proxy that terminates HTTPS on :443 with HTTP→HTTPS redirect on :80. Single Caddyfile supports three modes via the TLS_DIRECTIVE env var: self-signed (Caddy local CA — dev), mounted (drop your corporate-CA cert + key into ./certs/ — production), and Let's Encrypt (auto ACME — public deployments). Backend overrides set --proxy-headers and HTTPS-aware FRONTEND_URL/CORS_ORIGINS so OIDC, invitations and secure cookies behave correctly behind the proxy. Full walkthrough including how to import a corporate CA-signed certificate is in docs/tls.md."
+      },
+      {
+        "type": "added",
+        "text": "Seven new threat-modeling frameworks seeded: DREAD (5/5), VAST (8/8), OCTAVE (6/6), Trike (6/6), Attack Trees (8/8), Kill Chain (7/7), and MITRE ATT&CK (30 techniques across all 14 Enterprise tactics, 13 mitigations). Seeding is idempotent — existing installs pick up the new frameworks on restart."
+      },
+      {
+        "type": "fixed",
+        "text": "Product downloads were saving with a generic \"download\" filename (interpreted by the OS as .txt). CORS middleware now exposes Content-Disposition so the browser hands the server-sent filename (e.g. Payment_Service-report.html) through to JS."
+      },
+      {
+        "type": "improved",
+        "text": "New Product wizard — \"Select Frameworks\" step is now scrollable (max-height) and includes a Select-all / Deselect-all toggle with a \"{n} of {total} selected\" counter. Needed since the default seed now has 11 frameworks."
+      },
+      {
+        "type": "improved",
+        "text": "Product cards on the Products page show the project status (Design / Development / Testing / Deployment / Production) as a colored badge plus the business area as a neutral badge, matching the palette used on the product details page."
+      }
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-04-28",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "AI Threat Modeling Assistant: a conversational AI chat panel embedded in the diagram editor that performs deep, framework-exhaustive threat analysis across every element and data flow."
+      },
+      {
+        "type": "added",
+        "text": "AI-assisted diagram import: when importing a DrawIO file, the AI automatically classifies each element into the correct DFD type (process, datastore, external entity, data flow, trust boundary)."
+      },
+      {
+        "type": "added",
+        "text": "DrawIO to DFD import: upload any .drawio or .xml file and convert it into a fully editable Data Flow Diagram with element type mapping."
+      },
+      {
+        "type": "added",
+        "text": "OWASP LLM Top 10 framework added to the knowledge base with threats and mitigations covering prompt injection, insecure output handling, training data poisoning, and more."
+      },
+      {
+        "type": "added",
+        "text": "AI configuration panel in Settings (admin only): configure provider (OpenAI, Anthropic, OpenAI-compatible), model, API key, temperature, and max tokens; API keys are stored encrypted."
+      },
+      {
+        "type": "added",
+        "text": "Streaming AI responses via Server-Sent Events for a real-time, token-by-token chat experience."
+      },
+      {
+        "type": "added",
+        "text": "AI proposal removal: the AI can propose removing outdated or duplicate threats and mitigations already on the diagram."
+      },
+      {
+        "type": "improved",
+        "text": "Diagram elements now show threat (T) and mitigation (M) count badges directly on the canvas for at-a-glance risk visibility."
+      },
+      {
+        "type": "improved",
+        "text": "Version history now tracks threat and mitigation changes (added, removed, modified) in addition to diagram structure, with dedicated Threats and Mitigations diff tabs in the comparison view."
+      },
+      {
+        "type": "improved",
+        "text": "Overall UI refresh: updated component styles, layout consistency, and visual hierarchy across the diagram editor, settings, and knowledge base pages."
+      },
+      {
+        "type": "improved",
+        "text": "Conversation persistence: AI chat history is stored per diagram and restored across sessions."
+      },
+      {
+        "type": "improved",
+        "text": "Redis-backed knowledge base cache: KB threats and mitigations are cached per framework to reduce database load during AI analysis."
+      }
+    ]
+  },
+  {
+    "version": "0.4.0",
+    "date": "2026-03-29",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "Risk matrix (Likelihood × Impact heatmap) on the Analytics page and in the product-level Analytics tab."
+      },
+      {
+        "type": "added",
+        "text": "Expanded knowledge base to 7 frameworks (MITRE ATT&CK, CVSS Risk Framework, OWASP ASVS) with 200+ new threats and mitigations."
+      },
+      {
+        "type": "added",
+        "text": "Coverage chart in Knowledge Base showing threats vs mitigations per category."
+      },
+      {
+        "type": "added",
+        "text": "Toast notifications for all user actions across the application."
+      },
+      {
+        "type": "added",
+        "text": "Skeleton loading states and error boundaries on all pages."
+      },
+      {
+        "type": "added",
+        "text": "Product-level analytics tab with risk, threat, and mitigation charts."
+      },
+      {
+        "type": "added",
+        "text": "Shared ThreatCard component with compact mitigation chips and progress tracking."
+      },
+      {
+        "type": "added",
+        "text": "Smart mitigation search pre-filtered by threat framework and category."
+      },
+      {
+        "type": "improved",
+        "text": "Full UI redesign: Dashboard, ProductDetails, Login, and ThreatDetailsSheet with modern shadcn components."
+      },
+      {
+        "type": "improved",
+        "text": "Theme management migrated to next-themes for proper dark mode and shadcn Sonner compatibility."
+      },
+      {
+        "type": "improved",
+        "text": "Accessibility and responsive design audit: aria-labels, mobile breakpoints, and keyboard navigation."
+      },
+      {
+        "type": "fixed",
+        "text": "Dark mode toast styling and missing frameworks in new diagram dialog."
+      },
+      {
+        "type": "fixed",
+        "text": "Product sharing and visibility: public/private flag persisted correctly, access checks respect visibility, and the share dialog toggles visibility and collaborator management reliably."
+      },
+      {
+        "type": "fixed",
+        "text": "User invitations: accepting an invitation no longer fails with a server error when checking expiration (UTC-aware datetime handling)."
+      }
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-03-23",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "Changelog page with interactive timeline view in the sidebar navigation."
+      },
+      {
+        "type": "added",
+        "text": "Analytics page with global threat statistics and charts."
+      },
+      {
+        "type": "added",
+        "text": "Comments on threats and mitigations."
+      }
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-03-21",
+    "tag": "feature",
+    "entries": [
+      {
+        "type": "added",
+        "text": "User-specific ownership and access control: custom frameworks, threats, and mitigations are now scoped to their creator."
+      },
+      {
+        "type": "added",
+        "text": "Full screen mode to the diagram editor."
+      },
+      {
+        "type": "added",
+        "text": "Export diagram to JSON format."
+      },
+      {
+        "type": "improved",
+        "text": "All threats from different frameworks are now shown in ALL ANALYSES mode."
+      },
+      {
+        "type": "improved",
+        "text": "History and version comparison feature improved in the diagram editor."
+      },
+      {
+        "type": "improved",
+        "text": "Diagram node rendering refined: proper zIndex layering and improved element selection behavior."
+      },
+      {
+        "type": "improved",
+        "text": "Access control layer enforced at both API and UI level for all user-owned resources."
+      },
+      {
+        "type": "fixed",
+        "text": "Trust boundary layer overlapping while editing the boundaries."
+      },
+      {
+        "type": "improved",
+        "text": "Diagram elements have four connection points instead of 2."
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-03-18",
+    "tag": "initial",
+    "entries": [
+      {
+        "type": "added",
+        "text": "Custom frameworks support: users can now create, edit, and manage their own threat/mitigation frameworks."
+      },
+      {
+        "type": "added",
+        "text": "Risk assessment fields on diagram threats: likelihood, impact, and computed risk score."
+      },
+      {
+        "type": "added",
+        "text": "Product collaborators: share products with other users and control their access level."
+      },
+      {
+        "type": "added",
+        "text": "Diagram versioning: snapshot and restore previous versions of a diagram's threat model."
+      },
+      {
+        "type": "added",
+        "text": "Threat-to-mitigation linking: mitigations can now be explicitly linked to specific threats in a diagram."
+      },
+      {
+        "type": "added",
+        "text": "RBAC (Role-Based Access Control) and invitation system for team collaboration."
+      },
+      {
+        "type": "added",
+        "text": "User authentication with JWT, password hashing, and admin/member roles."
+      },
+      {
+        "type": "added",
+        "text": "Threat modeling models (STRIDE, PASTA, LINDDUN, etc.) with framework associations."
+      },
+      {
+        "type": "added",
+        "text": "Initial project setup for SalvaThreat OWASP project."
+      },
+      {
+        "type": "added",
+        "text": "Root project structure, GitHub issue and pull request templates."
+      },
+      {
+        "type": "added",
+        "text": "Backend FastAPI architecture with PostgreSQL integration and Alembic migrations."
+      },
+      {
+        "type": "added",
+        "text": "Frontend React + TypeScript application with ReactFlow for interactive diagram editing."
+      },
+      {
+        "type": "added",
+        "text": "Docker and Docker Compose support for easy local and production deployment."
+      },
+      {
+        "type": "added",
+        "text": "Core threat modeling features: Products, Data Flow Diagrams (DFDs)."
+      },
+      {
+        "type": "added",
+        "text": "STRIDE and PASTA framework support out of the box."
+      },
+      {
+        "type": "added",
+        "text": "Knowledge Base page for browsing threats and mitigations by framework."
+      },
+      {
+        "type": "added",
+        "text": "Analytics dashboard with global threat statistics and charts."
+      },
+      {
+        "type": "added",
+        "text": "License updated to Apache 2.0."
+      }
+    ]
+  }
+]

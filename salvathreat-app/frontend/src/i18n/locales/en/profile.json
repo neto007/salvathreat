@@ -1,0 +1,78 @@
+{
+  "title": "Profile",
+  "tabs": {
+    "general": "General",
+    "account": "Account"
+  },
+  "general": {
+    "profileSection": "Profile",
+    "fullNameLabel": "Full name",
+    "fullNamePlaceholder": "Your full name",
+    "emailLabel": "Email",
+    "photoLabel": "Photo",
+    "coverLabel": "Cover",
+    "uploadHint": "Click to upload",
+    "uploadFormats": "PNG, JPG, or WEBP",
+    "bioLabel": "Bio",
+    "bioCharsLeft": "{{count}} characters left",
+    "countryLabel": "Country",
+    "timezoneLabel": "Timezone",
+    "save": "Save changes",
+    "saved": "Changes saved.",
+    "saveError": "Failed to save changes.",
+    "saving": "Saving...",
+    "appearanceSection": "Appearance",
+    "appearanceHint": "Choose how SalvaThreat should look.",
+    "appearance": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "languageSection": "Language",
+    "languageHint": "Choose the interface and AI assistant language."
+  },
+  "account": {
+    "accountSection": "Account",
+    "accountHint": "Information about your session on SalvaThreat.",
+    "userIdLabel": "User ID",
+    "emailLabel": "Email",
+    "roleLabel": "Role",
+    "passwordSection": "Password",
+    "passwordHint": "Change this account's password.",
+    "changePassword": "Change password",
+    "mfaSection": "Two-factor verification",
+    "mfaHint": "Require a second factor (authenticator app) in addition to your password to sign in.",
+    "mfaEnabled": "Enabled",
+    "mfaDisabled": "Disabled",
+    "mfaEnabledHint": "Your account requires an authenticator code on every login.",
+    "mfaDisabledHint": "Add an extra layer of security to your account.",
+    "mfaEnable": "Enable",
+    "mfaDisable": "Disable",
+    "mfaSetup": {
+      "instructions": "Scan the code below with your authenticator app (Google Authenticator, Authy, 1Password…), or enter the key manually:",
+      "codeLabel": "Verification code",
+      "codePlaceholder": "000000",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "confirming": "Confirming...",
+      "invalidCode": "Invalid code."
+    },
+    "mfaRecovery": {
+      "title": "Save these recovery codes somewhere safe.",
+      "description": "Each can be used once, if you lose access to your authenticator app. They will not be shown again.",
+      "done": "I've saved the codes"
+    },
+    "mfaDisableDialog": {
+      "title": "Disable two-factor verification",
+      "description": "Confirm with your current password or an authenticator code.",
+      "withPassword": "With password",
+      "withCode": "With code",
+      "passwordLabel": "Current password",
+      "codeLabel": "Authenticator or recovery code",
+      "cancel": "Cancel",
+      "confirm": "Disable MFA",
+      "disabling": "Disabling...",
+      "invalidProof": "Incorrect password or code."
+    }
+  }
+}

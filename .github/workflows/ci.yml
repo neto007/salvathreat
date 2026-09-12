@@ -9,20 +9,20 @@ on:
 jobs:
   # ── Backend tests ─────────────────────────────────────────────────────────────
   backend-tests:
-    name: Backend Tests (pytest)
+    name: Backend Tests (bun)
     runs-on: ubuntu-latest
 
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: threatatlas
-          POSTGRES_PASSWORD: threatatlas_dev
-          POSTGRES_DB: threatatlas
+          POSTGRES_USER: salvathreat
+          POSTGRES_PASSWORD: salvathreat_dev
+          POSTGRES_DB: salvathreat_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U threatatlas"
+          --health-cmd "pg_isready -U salvathreat"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -39,26 +39,27 @@ jobs:
 
     defaults:
       run:
-        working-directory: threatatlas-app/backend
+        working-directory: salvathreat-app/backend-bun
+
+    env:
+      DATABASE_URL: postgresql://salvathreat:salvathreat_dev@localhost:5432/salvathreat_test
+      REDIS_URL: redis://localhost:6379/0
 
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: oven-sh/setup-bun@v2
         with:
-          python-version: "3.11"
-
-      - name: Install PDM
-        run: pip install pdm
+          bun-version: "1.3"
 
       - name: Install dependencies
-        run: pdm install --dev
+        run: bun install --frozen-lockfile
+
+      - name: Run migrations
+        run: bunx prisma migrate deploy
 
       - name: Run tests
-        env:
-          TEST_DATABASE_URL: postgresql://threatatlas:threatatlas_dev@localhost:5432/threatatlas_test
-          REDIS_URL: redis://localhost:6379/0
-        run: pdm run pytest tests/ -v --tb=short
+        run: bun test
 
   # ── Frontend tests ────────────────────────────────────────────────────────────
   frontend-tests:
@@ -67,7 +68,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: threatatlas-app/frontend
+        working-directory: salvathreat-app/frontend
 
     steps:
       - uses: actions/checkout@v4
