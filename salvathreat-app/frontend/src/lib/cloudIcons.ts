@@ -41,6 +41,11 @@ const ACRONYM_ALIASES: Record<string, string> = {
   'aws-ssm': 'aws-aws-systems-manager',
   'aws-waf': 'aws-aws-waf',
   'aws-route53': 'aws-amazon-route-53',
+  // Component-library slugs (see `component_templates.slug`) that carry an
+  // extra descriptive word the fuzzy matcher can't get past on its own.
+  'docker-container': 'docker',
+  'kubernetes-pod': 'kubernetes',
+  'okta-auth0': 'okta',
 };
 
 /** One token "matches" another if equal, or one is a whole-word prefix of the other (handles function/functions, db/database) — NOT arbitrary substring, which would wrongly match e.g. "ecr" inside "secrets". */

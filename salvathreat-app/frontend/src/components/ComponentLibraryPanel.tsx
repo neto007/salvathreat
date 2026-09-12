@@ -100,7 +100,7 @@ function ThreatPreview({ detail }: { detail: ComponentTemplateDetail }) {
 
 // ── Main panel ────────────────────────────────────────────────────────────────
 interface ComponentLibraryPanelProps {
-  onAddComponent: (name: string, nodeType: string, componentId: number) => void;
+  onAddComponent: (name: string, nodeType: string, componentId: number, slug: string) => void;
   frameworkId?: number | null;
 }
 
@@ -211,7 +211,7 @@ export default function ComponentLibraryPanel({ onAddComponent, frameworkId }: C
                     return (
                       <button
                         key={comp.id}
-                        onClick={() => onAddComponent(comp.name, comp.node_type, comp.id)}
+                        onClick={() => onAddComponent(comp.name, comp.node_type, comp.id, comp.slug)}
                         onMouseEnter={e => handleHover(comp.id, e)}
                         onMouseLeave={handleHoverLeave}
                         className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-muted/60 transition-colors text-left group"

@@ -739,8 +739,18 @@ export function DiagramsContent() {
     nodeId: string; nodeName: string; nodeType: string; componentId: number;
   } | null>(null);
 
-  const addComponentNode = (name: string, nodeType: string, componentId: number) => {
+  const addComponentNode = (name: string, nodeType: string, componentId: number, slug: string) => {
     const nodeId = addNode(nodeType, name);
+    // Best-effort real vendor icon (AWS/Azure/GCP/common OSS) from the
+    // component's own catalog slug — falls back to the generic type icon
+    // in CloudIcon when the slug doesn't resolve to a known one.
+    if (slug) {
+      setNodes((nds) =>
+        nds.map((node) =>
+          node.id === nodeId ? { ...node, data: { ...node.data, technology: slug } } : node
+        )
+      );
+    }
     // Show KB threat proposals for this component
     setComponentThreatTarget({ nodeId, nodeName: name, nodeType, componentId });
   };
@@ -1920,7 +1930,7 @@ function ToolPanel({
   frameworkId,
 }: {
   onAddNode: (type: string) => void;
-  onAddComponent: (name: string, nodeType: string, id: number) => void;
+  onAddComponent: (name: string, nodeType: string, id: number, slug: string) => void;
   frameworkId?: number | null;
 }) {
   const { t } = useTranslation('diagrams');

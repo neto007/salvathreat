@@ -17,4 +17,9 @@ bun run scripts/apply-catalog-expansion.ts prisma/seed-data/catalog-expansion.js
 # safe to run on every boot, including against an already-translated DB.
 bun run scripts/apply-catalog-translations.ts prisma/seed-data/catalog-translations-pt.json
 
+# Starter data-asset catalog (common named data types like "Credit card
+# number", "Session token") — idempotent create-if-missing by name, same
+# pattern as the catalog expansion above.
+bun run scripts/apply-data-asset-seed.ts prisma/seed-data/data-assets-seed.json
+
 exec bun run src/main.ts

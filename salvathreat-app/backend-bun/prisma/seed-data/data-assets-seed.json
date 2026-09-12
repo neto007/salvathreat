@@ -1,0 +1,48 @@
+[
+  { "name": "Full name", "description": "A person's given and family name.", "tags": ["pii"] },
+  { "name": "Email address", "description": "A person's email address.", "tags": ["pii"] },
+  { "name": "Phone number", "description": "A person's phone or mobile number.", "tags": ["pii"] },
+  { "name": "Physical address", "description": "A person's home, billing, or shipping address.", "tags": ["pii"] },
+  { "name": "Date of birth", "description": "A person's birth date.", "tags": ["pii"] },
+  { "name": "Government ID number", "description": "A national identification number (SSN, CPF, national ID card number, etc.).", "tags": ["pii"] },
+  { "name": "Passport number", "description": "A person's passport number.", "tags": ["pii"] },
+  { "name": "Driver's license number", "description": "A person's driver's license number.", "tags": ["pii"] },
+  { "name": "IP address", "description": "A client or user's IP address, logged or stored.", "tags": ["pii"] },
+  { "name": "Device identifier", "description": "A device fingerprint, advertising ID, or hardware serial tied to a specific user.", "tags": ["pii"] },
+  { "name": "Biometric data", "description": "Fingerprint, facial recognition template, voiceprint, or similar biometric identifier.", "tags": ["pii"] },
+  { "name": "Profile photo", "description": "A user-uploaded photo or facial image.", "tags": ["pii"] },
+
+  { "name": "Password hash", "description": "A hashed (never plaintext) user password.", "tags": ["credentials"] },
+  { "name": "API key", "description": "A secret key used to authenticate API requests.", "tags": ["credentials"] },
+  { "name": "Session token", "description": "A token or cookie identifying an authenticated user session.", "tags": ["credentials"] },
+  { "name": "OAuth access token", "description": "A short-lived OAuth2 access token.", "tags": ["credentials"] },
+  { "name": "OAuth refresh token", "description": "A long-lived OAuth2 refresh token.", "tags": ["credentials"] },
+  { "name": "Private encryption key", "description": "A private key used for signing or decryption.", "tags": ["credentials"] },
+  { "name": "MFA secret", "description": "A TOTP seed or other multi-factor authentication secret.", "tags": ["credentials"] },
+  { "name": "SSH key", "description": "A private SSH key used for server or repository access.", "tags": ["credentials"] },
+
+  { "name": "Credit card number", "description": "A payment card's primary account number (PAN).", "tags": ["financial", "pii"] },
+  { "name": "Card CVV", "description": "A payment card's security code.", "tags": ["financial"] },
+  { "name": "Bank account number", "description": "A bank account or IBAN number.", "tags": ["financial", "pii"] },
+  { "name": "Payment transaction record", "description": "A record of an individual payment or charge.", "tags": ["financial"] },
+  { "name": "Billing address", "description": "The address associated with a payment method.", "tags": ["financial", "pii"] },
+  { "name": "Tax identification number", "description": "A tax ID (EIN, CNPJ, VAT number, etc.).", "tags": ["financial", "pii"] },
+  { "name": "Cryptocurrency wallet address", "description": "A blockchain wallet address associated with a user.", "tags": ["financial"] },
+  { "name": "Salary information", "description": "An employee's compensation or payroll data.", "tags": ["financial", "pii"] },
+
+  { "name": "Medical record", "description": "A patient's clinical history or medical chart.", "tags": ["health", "pii"] },
+  { "name": "Diagnosis", "description": "A specific medical diagnosis or condition.", "tags": ["health", "pii"] },
+  { "name": "Prescription data", "description": "Medication, dosage, or prescription details.", "tags": ["health", "pii"] },
+  { "name": "Health insurance ID", "description": "A health insurance policy or member ID number.", "tags": ["health", "pii"] },
+  { "name": "Genetic data", "description": "DNA sequencing results or other genetic information.", "tags": ["health", "pii"] },
+
+  { "name": "Source code", "description": "Proprietary application or infrastructure source code.", "tags": ["proprietary"] },
+  { "name": "Trade secret", "description": "Confidential business logic, algorithm, or formula.", "tags": ["proprietary"] },
+  { "name": "Internal financial report", "description": "Unpublished revenue, forecast, or financial statement.", "tags": ["proprietary"] },
+  { "name": "Unreleased product design", "description": "Confidential product roadmap, design, or specification.", "tags": ["proprietary"] },
+  { "name": "Customer contract", "description": "A signed agreement with pricing or terms specific to a customer.", "tags": ["proprietary"] },
+
+  { "name": "Public product catalog", "description": "Publicly listed product names, prices, and descriptions.", "tags": ["public"] },
+  { "name": "Marketing content", "description": "Public-facing marketing copy, images, or campaign assets.", "tags": ["public"] },
+  { "name": "Public API documentation", "description": "Publicly published API reference documentation.", "tags": ["public"] }
+]
