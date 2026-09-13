@@ -17,7 +17,9 @@ export const DATA_ASSET_TAGS = [
 	"public",
 ] as const;
 
-const TagsSchema = z.array(z.enum(DATA_ASSET_TAGS)).default([]);
+const TagsSchema = z
+	.array(z.enum(DATA_ASSET_TAGS))
+	.default([]);
 
 export const DataAssetCreateSchema = z.object({
 	name: z.string().min(1),

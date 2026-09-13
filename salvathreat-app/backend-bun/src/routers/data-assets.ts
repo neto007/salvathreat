@@ -25,9 +25,7 @@ dataAssetsRouter.use("*", requireAuth);
 dataAssetsRouter.get("/", async (c) => {
 	const search = c.req.query("search")?.trim();
 	const skip = parseIntQueryParam("skip", c.req.query("skip"), { default: 0 });
-	const limit = parseIntQueryParam("limit", c.req.query("limit"), {
-		default: 200,
-	});
+	const limit = parseIntQueryParam("limit", c.req.query("limit"), { default: 200 });
 
 	const where = search
 		? { name: { contains: search, mode: "insensitive" as const } }
@@ -64,10 +62,7 @@ dataAssetsRouter.put("/:id", async (c) => {
 	const id = parseIntPathParam("id", c.req.param("id"));
 	const user = getCurrentUser(c);
 	requireStandardOrAdmin(user);
-	const { data: body, raw } = await parseJsonBodyWithRaw(
-		c,
-		DataAssetUpdateSchema,
-	);
+	const { data: body, raw } = await parseJsonBodyWithRaw(c, DataAssetUpdateSchema);
 
 	const existing = await prisma.data_assets.findUnique({ where: { id } });
 	if (!existing) throw new HttpError(404, `Data asset with id ${id} not found`);
@@ -75,17 +70,13 @@ dataAssetsRouter.put("/:id", async (c) => {
 		throw new HttpError(403, "You can only edit data assets you created");
 	}
 
-	const rawKeys =
-		raw && typeof raw === "object" ? Object.keys(raw as object) : [];
+	const rawKeys = raw && typeof raw === "object" ? Object.keys(raw as object) : [];
 	const updateData: Record<string, unknown> = {};
 	for (const key of rawKeys) {
 		if (key in body) updateData[key] = (body as Record<string, unknown>)[key];
 	}
 
-	const updated = await prisma.data_assets.update({
-		where: { id },
-		data: updateData,
-	});
+	const updated = await prisma.data_assets.update({ where: { id }, data: updateData });
 	return c.json(serializeDataAsset(updated));
 });
 

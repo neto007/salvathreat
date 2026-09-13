@@ -26,10 +26,7 @@ function deps(overrides: Partial<ToolDeps> = {}): ToolDeps {
 
 beforeAll(async () => {
 	const product = await prisma.products.create({
-		data: {
-			name: "bun-test-component-context-product",
-			users: { connect: { id: 1 } },
-		},
+		data: { name: "bun-test-component-context-product", users: { connect: { id: 1 } } },
 	});
 	productId = product.id;
 
@@ -41,21 +38,11 @@ beforeAll(async () => {
 			diagram_data: {
 				nodes: [
 					// Exact slug match against `component_templates.slug`.
-					{
-						id: "db",
-						data: {
-							label: "Postgres",
-							type: "datastore",
-							technology: "postgresql",
-						},
-					},
+					{ id: "db", data: { label: "Postgres", type: "datastore", technology: "postgresql" } },
 					// Short-form technology ("aws-sqs") that only prefix-matches
 					// the real library slug ("aws-sqs-sns") — the case this
 					// session's fix addresses.
-					{
-						id: "queue",
-						data: { label: "Queue", type: "datastore", technology: "aws-sqs" },
-					},
+					{ id: "queue", data: { label: "Queue", type: "datastore", technology: "aws-sqs" } },
 					// No technology set at all — must not error, must report empty.
 					{ id: "api", data: { label: "API", type: "process" } },
 				],
@@ -74,11 +61,7 @@ afterAll(async () => {
 describe("getDiagramContext component-template matching", () => {
 	test("exact slug match surfaces curated threats/mitigations", async () => {
 		const result = (await getDiagramContext(deps())) as {
-			elements: {
-				id: string;
-				component_template: string | null;
-				component_threats: unknown[];
-			}[];
+			elements: { id: string; component_template: string | null; component_threats: unknown[] }[];
 		};
 		const db = result.elements.find((e) => e.id === "db");
 		expect(db?.component_template).toBe("PostgreSQL");
@@ -87,11 +70,7 @@ describe("getDiagramContext component-template matching", () => {
 
 	test("prefix match ('aws-sqs' -> 'aws-sqs-sns') still resolves a component", async () => {
 		const result = (await getDiagramContext(deps())) as {
-			elements: {
-				id: string;
-				component_template: string | null;
-				component_threats: unknown[];
-			}[];
+			elements: { id: string; component_template: string | null; component_threats: unknown[] }[];
 		};
 		const queue = result.elements.find((e) => e.id === "queue");
 		expect(queue?.component_template).toBe("AWS SQS / SNS");
@@ -100,11 +79,7 @@ describe("getDiagramContext component-template matching", () => {
 
 	test("element with no technology gets no curated threats, no error", async () => {
 		const result = (await getDiagramContext(deps())) as {
-			elements: {
-				id: string;
-				component_template: string | null;
-				component_threats: unknown[];
-			}[];
+			elements: { id: string; component_template: string | null; component_threats: unknown[] }[];
 		};
 		const api = result.elements.find((e) => e.id === "api");
 		expect(api?.component_template).toBeNull();

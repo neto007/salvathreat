@@ -14,8 +14,8 @@
 import type { Static } from "typebox";
 import { Type } from "typebox";
 import { prisma } from "../database";
-import { calculateRisk } from "../services/risk";
 import { computeAutoLayout } from "./diagram-layout";
+import { calculateRisk } from "../services/risk";
 
 export interface Proposal {
 	id: string;
@@ -117,10 +117,7 @@ function computeBoundaryMembership(nodes: DiagramNode[]): Map<string, string> {
 
 	for (const node of nodes) {
 		if (!node.id || node.data?.type === "boundary") continue;
-		const size = {
-			w: node.width ?? DEFAULT_NODE_SIZE.w,
-			h: node.height ?? DEFAULT_NODE_SIZE.h,
-		};
+		const size = { w: node.width ?? DEFAULT_NODE_SIZE.w, h: node.height ?? DEFAULT_NODE_SIZE.h };
 		const cx = (node.position?.x ?? 0) + size.w / 2;
 		const cy = (node.position?.y ?? 0) + size.h / 2;
 		for (const boundary of boundaries) {
@@ -129,10 +126,7 @@ function computeBoundaryMembership(nodes: DiagramNode[]): Map<string, string> {
 			const bw = boundary.width ?? 0;
 			const bh = boundary.height ?? 0;
 			if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh) {
-				membership.set(
-					node.id,
-					boundary.data?.label ?? boundary.id ?? "Boundary",
-				);
+				membership.set(node.id, boundary.data?.label ?? boundary.id ?? "Boundary");
 				break;
 			}
 		}
@@ -215,9 +209,7 @@ export async function getDiagramContext(deps: ToolDeps) {
 				},
 			})
 		: [];
-	const componentBySlug = new Map(
-		allComponentTemplates.map((c) => [c.slug, c]),
-	);
+	const componentBySlug = new Map(allComponentTemplates.map((c) => [c.slug, c]));
 
 	function resolveComponent(technology: string) {
 		const exact = componentBySlug.get(technology);
@@ -260,22 +252,12 @@ export async function getDiagramContext(deps: ToolDeps) {
 			const threats = linkedThreats.filter((t) => t.diagram_id === d.id);
 			const highestSeverity = threats.reduce<string | null>((worst, t) => {
 				if (!t.severity) return worst;
-				if (
-					!worst ||
-					SEVERITY_RANK.indexOf(t.severity) > SEVERITY_RANK.indexOf(worst)
-				) {
+				if (!worst || SEVERITY_RANK.indexOf(t.severity) > SEVERITY_RANK.indexOf(worst)) {
 					return t.severity;
 				}
 				return worst;
 			}, null);
-			return [
-				d.id,
-				{
-					name: d.name,
-					threat_count: threats.length,
-					highest_severity: highestSeverity,
-				},
-			];
+			return [d.id, { name: d.name, threat_count: threats.length, highest_severity: highestSeverity }];
 		}),
 	);
 
@@ -303,16 +285,10 @@ export async function getDiagramContext(deps: ToolDeps) {
 			// hand-picked for this exact technology, not just its element type.
 			component_template: component ? component.name : null,
 			component_threats: component
-				? component.component_template_threats.map((ct) => ({
-						id: ct.threats.id,
-						name: ct.threats.name,
-					}))
+				? component.component_template_threats.map((ct) => ({ id: ct.threats.id, name: ct.threats.name }))
 				: [],
 			component_mitigations: component
-				? component.component_template_mitigations.map((cm) => ({
-						id: cm.mitigations.id,
-						name: cm.mitigations.name,
-					}))
+				? component.component_template_mitigations.map((cm) => ({ id: cm.mitigations.id, name: cm.mitigations.name }))
 				: [],
 			// Non-null means this element is a collapsed reference to another
 			// diagram that already has its own detailed threat model — see the
@@ -508,14 +484,12 @@ const ProposeThreatParams = Type.Object({
 	impact: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
 	translated_name: Type.Optional(
 		Type.String({
-			description:
-				"This KB threat's `name`, translated into the language you're responding in (per the 'Response language' instruction). Required whenever you're responding in a non-English language — the catalog itself is English-only, and showing an English name next to Portuguese (or other-language) reasoning looks broken. Omit when responding in English.",
+			description: "This KB threat's `name`, translated into the language you're responding in (per the 'Response language' instruction). Required whenever you're responding in a non-English language — the catalog itself is English-only, and showing an English name next to Portuguese (or other-language) reasoning looks broken. Omit when responding in English.",
 		}),
 	),
 	translated_description: Type.Optional(
 		Type.String({
-			description:
-				"This KB threat's `description`, translated the same way as `translated_name`. Omit when responding in English.",
+			description: "This KB threat's `description`, translated the same way as `translated_name`. Omit when responding in English.",
 		}),
 	),
 });
@@ -577,9 +551,8 @@ export async function proposeThreat(
 		element_type,
 		element_label: await getElementLabel(deps, element_id),
 		threat_id,
-		name:
-			args.translated_name || (threat ? threat.name : `Threat #${threat_id}`),
-		description: args.translated_description ?? threat?.description ?? "",
+		name: args.translated_name || (threat ? threat.name : `Threat #${threat_id}`),
+		description: args.translated_description ?? (threat?.description ?? ""),
 		category: threat?.category ?? null,
 		model_id: deps.modelId,
 		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
@@ -608,14 +581,12 @@ const ProposeMitigationParams = Type.Object({
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
 	translated_name: Type.Optional(
 		Type.String({
-			description:
-				"This KB mitigation's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language. Omit when responding in English.",
+			description: "This KB mitigation's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language. Omit when responding in English.",
 		}),
 	),
 	translated_description: Type.Optional(
 		Type.String({
-			description:
-				"This KB mitigation's `description`, translated the same way as `translated_name`. Omit when responding in English.",
+			description: "This KB mitigation's `description`, translated the same way as `translated_name`. Omit when responding in English.",
 		}),
 	),
 });
@@ -682,9 +653,8 @@ export async function proposeMitigation(
 		element_type,
 		element_label: await getElementLabel(deps, element_id),
 		mitigation_id,
-		name:
-			args.translated_name || (mit ? mit.name : `Mitigation #${mitigation_id}`),
-		description: args.translated_description ?? mit?.description ?? "",
+		name: args.translated_name || (mit ? mit.name : `Mitigation #${mitigation_id}`),
+		description: args.translated_description ?? (mit?.description ?? ""),
 		category: mit?.category ?? null,
 		model_id: deps.modelId,
 		pending_model_proposal_id: modelProposalId || deps.pendingModelProposalId,
@@ -789,39 +759,12 @@ const NODE_TYPES = ["process", "datastore", "external", "boundary"] as const;
 // AUTHORIZATION_OPTIONS so a flow the agent proposes renders with the exact
 // same picker values a human editing it by hand would see.
 const PROTOCOLS = [
-	"https",
-	"http",
-	"grpc",
-	"websocket",
-	"wss",
-	"tcp",
-	"jdbc",
-	"amqp",
-	"mqtt",
-	"kafka",
-	"smtp",
-	"ldap",
-	"ipc",
-	"other",
+	"https", "http", "grpc", "websocket", "wss", "tcp",
+	"jdbc", "amqp", "mqtt", "kafka", "smtp", "ldap", "ipc", "other",
 ] as const;
-const DATA_TAGS = [
-	"pii",
-	"credentials",
-	"financial",
-	"health",
-	"proprietary",
-	"public",
-] as const;
+const DATA_TAGS = ["pii", "credentials", "financial", "health", "proprietary", "public"] as const;
 const AUTHENTICATION = [
-	"none",
-	"api_key",
-	"basic",
-	"oauth2",
-	"jwt",
-	"mtls",
-	"session_cookie",
-	"sso",
-	"other",
+	"none", "api_key", "basic", "oauth2", "jwt", "mtls", "session_cookie", "sso", "other",
 ] as const;
 const AUTHORIZATION = ["none", "technical_user", "end_user"] as const;
 
@@ -829,33 +772,28 @@ const ProposeDiagramCreationParams = Type.Object({
 	elements: Type.Array(
 		Type.Object({
 			id: Type.String({
-				description:
-					"A short, stable, unique slug for this element, e.g. 'web-app' or 'user-db'.",
+				description: "A short, stable, unique slug for this element, e.g. 'web-app' or 'user-db'.",
 			}),
 			label: Type.String(),
 			type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
 			boundary_id: Type.Optional(
 				Type.String({
-					description:
-						"The `id` of a 'boundary'-type element in this same list that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary). Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
+					description: "The `id` of a 'boundary'-type element in this same list that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary). Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
 				}),
 			),
 			internet_facing: Type.Optional(
 				Type.Boolean({
-					description:
-						"Whether this element is directly reachable from the public internet — independent of `boundary_id`. Being outside a network boundary (e.g. a managed cloud service like S3/CloudWatch reached over the provider's own backbone) does NOT by itself mean internet-facing; conversely something inside a boundary can still be internet-facing (a public-facing load balancer in a VPC). Infer from any concrete signal in the input: an explicit 'internet-facing'/'public' scheme or listener, a security group/firewall rule allowing 0.0.0.0/0 or ::/0 ingress, a storage bucket/object with public read/list access NOT blocked, a database with 'publicly accessible' set true, an API Gateway with a public (not private) endpoint type. If the input explicitly blocks/denies public access (e.g. all public-access-block flags true) or says 'internal'/'private', set this to false — don't leave it unset just because the resource happens to sit outside a boundary. Omit only when there is truly no signal either way.",
+					description: "Whether this element is directly reachable from the public internet — independent of `boundary_id`. Being outside a network boundary (e.g. a managed cloud service like S3/CloudWatch reached over the provider's own backbone) does NOT by itself mean internet-facing; conversely something inside a boundary can still be internet-facing (a public-facing load balancer in a VPC). Infer from any concrete signal in the input: an explicit 'internet-facing'/'public' scheme or listener, a security group/firewall rule allowing 0.0.0.0/0 or ::/0 ingress, a storage bucket/object with public read/list access NOT blocked, a database with 'publicly accessible' set true, an API Gateway with a public (not private) endpoint type. If the input explicitly blocks/denies public access (e.g. all public-access-block flags true) or says 'internal'/'private', set this to false — don't leave it unset just because the resource happens to sit outside a boundary. Omit only when there is truly no signal either way.",
 				}),
 			),
 			encrypted_at_rest: Type.Optional(
 				Type.Boolean({
-					description:
-						"Whether data stored by this element is encrypted at rest. Only meaningful for `type: 'datastore'` — omit entirely for process/external/boundary elements. Set `true` on an explicit 'encryption enabled'/'encrypted' storage flag (e.g. RDS storage_encrypted, S3 default encryption, EBS/volume encryption), `false` when the input explicitly shows encryption disabled or absent, and omit when there's no signal either way — don't assume encrypted by default.",
+					description: "Whether data stored by this element is encrypted at rest. Only meaningful for `type: 'datastore'` — omit entirely for process/external/boundary elements. Set `true` on an explicit 'encryption enabled'/'encrypted' storage flag (e.g. RDS storage_encrypted, S3 default encryption, EBS/volume encryption), `false` when the input explicitly shows encryption disabled or absent, and omit when there's no signal either way — don't assume encrypted by default.",
 				}),
 			),
 			technology: Type.Optional(
 				Type.String({
-					description:
-						"Cosmetic-only slug identifying the concrete vendor/product this element represents, purely to pick a recognizable icon on the canvas — never used for threat analysis. Only set it when the input names (or clearly implies) a SPECIFIC product, not a generic category: a cloud resource type string like `aws_lambda_function`/`aws_rds_instance`/`google_compute_instance`/`azurerm_function_app` → a short kebab-case slug of the product name, e.g. 'aws-lambda', 'aws-rds', 'gcp-compute-engine', 'azure-functions' (provider prefix + product words, lowercase, hyphenated — don't worry about getting the exact internal name right, a close approximation is matched fuzzily). For common self-hosted/OSS technology named explicitly (e.g. 'Postgres database', 'Redis cache', 'Kafka topic', 'nginx reverse proxy', 'Docker container', 'Kubernetes pod') use the bare product name, e.g. 'postgresql', 'redis', 'kafka', 'nginx', 'docker', 'kubernetes'. Omit entirely for generic/unnamed elements ('the API', 'a database', 'the frontend') — never invent a vendor that wasn't stated or implied.",
+					description: "Cosmetic-only slug identifying the concrete vendor/product this element represents, purely to pick a recognizable icon on the canvas — never used for threat analysis. Only set it when the input names (or clearly implies) a SPECIFIC product, not a generic category: a cloud resource type string like `aws_lambda_function`/`aws_rds_instance`/`google_compute_instance`/`azurerm_function_app` → a short kebab-case slug of the product name, e.g. 'aws-lambda', 'aws-rds', 'gcp-compute-engine', 'azure-functions' (provider prefix + product words, lowercase, hyphenated — don't worry about getting the exact internal name right, a close approximation is matched fuzzily). For common self-hosted/OSS technology named explicitly (e.g. 'Postgres database', 'Redis cache', 'Kafka topic', 'nginx reverse proxy', 'Docker container', 'Kubernetes pod') use the bare product name, e.g. 'postgresql', 'redis', 'kafka', 'nginx', 'docker', 'kubernetes'. Omit entirely for generic/unnamed elements ('the API', 'a database', 'the frontend') — never invent a vendor that wasn't stated or implied.",
 				}),
 			),
 		}),
@@ -863,61 +801,41 @@ const ProposeDiagramCreationParams = Type.Object({
 	),
 	flows: Type.Array(
 		Type.Object({
-			from: Type.String({
-				description: "Source element id, matching one of `elements[].id`.",
-			}),
-			to: Type.String({
-				description: "Target element id, matching one of `elements[].id`.",
-			}),
+			from: Type.String({ description: "Source element id, matching one of `elements[].id`." }),
+			to: Type.String({ description: "Target element id, matching one of `elements[].id`." }),
 			label: Type.Optional(
 				Type.String({
-					description:
-						"SHORT label rendered directly on the diagram edge — 2-5 words max (e.g. 'Login (HTTPS)', 'Reads/writes'). Never a full sentence or a list of endpoints/details; put that in `reasoning` instead. Long labels overlap other elements on the canvas.",
+					description: "SHORT label rendered directly on the diagram edge — 2-5 words max (e.g. 'Login (HTTPS)', 'Reads/writes'). Never a full sentence or a list of endpoints/details; put that in `reasoning` instead. Long labels overlap other elements on the canvas.",
 				}),
 			),
 			protocol: Type.Optional(
-				Type.Union(
-					PROTOCOLS.map((p) => Type.Literal(p)),
-					{
-						description:
-							"The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
-					},
-				),
+				Type.Union(PROTOCOLS.map((p) => Type.Literal(p)), {
+					description: "The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
+				}),
 			),
 			encrypted: Type.Optional(
 				Type.Boolean({
-					description:
-						"Whether this flow is encrypted in transit. Infer from protocol when obvious (https/grpc/wss/ipc -> true; http/tcp/amqp/mqtt/kafka/smtp -> false unless stated otherwise).",
+					description: "Whether this flow is encrypted in transit. Infer from protocol when obvious (https/grpc/wss/ipc -> true; http/tcp/amqp/mqtt/kafka/smtp -> false unless stated otherwise).",
 				}),
 			),
 			data_tags: Type.Optional(
 				Type.Array(Type.Union(DATA_TAGS.map((d) => Type.Literal(d))), {
-					description:
-						"What kind(s) of data this flow carries, only when the description makes it reasonably clear (e.g. 'user logs in' -> ['credentials']; 'processes a payment' -> ['financial']). Omit rather than guess.",
+					description: "What kind(s) of data this flow carries, only when the description makes it reasonably clear (e.g. 'user logs in' -> ['credentials']; 'processes a payment' -> ['financial']). Omit rather than guess.",
 				}),
 			),
 			authentication: Type.Optional(
-				Type.Union(
-					AUTHENTICATION.map((a) => Type.Literal(a)),
-					{
-						description:
-							"How the CALLER authenticates for this flow, when stated or clearly implied: 'none' (explicitly unauthenticated/anonymous), 'api_key', 'basic' (HTTP basic auth), 'oauth2', 'jwt' (bearer token), 'mtls' (mutual TLS/client cert), 'session_cookie', 'sso' (SAML/enterprise SSO), 'other' (some other named scheme). Omit if the input says nothing about authentication — never default to 'none' just because it wasn't mentioned.",
-					},
-				),
+				Type.Union(AUTHENTICATION.map((a) => Type.Literal(a)), {
+					description: "How the CALLER authenticates for this flow, when stated or clearly implied: 'none' (explicitly unauthenticated/anonymous), 'api_key', 'basic' (HTTP basic auth), 'oauth2', 'jwt' (bearer token), 'mtls' (mutual TLS/client cert), 'session_cookie', 'sso' (SAML/enterprise SSO), 'other' (some other named scheme). Omit if the input says nothing about authentication — never default to 'none' just because it wasn't mentioned.",
+				}),
 			),
 			authorization: Type.Optional(
-				Type.Union(
-					AUTHORIZATION.map((a) => Type.Literal(a)),
-					{
-						description:
-							"How access is authorized once authenticated: 'none' (any authenticated caller gets full access, no per-caller check), 'technical_user' (a single shared service-account/role is used regardless of which end user triggered the call — the callee can't distinguish end users), 'end_user' (the end user's own identity/permissions are checked or propagated through, e.g. row-level access control tied to the logged-in user). Omit if genuinely unclear.",
-					},
-				),
+				Type.Union(AUTHORIZATION.map((a) => Type.Literal(a)), {
+					description: "How access is authorized once authenticated: 'none' (any authenticated caller gets full access, no per-caller check), 'technical_user' (a single shared service-account/role is used regardless of which end user triggered the call — the callee can't distinguish end users), 'end_user' (the end user's own identity/permissions are checked or propagated through, e.g. row-level access control tied to the logged-in user). Omit if genuinely unclear.",
+				}),
 			),
 			data_asset_names: Type.Optional(
 				Type.Array(Type.String(), {
-					description:
-						'Named, specific data type(s) this flow carries, when the input names a concrete kind of data (not a generic category) — e.g. "Credit card number", "User email address", "Session token", "Patient diagnosis". These are matched against a shared data-asset catalog by name (case-insensitive) and reused if a matching entry already exists, or created new if not — that decision happens only after the user approves this proposal, never before. Use short, specific, human-readable names (title case, no ids) so they naturally match existing catalog entries instead of creating near-duplicates (e.g. always \'Credit card number\', not sometimes \'Card Number\' and sometimes \'CC number\'). Omit for generic/unnamed data — this is for a NAMED data type the input actually calls out, not a restatement of `data_tags`.',
+					description: "Named, specific data type(s) this flow carries, when the input names a concrete kind of data (not a generic category) — e.g. \"Credit card number\", \"User email address\", \"Session token\", \"Patient diagnosis\". These are matched against a shared data-asset catalog by name (case-insensitive) and reused if a matching entry already exists, or created new if not — that decision happens only after the user approves this proposal, never before. Use short, specific, human-readable names (title case, no ids) so they naturally match existing catalog entries instead of creating near-duplicates (e.g. always 'Credit card number', not sometimes 'Card Number' and sometimes 'CC number'). Omit for generic/unnamed data — this is for a NAMED data type the input actually calls out, not a restatement of `data_tags`.",
 				}),
 			),
 		}),
@@ -930,40 +848,28 @@ export async function proposeDiagramCreation(
 	args: Static<typeof ProposeDiagramCreationParams>,
 ): Promise<string> {
 	const { elements, flows, reasoning } = args;
-	deps.emit(
-		`Laying out ${elements.length} elements and ${flows.length} data flows…`,
-	);
+	deps.emit(`Laying out ${elements.length} elements and ${flows.length} data flows…`);
 
 	const knownIds = new Set(elements.map((e) => e.id));
-	const badFlows = flows.filter(
-		(f) => !knownIds.has(f.from) || !knownIds.has(f.to),
-	);
+	const badFlows = flows.filter((f) => !knownIds.has(f.from) || !knownIds.has(f.to));
 	if (badFlows.length > 0) {
 		return `Error: flow(s) reference unknown element id(s): ${badFlows
 			.map((f) => `${f.from} -> ${f.to}`)
 			.join(", ")}. Every 'from'/'to' must match an 'elements[].id'.`;
 	}
 
-	const boundaryIds = new Set(
-		elements.filter((e) => e.type === "boundary").map((e) => e.id),
-	);
-	const badBoundaryRefs = elements.filter(
-		(e) => e.boundary_id && !boundaryIds.has(e.boundary_id),
-	);
+	const boundaryIds = new Set(elements.filter((e) => e.type === "boundary").map((e) => e.id));
+	const badBoundaryRefs = elements.filter((e) => e.boundary_id && !boundaryIds.has(e.boundary_id));
 	if (badBoundaryRefs.length > 0) {
 		return `Error: element(s) have an invalid 'boundary_id': ${badBoundaryRefs
 			.map((e) => e.id)
-			.join(
-				", ",
-			)}. 'boundary_id' must reference an element with type 'boundary'.`;
+			.join(", ")}. 'boundary_id' must reference an element with type 'boundary'.`;
 	}
 	// Boundaries may nest inside other boundaries (boundary_id on a boundary
 	// element), but never cyclically — walk each boundary's boundary_id chain
 	// and reject if it ever loops back to itself.
 	const boundaryParentOf = new Map(
-		elements
-			.filter((e) => e.type === "boundary")
-			.map((e) => [e.id, e.boundary_id] as const),
+		elements.filter((e) => e.type === "boundary").map((e) => [e.id, e.boundary_id] as const),
 	);
 	const cyclicBoundaries = elements.filter((e) => {
 		if (e.type !== "boundary" || !e.boundary_id) return false;
@@ -1263,14 +1169,12 @@ const ThreatBatchItem = Type.Object({
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
 	translated_name: Type.Optional(
 		Type.String({
-			description:
-				"This KB threat's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language — the catalog is English-only. Omit when responding in English.",
+			description: "This KB threat's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language — the catalog is English-only. Omit when responding in English.",
 		}),
 	),
 	translated_description: Type.Optional(
 		Type.String({
-			description:
-				"This KB threat's `description`, translated the same way as `translated_name`. Omit when responding in English.",
+			description: "This KB threat's `description`, translated the same way as `translated_name`. Omit when responding in English.",
 		}),
 	),
 });
@@ -1335,10 +1239,8 @@ export async function proposeThreatsBatch(
 			element_type: item.element_type,
 			element_label: await getElementLabel(deps, item.element_id),
 			threat_id: item.threat_id,
-			name:
-				item.translated_name ||
-				(threat ? threat.name : `Threat #${item.threat_id}`),
-			description: item.translated_description ?? threat?.description ?? "",
+			name: item.translated_name || (threat ? threat.name : `Threat #${item.threat_id}`),
+			description: item.translated_description ?? (threat?.description ?? ""),
 			category: threat?.category ?? null,
 			model_id: deps.modelId,
 			pending_model_proposal_id:
@@ -1373,14 +1275,12 @@ const MitigationBatchItem = Type.Object({
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
 	translated_name: Type.Optional(
 		Type.String({
-			description:
-				"This KB mitigation's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language. Omit when responding in English.",
+			description: "This KB mitigation's `name`, translated into the language you're responding in. Required whenever you're responding in a non-English language. Omit when responding in English.",
 		}),
 	),
 	translated_description: Type.Optional(
 		Type.String({
-			description:
-				"This KB mitigation's `description`, translated the same way as `translated_name`. Omit when responding in English.",
+			description: "This KB mitigation's `description`, translated the same way as `translated_name`. Omit when responding in English.",
 		}),
 	),
 });
@@ -1455,10 +1355,8 @@ export async function proposeMitigationsBatch(
 			element_type: item.element_type,
 			element_label: await getElementLabel(deps, item.element_id),
 			mitigation_id: item.mitigation_id,
-			name:
-				item.translated_name ||
-				(mit ? mit.name : `Mitigation #${item.mitigation_id}`),
-			description: item.translated_description ?? mit?.description ?? "",
+			name: item.translated_name || (mit ? mit.name : `Mitigation #${item.mitigation_id}`),
+			description: item.translated_description ?? (mit?.description ?? ""),
 			category: mit?.category ?? null,
 			model_id: deps.modelId,
 			pending_model_proposal_id:
