@@ -660,6 +660,7 @@ export async function approveProposal(
 			data?: Record<string, unknown>;
 			width?: number;
 			height?: number;
+			position?: { x?: number; y?: number };
 			[k: string]: unknown;
 		}
 		interface ExistingEdge {
@@ -683,7 +684,9 @@ export async function approveProposal(
 		// Reconciliation, not a blind append: an existing node/edge that a
 		// `diagram_node_updates`/`diagram_edge_updates` patch targets is
 		// merged in place (its position/other fields are left alone unless
-		// the patch says otherwise); everything else in `currentData` passes
+		// the patch says otherwise — `x`/`y` are only ever set when the
+		// agent is actively moving an existing element into a different
+		// existing boundary); everything else in `currentData` passes
 		// through untouched. Only entries with no existing match are new.
 		const mergedNodes = [
 			...(currentData.nodes ?? []).map((n) => {
@@ -694,6 +697,12 @@ export async function approveProposal(
 					data: { ...(n.data ?? {}), ...patch.data },
 					...(patch.width !== undefined && { width: patch.width }),
 					...(patch.height !== undefined && { height: patch.height }),
+					...((patch.x !== undefined || patch.y !== undefined) && {
+						position: {
+							x: patch.x ?? n.position?.x ?? 0,
+							y: patch.y ?? n.position?.y ?? 0,
+						},
+					}),
 				};
 			}),
 			...(proposal.diagram_nodes ?? []),
@@ -874,6 +883,7 @@ export async function approveProposal(
 				impact: proposal.impact,
 				risk_score: proposal.risk_score,
 				severity: proposal.severity,
+				comments: proposal.risk_comment,
 			},
 		});
 		result = {
@@ -979,6 +989,7 @@ export async function approveProposal(
 					impact: proposal.impact,
 					risk_score: proposal.risk_score,
 					severity: proposal.severity,
+					comments: proposal.risk_comment,
 				},
 			}));
 		result = {

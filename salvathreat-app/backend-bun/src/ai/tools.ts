@@ -38,6 +38,8 @@ export interface Proposal {
 	impact?: number | null;
 	risk_score?: number | null;
 	severity?: string | null;
+	/** Short justification for the likelihood/impact score, saved into `diagram_threats.comments` on approval — set only when the score isn't self-evident from `reasoning` alone (e.g. a borderline call, or a factor a reviewer might not otherwise notice). */
+	risk_comment?: string | null;
 	for_threat_proposal_id?: string | null;
 	linked_threat_kb_id?: number | null;
 	diagram_threat_id?: number;
@@ -45,12 +47,14 @@ export interface Proposal {
 	/** Full ReactFlow-shaped BRAND NEW nodes/edges from `computeAutoLayout`, ready to append to `diagram_data` verbatim on approval. */
 	diagram_nodes?: import("./diagram-layout").LayoutOutputNode[];
 	diagram_edges?: import("./diagram-layout").LayoutOutputEdge[];
-	/** Field patches for nodes that already exist in the diagram (matched by real id) — reconciliation updates an existing node's `data` in place instead of duplicating it. Position/size are left untouched unless `width`/`height` are given (used when growing an existing boundary to fit new members). */
+	/** Field patches for nodes that already exist in the diagram (matched by real id) — reconciliation updates an existing node's `data` in place instead of duplicating it. Position/size are left untouched unless `width`/`height` (growing an existing boundary to fit new/moved members) or `x`/`y` (moving an existing element into a different existing boundary) are given. */
 	diagram_node_updates?: {
 		id: string;
 		data: Record<string, unknown>;
 		width?: number;
 		height?: number;
+		x?: number;
+		y?: number;
 	}[];
 	/** Field patches for edges that already exist in the diagram (matched by `source`+`target` pair) — same reconciliation idea as `diagram_node_updates`. */
 	diagram_edge_updates?: {
@@ -554,8 +558,24 @@ const ProposeThreatParams = Type.Object({
 	reasoning: Type.String(),
 	confidence: Type.Optional(Type.String({ default: "medium" })),
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
-	likelihood: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
-	impact: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+	likelihood: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How likely this specific threat is to be exploited on THIS element/flow, 1 (rare) to 5 (near-certain) — judge from the diagram's actual signals (internet-facing?, authentication/authorization present?, encryption in transit/at rest?). Set this for every threat during regular analysis — omit only when genuinely unjudgeable.",
+		}),
+	),
+	impact: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How severe the consequence would be if exploited, 1 (negligible) to 5 (catastrophic) — judge from what's actually at stake (data sensitivity, blast radius). Set this for every threat during regular analysis — omit only when genuinely unjudgeable.",
+		}),
+	),
+	risk_comment: Type.Optional(
+		Type.String({
+			description:
+				"A short (1-2 sentence) justification for the score, ONLY when it isn't already obvious from `reasoning`. Omit when self-evident.",
+		}),
+	),
 	translated_name: Type.Optional(
 		Type.String({
 			description:
@@ -653,6 +673,7 @@ export async function proposeThreat(
 		impact,
 		risk_score: riskScore,
 		severity,
+		risk_comment: args.risk_comment ?? null,
 		status: "pending",
 	});
 	return `Threat proposal '${threat ? threat.name : threat_id}' registered as ${proposalId}`;
@@ -1004,6 +1025,8 @@ function mergeNodeUpdate(
 		data: Record<string, unknown>;
 		width?: number;
 		height?: number;
+		x?: number;
+		y?: number;
 	},
 ): void {
 	const existing = list.find((u) => u.id === entry.id);
@@ -1014,6 +1037,8 @@ function mergeNodeUpdate(
 	existing.data = { ...existing.data, ...entry.data };
 	if (entry.width !== undefined) existing.width = entry.width;
 	if (entry.height !== undefined) existing.height = entry.height;
+	if (entry.x !== undefined) existing.x = entry.x;
+	if (entry.y !== undefined) existing.y = entry.y;
 }
 
 export async function proposeDiagramCreation(
@@ -1111,16 +1136,52 @@ export async function proposeDiagramCreation(
 	const newElements = elements.filter((e) => !existingNodeIds.has(e.id));
 	const updateElements = elements.filter((e) => existingNodeIds.has(e.id));
 
+	// Which EXISTING boundary (if any) an existing node's current geometry
+	// puts it inside — used below to detect an update-element that declared
+	// a DIFFERENT `boundary_id` than where it geometrically sits today, so it
+	// can actually be moved there instead of silently keeping its old spot.
+	const existingBoundaryNodes = existingNodes.filter(
+		(n) => n.data?.type === "boundary" && n.id,
+	);
+	function currentBoundaryIdOf(node: DiagramNode): string | null {
+		const size = {
+			w: node.width ?? DEFAULT_NODE_SIZE.w,
+			h: node.height ?? DEFAULT_NODE_SIZE.h,
+		};
+		const cx = (node.position?.x ?? 0) + size.w / 2;
+		const cy = (node.position?.y ?? 0) + size.h / 2;
+		for (const boundary of existingBoundaryNodes) {
+			const bx = boundary.position?.x ?? 0;
+			const by = boundary.position?.y ?? 0;
+			const bw = boundary.width ?? 0;
+			const bh = boundary.height ?? 0;
+			if (cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh) {
+				return boundary.id as string;
+			}
+		}
+		return null;
+	}
+
 	// New elements dropped straight into an ALREADY-EXISTING boundary skip
 	// the fresh dagre layout below — dagre only lays out nodes it's handed in
 	// this same call, so it can't place something relative to a boundary box
 	// it's never seen. These are placed manually instead, stacked beneath
-	// that boundary's current members, growing the boundary to fit.
+	// that boundary's current members, growing the boundary to fit. An
+	// UPDATE element whose declared `boundary_id` differs from where it
+	// geometrically sits today is moved the same way, alongside any brand
+	// new element headed for that same boundary in this call.
 	const intoExistingBoundary = newElements.filter(
 		(e) => e.boundary_id && existingBoundaryIds.has(e.boundary_id),
 	);
 	const forFreshLayout = newElements.filter(
 		(e) => !e.boundary_id || !existingBoundaryIds.has(e.boundary_id),
+	);
+	const movedIntoExistingBoundary = updateElements.filter(
+		(e) =>
+			e.boundary_id &&
+			existingBoundaryIds.has(e.boundary_id) &&
+			e.boundary_id !==
+				currentBoundaryIdOf(existingNodeById.get(e.id) as DiagramNode),
 	);
 
 	const { nodes: laidOutNodes, edges: laidOutEdges } = computeAutoLayout(
@@ -1161,17 +1222,26 @@ export async function proposeDiagramCreation(
 		for (const n of laidOutNodes) n.position.x += dx;
 	}
 
-	// Manually place elements dropped into an existing boundary, and grow
-	// that boundary (via a `diagram_node_updates` resize patch) to fit them.
+	// Manually place elements dropped into (or moved into) an existing
+	// boundary, and grow that boundary (via a `diagram_node_updates` resize
+	// patch) to fit them.
 	const nodeUpdates: NonNullable<Proposal["diagram_node_updates"]> = [];
 	const manualNodes: import("./diagram-layout").LayoutOutputNode[] = [];
 	const INNER_MARGIN = 24;
 	const CHILD_GAP = 16;
 	const EMPTY_BOUNDARY_FALLBACK = { w: 200, h: 150 }; // mirrors diagram-layout.ts's EMPTY_BOUNDARY_SIZE
-	const byBoundary = new Map<string, typeof intoExistingBoundary>();
+	type BoundaryChild =
+		| { kind: "new"; element: (typeof intoExistingBoundary)[number] }
+		| { kind: "move"; element: (typeof movedIntoExistingBoundary)[number] };
+	const byBoundary = new Map<string, BoundaryChild[]>();
 	for (const e of intoExistingBoundary) {
 		const list = byBoundary.get(e.boundary_id as string) ?? [];
-		list.push(e);
+		list.push({ kind: "new", element: e });
+		byBoundary.set(e.boundary_id as string, list);
+	}
+	for (const e of movedIntoExistingBoundary) {
+		const list = byBoundary.get(e.boundary_id as string) ?? [];
+		list.push({ kind: "move", element: e });
 		byBoundary.set(e.boundary_id as string, list);
 	}
 	for (const [boundaryId, children] of byBoundary) {
@@ -1181,23 +1251,29 @@ export async function proposeDiagramCreation(
 		const by = boundary.position?.y ?? 0;
 		const bw = boundary.width ?? EMPTY_BOUNDARY_FALLBACK.w;
 		const bh = boundary.height ?? EMPTY_BOUNDARY_FALLBACK.h;
-		const rowY = by + bh + CHILD_GAP; // stack new members below current contents
+		const rowY = by + bh + CHILD_GAP; // stack members below current contents
 		let cursorX = bx + INNER_MARGIN;
 		for (const child of children) {
-			manualNodes.push({
-				id: child.id,
-				type: "custom",
-				position: { x: cursorX, y: rowY },
-				data: buildNodeData({
-					id: child.id,
-					label: child.label,
-					type: child.type,
-					internetFacing: child.internet_facing,
-					encryptedAtRest: child.encrypted_at_rest,
-					technology: child.technology,
-				}),
-				zIndex: 10,
+			const e = child.element;
+			const data = buildNodeData({
+				id: e.id,
+				label: e.label,
+				type: e.type,
+				internetFacing: e.internet_facing,
+				encryptedAtRest: e.encrypted_at_rest,
+				technology: e.technology,
 			});
+			if (child.kind === "new") {
+				manualNodes.push({
+					id: e.id,
+					type: "custom",
+					position: { x: cursorX, y: rowY },
+					data,
+					zIndex: 10,
+				});
+			} else {
+				mergeNodeUpdate(nodeUpdates, { id: e.id, data, x: cursorX, y: rowY });
+			}
 			cursorX += DEFAULT_NODE_SIZE.w + CHILD_GAP;
 		}
 		mergeNodeUpdate(nodeUpdates, {
@@ -1209,11 +1285,16 @@ export async function proposeDiagramCreation(
 	}
 
 	// Elements that already exist elsewhere on the diagram (by id) are
-	// updates — patch their `data` in place, leave `position` alone. Moving
-	// an EXISTING element into a different boundary isn't repositioned here
-	// (only newly-created elements are geometrically placed inside a
-	// boundary) — dismiss and recreate it under a new id for that case.
+	// updates — patch their `data` in place. Position stays put UNLESS the
+	// element was just moved into a different existing boundary above (that
+	// already queued its own `x`/`y` patch via `mergeNodeUpdate`, merged onto
+	// here for the same id). Moving an existing element into a BRAND NEW
+	// boundary created in this same call isn't repositioned — dagre lays out
+	// only genuinely new elements — dismiss and recreate it under a new id
+	// for that case.
+	const movedIds = new Set(movedIntoExistingBoundary.map((e) => e.id));
 	for (const e of updateElements) {
+		if (movedIds.has(e.id)) continue; // position+data already queued above
 		mergeNodeUpdate(nodeUpdates, {
 			id: e.id,
 			data: buildNodeData({
@@ -1280,8 +1361,24 @@ const ProposeCustomThreatParams = Type.Object({
 	category: Type.String(),
 	reasoning: Type.String(),
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
-	likelihood: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
-	impact: Type.Optional(Type.Union([Type.Integer(), Type.Null()])),
+	likelihood: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How likely this specific threat is to be exploited on THIS element/flow, 1 (rare) to 5 (near-certain) — judge from the diagram's actual signals. Set this for every threat during regular analysis — omit only when genuinely unjudgeable.",
+		}),
+	),
+	impact: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How severe the consequence would be if exploited, 1 (negligible) to 5 (catastrophic). Set this for every threat during regular analysis — omit only when genuinely unjudgeable.",
+		}),
+	),
+	risk_comment: Type.Optional(
+		Type.String({
+			description:
+				"A short (1-2 sentence) justification for the score, ONLY when it isn't already obvious from `reasoning`. Omit when self-evident.",
+		}),
+	),
 });
 
 export async function proposeCustomThreat(
@@ -1307,13 +1404,11 @@ export async function proposeCustomThreat(
 
 	deps.emit(`Proposing new threat: ${name}…`);
 	const riskScore = likelihood && impact ? likelihood * impact : null;
-	// NOTE: ported byte-for-byte from a real bug in the Python source
-	// (`backend/app/ai/agent.py::propose_custom_threat`) — the `else` branch
-	// hard-codes `severity = "critical"` whenever likelihood/impact are absent,
-	// instead of leaving it `None` like every other proposal type does. Not
-	// "fixed" here per the parity rule; logged in docs/bun-migration-findings.md.
-	const severity =
-		riskScore !== null ? severityForRiskScore(riskScore) : "critical";
+	// Used to hard-code `severity = "critical"` whenever likelihood/impact
+	// were absent (a real bug ported byte-for-byte from the now-retired
+	// Python source, see docs/bun-migration-findings.md #37) instead of
+	// leaving it unset like every other proposal type does. Fixed to match.
+	const severity = riskScore !== null ? severityForRiskScore(riskScore) : null;
 
 	const proposalId = shortId("prop_ct");
 	deps.proposals.push({
@@ -1333,6 +1428,7 @@ export async function proposeCustomThreat(
 		impact,
 		risk_score: riskScore,
 		severity,
+		risk_comment: args.risk_comment ?? null,
 		status: "pending",
 	});
 	return `Custom threat suggestion '${name}' registered as ${proposalId} (will add to KB on approval)`;
@@ -1572,6 +1668,24 @@ const ThreatBatchItem = Type.Object({
 	reasoning: Type.String(),
 	confidence: Type.Optional(Type.String({ default: "medium" })),
 	model_proposal_id: Type.Optional(Type.String({ default: "" })),
+	likelihood: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How likely this specific threat is to be exploited on THIS element/flow, 1 (rare) to 5 (near-certain) — judge from the diagram's actual signals (internet-facing?, authentication/authorization present?, encryption in transit/at rest?, how exposed or well-guarded the entry point really is), not a generic per-category default. Set this for every threat you propose during regular analysis — omit only when the diagram genuinely gives no signal either way to judge from.",
+		}),
+	),
+	impact: Type.Optional(
+		Type.Union([Type.Integer(), Type.Null()], {
+			description:
+				"How severe the consequence would be if this threat WERE exploited, 1 (negligible) to 5 (catastrophic) — judge from what's actually at stake on this element/flow (data sensitivity tags/named data assets, blast radius, whether this is a single user's data vs. the whole system/all users). Set this for every threat you propose during regular analysis — omit only when genuinely unjudgeable from the diagram.",
+		}),
+	),
+	risk_comment: Type.Optional(
+		Type.String({
+			description:
+				"A short (1-2 sentence) justification for the likelihood/impact score, ONLY when the score isn't already obvious from `reasoning` — e.g. a borderline call between two scores, or a specific factor (a compensating control, an unusual exposure) a human reviewer should know about before accepting the score as-is. Omit when the score is self-evident.",
+		}),
+	),
 	translated_name: Type.Optional(
 		Type.String({
 			description:
@@ -1650,6 +1764,9 @@ export async function proposeThreatsBatch(
 		}
 		const proposalId = shortId("prop_t");
 		const confidence = item.confidence ?? "medium";
+		const likelihood = item.likelihood ?? null;
+		const impact = item.impact ?? null;
+		const [riskScore, severity] = calculateRisk(likelihood, impact);
 		deps.proposals.push({
 			id: proposalId,
 			type: "threat",
@@ -1669,10 +1786,11 @@ export async function proposeThreatsBatch(
 			confidence: ["low", "medium", "high"].includes(confidence)
 				? confidence
 				: "medium",
-			likelihood: null,
-			impact: null,
-			risk_score: null,
-			severity: null,
+			likelihood,
+			impact,
+			risk_score: riskScore,
+			severity,
+			risk_comment: item.risk_comment ?? null,
 			status: "pending",
 		});
 		registered.push(proposalId);
@@ -1921,7 +2039,7 @@ export const TOOLS: ToolSpec[] = [
 	{
 		name: "propose_threat",
 		description:
-			'Register a threat proposal for the user to review and approve. Set confidence to "high", "medium", or "low" based on how certain you are this threat applies. Set model_proposal_id to the [model_proposal_id=...] value returned by propose_create_model when this threat belongs to a model that is pending creation (multi-framework analysis). Do NOT set likelihood/impact during regular threat analysis — only set them when the user explicitly requests risk scoring.',
+			'Register a threat proposal for the user to review and approve. Set confidence to "high", "medium", or "low" based on how certain you are this threat applies. Set model_proposal_id to the [model_proposal_id=...] value returned by propose_create_model when this threat belongs to a model that is pending creation (multi-framework analysis). Prefer propose_threats_batch for more than one threat — call this only for a single, standalone proposal. Set likelihood and impact for every threat (see their own field docs for the rubric) — this is part of a complete risk assessment, not optional; add risk_comment only when the score needs a human-readable justification beyond `reasoning`.',
 		parameters: ProposeThreatParams,
 		execute: (deps, args) =>
 			proposeThreat(deps, args as Static<typeof ProposeThreatParams>),
@@ -1963,7 +2081,7 @@ export const TOOLS: ToolSpec[] = [
 	{
 		name: "propose_custom_threat",
 		description:
-			"Suggest a NEW threat that is not in the knowledge base. Use this ONLY when you have identified a relevant, specific threat that the KB lacks. Set model_proposal_id when this custom threat belongs to a pending model creation (multi-framework). Do NOT set likelihood/impact unless the user has explicitly requested risk scoring.",
+			"Suggest a NEW threat that is not in the knowledge base. Use this ONLY when you have identified a relevant, specific threat that the KB lacks. Set model_proposal_id when this custom threat belongs to a pending model creation (multi-framework). Set likelihood and impact the same way you would for propose_threats_batch — this is part of a complete risk assessment, not optional; add risk_comment only when the score needs a human-readable justification beyond `reasoning`.",
 		parameters: ProposeCustomThreatParams,
 		execute: (deps, args) =>
 			proposeCustomThreat(
@@ -2012,7 +2130,7 @@ export const TOOLS: ToolSpec[] = [
 	{
 		name: "propose_threats_batch",
 		description:
-			"Propose multiple threats in ONE call — mandatory for efficiency. Use this instead of calling propose_threat in a loop. Pass ALL threat proposals for the entire diagram at once.",
+			"Propose multiple threats in ONE call — mandatory for efficiency. Use this instead of calling propose_threat in a loop. Pass ALL threat proposals for the entire diagram at once. Set likelihood and impact on every item (see each field's own doc for the rubric) — a threat proposal without a risk assessment is incomplete, not a lighter-weight default. Add risk_comment on an item only when its score needs a human-readable justification beyond `reasoning`.",
 		parameters: ProposeThreatsBatchParams,
 		execute: (deps, args) =>
 			proposeThreatsBatch(

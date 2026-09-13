@@ -277,6 +277,97 @@ describe("proposeDiagramCreation — reconciliation against an existing diagram"
 		expect(p.diagram_node_updates?.[0]?.height ?? 0).toBeGreaterThan(150);
 	});
 
+	test("an EXISTING element with a boundary_id different from its current one is moved into that existing boundary", async () => {
+		const diagramId = await makeDiagram({
+			nodes: [
+				{
+					id: "vpc-a",
+					data: { label: "VPC A", type: "boundary" },
+					position: { x: 0, y: 0 },
+					width: 200,
+					height: 150,
+				},
+				{
+					id: "vpc-b",
+					data: { label: "VPC B", type: "boundary" },
+					position: { x: 400, y: 0 },
+					width: 200,
+					height: 150,
+				},
+				{
+					// Geometrically inside vpc-a today.
+					id: "worker",
+					data: { label: "Worker", type: "process" },
+					position: { x: 40, y: 40 },
+					width: 96,
+					height: 96,
+				},
+			],
+			edges: [],
+		});
+		const d = deps(diagramId);
+		await createDiagram(d, {
+			elements: [
+				{
+					id: "worker",
+					label: "Worker",
+					type: "process",
+					boundary_id: "vpc-b",
+				},
+			],
+			flows: [],
+		});
+		const p = d.proposals[0] as Proposal;
+		// No brand-new node — "worker" already exists, this is a move.
+		expect(p.diagram_nodes ?? []).toHaveLength(0);
+		const workerUpdate = p.diagram_node_updates?.find((u) => u.id === "worker");
+		expect(workerUpdate).toBeTruthy();
+		expect(workerUpdate?.x).toBeGreaterThanOrEqual(400); // now under vpc-b, not vpc-a
+		expect(workerUpdate?.y).toBeGreaterThan(150);
+		const vpcBUpdate = p.diagram_node_updates?.find((u) => u.id === "vpc-b");
+		expect(vpcBUpdate?.height ?? 0).toBeGreaterThan(150); // grew to fit the moved-in member
+	});
+
+	test("re-describing an EXISTING element with the SAME boundary_id it already sits in doesn't move it", async () => {
+		const diagramId = await makeDiagram({
+			nodes: [
+				{
+					id: "vpc",
+					data: { label: "VPC", type: "boundary" },
+					position: { x: 0, y: 0 },
+					width: 200,
+					height: 150,
+				},
+				{
+					id: "worker",
+					data: { label: "Worker", type: "process" },
+					position: { x: 40, y: 40 },
+					width: 96,
+					height: 96,
+				},
+			],
+			edges: [],
+		});
+		const d = deps(diagramId);
+		await createDiagram(d, {
+			elements: [
+				{
+					id: "worker",
+					label: "Worker (renamed)",
+					type: "process",
+					boundary_id: "vpc",
+				},
+			],
+			flows: [],
+		});
+		const p = d.proposals[0] as Proposal;
+		const workerUpdate = p.diagram_node_updates?.find((u) => u.id === "worker");
+		expect(workerUpdate?.data.label).toBe("Worker (renamed)");
+		expect(workerUpdate?.x).toBeUndefined();
+		expect(workerUpdate?.y).toBeUndefined();
+		expect(p.diagram_node_updates?.find((u) => u.id === "vpc")).toBeUndefined();
+	});
+
 	test("a flow to a genuinely unknown id (not new, not existing) is still rejected", async () => {
 		const diagramId = await makeDiagram({ nodes: [], edges: [] });
 		const d = deps(diagramId);

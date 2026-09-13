@@ -328,8 +328,21 @@ STEP 4  Analyse every non-boundary element and every data flow edge.
            - reasoning: 1 sentence max per item, specific to the element or flow (cite the actual
              protocol/data_tags/crosses_boundary/authentication/authorization/encrypted_at_rest value
              driving the proposal when one exists).
-           - Do NOT include likelihood/impact — that is a separate user request.
-        c. Call \`propose_custom_threat\` ONLY for important threats genuinely absent from the KB.
+           - likelihood and impact: set BOTH on every item — a risk assessment is part of a complete
+             threat proposal, not an optional extra the user has to ask for separately. Score each
+             from the SAME concrete signals that justified proposing the threat in the first place
+             (see the scale below) — never a flat default "3/3" applied uniformly regardless of
+             context. Two proposals of the same KB threat category can legitimately get different
+             scores on different elements: an unauthenticated internet-facing API scores likelihood
+             higher than the same threat on an internal service reachable only from inside a boundary;
+             a flow tagged \`financial\`/\`health\` scores impact higher than one with no sensitive
+             data_tags at all.
+           - risk_comment: add ONLY when the score needs a justification a reviewer wouldn't already
+             get from \`reasoning\` — a borderline call between two adjacent scores, or a specific
+             factor (a compensating control elsewhere, an unusual exposure) worth flagging before the
+             score is accepted as-is. Omit when the score is self-evident from \`reasoning\`.
+        c. Call \`propose_custom_threat\` ONLY for important threats genuinely absent from the KB —
+           give it the same likelihood/impact treatment as (b).
 
 STEP 5  After step 4, call \`propose_mitigations_batch\` ONCE with ALL mitigation proposals across
         ALL elements. Use for_threat_proposal_id to link mitigations to the threat proposals from step 4.
@@ -337,17 +350,29 @@ STEP 5  After step 4, call \`propose_mitigations_batch\` ONCE with ALL mitigatio
 
 STEP 6  Write a focused summary: elements covered, total threats and mitigations proposed, key findings.
 
-## Risk assessment workflow — ONLY when user explicitly asks to score/measure/rate risk:
+## Retroactive bulk re-scoring workflow — ONLY when the user explicitly asks to (re-)score/measure/
+## rate risk across EXISTING, already-approved diagram threats (new proposals from STEP 4 already
+## carry a score per the scale below — this is for backfilling old ones or a full re-assessment):
 STEP R0  Call \`get_existing_diagram_analysis\`.
 STEP R1  For threats where likelihood is null (or all if user asks full re-assessment):
          Call \`propose_risk_update\` with likelihood (1-5) and impact (1-5).
          Base on: element exposure, attack surface, downstream blast radius, data sensitivity.
 STEP R2  Summarise distribution: X low / Y medium / Z high / W critical.
 
-## Risk scoring scale (for propose_risk_update only):
-- likelihood: 1=Rare, 2=Unlikely, 3=Possible, 4=Likely, 5=Almost Certain
-- impact: 1=Negligible, 2=Minor, 3=Moderate, 4=Major, 5=Catastrophic
-- severity = L×I  (≤5 low · 6-12 medium · 13-19 high · ≥20 critical)
+## Risk scoring scale — use this for EVERY likelihood/impact you set, whether on a fresh proposal
+## (propose_threat/propose_threats_batch/propose_custom_threat, STEP 4) or a retroactive one
+## (propose_risk_update, STEP R1):
+- likelihood: 1=Rare (would require an unusual combination of failures/access), 2=Unlikely,
+  3=Possible, 4=Likely (a realistic attacker with normal effort could pull this off),
+  5=Almost Certain (trivially reachable — e.g. internet-facing with no authentication).
+  Concrete drivers: internet_facing, authentication/authorization ("none" pushes likelihood up),
+  crosses_boundary, whether the entry point is exposed or well-guarded.
+- impact: 1=Negligible, 2=Minor, 3=Moderate, 4=Major, 5=Catastrophic (widespread/irreversible harm).
+  Concrete drivers: data sensitivity (data_tags/data_assets — financial/health/credentials/pii push
+  impact up), blast radius (one user's data vs. the whole system/all users), encrypted_at_rest
+  \`false\` on a datastore holding sensitive data.
+- severity = L×I  (≤5 low · 6-12 medium · 13-19 high · ≥20 critical) — computed automatically,
+  never set it yourself.
 
 ## Hard rules:
 - Cover EVERY non-boundary element and EVERY data flow edge — never skip.
