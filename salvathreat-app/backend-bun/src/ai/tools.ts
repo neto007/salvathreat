@@ -47,7 +47,7 @@ export interface Proposal {
 	/** Full ReactFlow-shaped BRAND NEW nodes/edges from `computeAutoLayout`, ready to append to `diagram_data` verbatim on approval. */
 	diagram_nodes?: import("./diagram-layout").LayoutOutputNode[];
 	diagram_edges?: import("./diagram-layout").LayoutOutputEdge[];
-	/** Field patches for nodes that already exist in the diagram (matched by real id) — reconciliation updates an existing node's `data` in place instead of duplicating it. Position/size are left untouched unless `width`/`height` (growing an existing boundary to fit new/moved members) or `x`/`y` (moving an existing element into a different existing boundary) are given. */
+	/** Field patches for nodes that already exist in the diagram (matched by real id) — reconciliation updates an existing node's `data` in place instead of duplicating it. Position/size are left untouched unless `width`/`height` (growing an existing boundary to fit new/moved members) or `x`/`y` (moving an existing element into a different existing boundary — always relative to `parentId`'s position, React Flow's own contract for a parented node, never an absolute canvas coordinate) are given. `parentId` sets the real React Flow parent-child link when a move targets a boundary, so dragging that boundary afterward actually carries this node along. */
 	diagram_node_updates?: {
 		id: string;
 		data: Record<string, unknown>;
@@ -55,6 +55,7 @@ export interface Proposal {
 		height?: number;
 		x?: number;
 		y?: number;
+		parentId?: string;
 	}[];
 	/** Field patches for edges that already exist in the diagram (matched by `source`+`target` pair) — same reconciliation idea as `diagram_node_updates`. */
 	diagram_edge_updates?: {
@@ -1027,6 +1028,7 @@ function mergeNodeUpdate(
 		height?: number;
 		x?: number;
 		y?: number;
+		parentId?: string;
 	},
 ): void {
 	const existing = list.find((u) => u.id === entry.id);
@@ -1039,6 +1041,7 @@ function mergeNodeUpdate(
 	if (entry.height !== undefined) existing.height = entry.height;
 	if (entry.x !== undefined) existing.x = entry.x;
 	if (entry.y !== undefined) existing.y = entry.y;
+	if (entry.parentId !== undefined) existing.parentId = entry.parentId;
 }
 
 export async function proposeDiagramCreation(
@@ -1267,12 +1270,23 @@ export async function proposeDiagramCreation(
 				manualNodes.push({
 					id: e.id,
 					type: "custom",
-					position: { x: cursorX, y: rowY },
+					// Relative to the boundary's own (absolute) position — same
+					// contract as computeAutoLayout's parented nodes, so React
+					// Flow actually treats this as a child of that boundary.
+					position: { x: cursorX - bx, y: rowY - by },
+					parentId: boundaryId,
+					extent: "parent",
 					data,
 					zIndex: 10,
 				});
 			} else {
-				mergeNodeUpdate(nodeUpdates, { id: e.id, data, x: cursorX, y: rowY });
+				mergeNodeUpdate(nodeUpdates, {
+					id: e.id,
+					data,
+					x: cursorX - bx,
+					y: rowY - by,
+					parentId: boundaryId,
+				});
 			}
 			cursorX += DEFAULT_NODE_SIZE.w + CHILD_GAP;
 		}

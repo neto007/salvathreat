@@ -65,6 +65,18 @@ export interface LayoutOutputNode {
 	zIndex: number;
 	width?: number;
 	height?: number;
+	/**
+	 * Real React Flow parent-child link — without this, an element sitting
+	 * inside a boundary only *looks* contained (position happens to fall
+	 * within the boundary's box); React Flow doesn't know they're related,
+	 * so dragging the boundary leaves its "members" behind. Set together
+	 * with `position` becoming relative to this parent's position (React
+	 * Flow's own contract for parented nodes), never left as an absolute
+	 * canvas coordinate once `parentId` is set.
+	 */
+	parentId?: string;
+	/** Clamps the node's drag range to its parent boundary's box — paired with `parentId`. */
+	extent?: "parent";
 }
 
 export interface LayoutOutputEdge {
@@ -262,15 +274,53 @@ export function computeAutoLayout(
 		});
 	}
 
-	const nodeById = new Map(outNodes.map((n) => [n.id, n]));
+	// Wire up real React Flow parent-child links for every node dagre placed
+	// inside a boundary, converting its absolute position to be relative to
+	// that boundary's (still-absolute, looked up here before anything is
+	// rewritten) position — done as a final pass over already-absolute
+	// coordinates so it doesn't matter what order nodes were pushed in above.
+	const absoluteById = new Map(
+		outNodes.map((n) => [n.id, { x: n.position.x, y: n.position.y }]),
+	);
+	const boundaryIdOf = new Map<string, string>();
+	for (const b of boundaries) {
+		if (
+			b.boundaryId &&
+			boundaryParent.has(b.boundaryId) &&
+			!isCyclicBoundary(b.id, boundaryParent)
+		) {
+			boundaryIdOf.set(b.id, b.boundaryId);
+		}
+	}
+	for (const n of nonBoundary) {
+		if (n.boundaryId && boundaryParent.has(n.boundaryId)) {
+			boundaryIdOf.set(n.id, n.boundaryId);
+		}
+	}
+	for (const node of outNodes) {
+		const parentId = boundaryIdOf.get(node.id);
+		const parentAbs = parentId ? absoluteById.get(parentId) : undefined;
+		if (!parentId || !parentAbs) continue;
+		node.parentId = parentId;
+		node.extent = "parent";
+		node.position = {
+			x: node.position.x - parentAbs.x,
+			y: node.position.y - parentAbs.y,
+		};
+	}
+
+	// Handle-direction heuristic needs positions in the SAME coordinate space
+	// for both ends — `absoluteById` (pre-relative-conversion) rather than the
+	// now-parent-relative `outNodes[].position`, since two nodes being
+	// compared may not share the same parent (or either may have none).
 	const outEdges: LayoutOutputEdge[] = edges.map((e, i) => {
-		const src = nodeById.get(e.source);
-		const tgt = nodeById.get(e.target);
+		const src = absoluteById.get(e.source);
+		const tgt = absoluteById.get(e.target);
 		let sourceHandle = "source-right";
 		let targetHandle = "target-left";
 		if (src && tgt) {
-			const dx = tgt.position.x - src.position.x;
-			const dy = tgt.position.y - src.position.y;
+			const dx = tgt.x - src.x;
+			const dy = tgt.y - src.y;
 			if (Math.abs(dx) >= Math.abs(dy)) {
 				sourceHandle = dx >= 0 ? "source-right" : "source-left";
 				targetHandle = dx >= 0 ? "target-left" : "target-right";

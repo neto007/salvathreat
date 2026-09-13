@@ -149,6 +149,30 @@ describe("proposeDiagramCreation — reconciliation against an existing diagram"
 		expect(p.diagram_edges).toHaveLength(1);
 	});
 
+	test("a brand-new boundary and its members get a real parentId (React Flow contract), not just visually-overlapping coordinates", async () => {
+		const diagramId = await makeDiagram({ nodes: [], edges: [] });
+		const d = deps(diagramId);
+		await createDiagram(d, {
+			elements: [
+				{ id: "vpc", label: "VPC", type: "boundary" },
+				{ id: "api", label: "API", type: "process", boundary_id: "vpc" },
+			],
+			flows: [],
+		});
+		const p = d.proposals[0] as Proposal;
+		const vpc = p.diagram_nodes?.find((n) => n.id === "vpc");
+		const api = p.diagram_nodes?.find((n) => n.id === "api");
+		expect(vpc?.parentId).toBeUndefined(); // top-level boundary has no parent of its own
+		expect(api?.parentId).toBe("vpc");
+		expect(api?.extent).toBe("parent");
+		// Position must be relative to the boundary now, not an absolute
+		// canvas coordinate — bounded by the boundary's own width/height.
+		expect(api?.position.x ?? -1).toBeGreaterThanOrEqual(0);
+		expect(api?.position.x ?? Number.POSITIVE_INFINITY).toBeLessThan(
+			vpc?.width ?? Number.POSITIVE_INFINITY,
+		);
+	});
+
 	test("re-describing an element under its existing real id UPDATES it instead of duplicating", async () => {
 		const diagramId = await makeDiagram({
 			nodes: [
@@ -271,7 +295,11 @@ describe("proposeDiagramCreation — reconciliation against an existing diagram"
 		});
 		const p = d.proposals[0] as Proposal;
 		expect(p.diagram_nodes).toHaveLength(1);
+		// "vpc" sits at (0,0), so relative-to-parent and absolute coincide here
+		// numerically — the real assertion is the parent link itself.
 		expect(p.diagram_nodes?.[0]?.position.y).toBeGreaterThan(150);
+		expect(p.diagram_nodes?.[0]?.parentId).toBe("vpc");
+		expect(p.diagram_nodes?.[0]?.extent).toBe("parent");
 		expect(p.diagram_node_updates).toHaveLength(1);
 		expect(p.diagram_node_updates?.[0]?.id).toBe("vpc");
 		expect(p.diagram_node_updates?.[0]?.height ?? 0).toBeGreaterThan(150);
@@ -322,7 +350,13 @@ describe("proposeDiagramCreation — reconciliation against an existing diagram"
 		expect(p.diagram_nodes ?? []).toHaveLength(0);
 		const workerUpdate = p.diagram_node_updates?.find((u) => u.id === "worker");
 		expect(workerUpdate).toBeTruthy();
-		expect(workerUpdate?.x).toBeGreaterThanOrEqual(400); // now under vpc-b, not vpc-a
+		// x/y are relative to the new parent boundary's own position (React
+		// Flow's contract for a parented node), not an absolute canvas
+		// coordinate — vpc-b sits at x=400 but "worker"'s offset inside it is
+		// small regardless of where vpc-b itself is on the canvas.
+		expect(workerUpdate?.parentId).toBe("vpc-b");
+		expect(workerUpdate?.x).toBeGreaterThanOrEqual(0);
+		expect(workerUpdate?.x).toBeLessThan(200);
 		expect(workerUpdate?.y).toBeGreaterThan(150);
 		const vpcBUpdate = p.diagram_node_updates?.find((u) => u.id === "vpc-b");
 		expect(vpcBUpdate?.height ?? 0).toBeGreaterThan(150); // grew to fit the moved-in member

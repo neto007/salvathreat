@@ -703,6 +703,14 @@ export async function approveProposal(
 							y: patch.y ?? n.position?.y ?? 0,
 						},
 					}),
+					// Sets the real React Flow parent-child link when this move
+					// targets a boundary — `x`/`y` above are already relative to
+					// that boundary's position, matching React Flow's contract
+					// for a parented node.
+					...(patch.parentId !== undefined && {
+						parentId: patch.parentId,
+						extent: "parent" as const,
+					}),
 				};
 			}),
 			...(proposal.diagram_nodes ?? []),
