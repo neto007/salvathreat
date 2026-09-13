@@ -115,6 +115,19 @@ Workflow for diagram creation:
        in"/"sends password" → credentials; "processes a payment"/"charges a card" → financial;
        "user profile"/"email address"/"customer record" → pii; "medical record" → health. A generic
        "sends data" or "calls the API" with no further detail gets no tag — don't force one.
+       PROPAGATE through the pipeline: once you've tagged a flow carrying data INTO an element, every
+       flow carrying that SAME data further downstream (that element relaying, forwarding, publishing,
+       or persisting it onward — not transforming it into a genuinely different kind of data) gets the
+       same data_tags too, even when that specific hop's own description doesn't restate the
+       sensitivity. Real, previously-observed miss: "vital signs → MQTT broker" was tagged \`health\`,
+       but "MQTT broker → ingestion service" and "ingestion → message queue" (the SAME vital-signs
+       reading, one and two hops later) were left untagged just because the input's phrasing for those
+       specific hops didn't repeat the word "health" — trace the data itself across the whole chain you
+       're building in this one call, not each flow's sentence in isolation. This matters beyond
+       labeling: an unencrypted or unauthenticated hop that's actually carrying sensitive data (which
+       an unpropagated tag would hide) is a materially different, higher-severity finding once analysis
+       runs — get the classification right at diagram-creation time, don't leave it for someone to
+       notice and patch later.
      - data_asset_names: set this WHENEVER the input names a specific, concrete kind of data (not
        just a category) — "credit card number", "the user's email address", "session token",
        "patient diagnosis", "SSN". Use a short, consistent, title-case name for the same data type
