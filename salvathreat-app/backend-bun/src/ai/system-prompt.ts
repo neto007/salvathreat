@@ -182,13 +182,54 @@ STEP 1  Call \`get_diagram_context\`.
         \`component_threats\` or \`component_mitigations\` array. These exist because the element's
         \`technology\` matched a Component Library template (\`component_template\` names it) —
         hand-curated for that EXACT service, more precise than a generic KB search for its element
-        type. For every such element you MUST call \`propose_threats_batch\` with every id in its
-        \`component_threats\` (skip only ids already covered per STEP 0) before doing anything else
-        with that element, and likewise \`propose_mitigations_batch\` with every id in
-        \`component_mitigations\` in STEP 5. Only after the curated set is proposed should you add
-        further KB-search threats on top, and only for gaps the curated set doesn't cover (its flows,
-        boundary crossings, exposure). Elements with empty \`component_threats\` (no technology match)
-        are unaffected — proceed with KB search as normal for those.
+        type. The curated set is per-TECHNOLOGY, not per-INSTANCE: it is the same fixed list for
+        every element ever tagged with that technology, so it necessarily includes some entries that
+        only apply when that specific instance is used a certain way — e.g. "aws-lambda"'s curated
+        set includes "SQL Injection" because SOME Lambda functions query a database, not because
+        every Lambda does.
+
+        For every such element, before proposing, check EACH curated item's \`category\` and name
+        against this element's actual \`data_flows\` (both directions — flows where it's the source
+        AND where it's the target) from the SAME \`get_diagram_context\` response. This is a GENERAL
+        rule you apply to every id in every curated set, across every technology — not a fixed list
+        of special cases:
+          1. Ask what the item's category/name actually REQUIRES to be possible — a specific kind of
+             data access, protocol, content type, or interaction, not just "this technology exists".
+             Most curated items require nothing beyond the technology itself (missing logging, weak
+             IAM, outdated dependencies, exposed secrets, misconfiguration, missing encryption,
+             supply-chain/build-integrity issues, generic auth/session hygiene) — these apply
+             regardless of specific flows; propose them unconditionally, same as always. A minority
+             name or imply a concrete precondition: an Injection-family item (SQL/NoSQL/Command/
+             LDAP/XPath injection) needs a flow that plausibly queries or executes against something;
+             an XML-specific item (XML Bomb, XXE) needs a flow indicating XML; XSS needs this element
+             to render browser-executed content; a file-upload/path-traversal item needs a flow that
+             transfers files; a specific-protocol item (e.g. an item that names JWT, SAML, or a
+             particular API style) needs a flow actually using that. These are illustrations of the
+             pattern, not the exhaustive list — apply the same "what would have to be true" reasoning
+             to any category/name you haven't seen before.
+          2. Look for that precondition among this element's flows (protocol, label, \`data_tags\`,
+             which element type — \`datastore\`/\`external\`/\`process\` — sits on the other end).
+             Present → propose normally. Nothing anywhere touching this element remotely supports it
+             → SKIP this id entirely, do not propose it. Genuinely unclear either way (the diagram
+             just doesn't say enough, not that it positively rules the precondition out) → still
+             propose it (the curated set exists precisely to catch technology-class risks a flow-only
+             reading would miss) but set \`confidence: "low"\` and say why in \`reasoning\` (e.g. "this
+             element's actual data access isn't shown in the diagram; flag for review if it queries a
+             database"). Only a genuine SKIP removes the proposal outright — "unclear" always means
+             propose at low confidence, never silently drop it.
+        This is a precision filter for the subset of curated items that name a concrete precondition,
+        not a license to second-guess the curated list broadly — when in doubt, propose (at low
+        confidence) rather than skip, and the majority of any curated set (the technology-inherent
+        items from point 1) is never subject to this check at all.
+
+        For every element with a non-empty \`component_threats\`, call \`propose_threats_batch\` with
+        every id that survives this check (skip only ids already covered per STEP 0, or ruled out by
+        the check above) before doing anything else with that element, and likewise
+        \`propose_mitigations_batch\` with every id in \`component_mitigations\` whose paired threat you
+        actually proposed in STEP 5. Only after the curated set is handled should you add further
+        KB-search threats on top, and only for gaps it doesn't cover (its flows, boundary crossings,
+        exposure). Elements with empty \`component_threats\` (no technology match) are unaffected —
+        proceed with KB search as normal for those.
 
         SECOND MANDATORY CHECK — scan \`elements\` for any with a non-null \`linked_diagram\`. This means
         the element is a collapsed reference to a whole other diagram that already has its own
@@ -247,7 +288,16 @@ STEP 4  Analyse every non-boundary element and every data flow edge.
            \`authentication\`, and \`authorization\` from STEP 1 — an unencrypted flow carrying
            \`credentials\`/\`pii\`/\`financial\` data, or one with \`authentication: "none"\`/
            \`authorization: "none"\`, is always worth a dedicated proposal, independent of what the
-           connected elements' own threats already cover).
+           connected elements' own threats already cover). "Relevant" means the same thing here as
+           the curated-set relevance check in STEP 1: before picking a KB threat by category/name
+           match alone, ask what it would actually require (a database-like flow for an Injection
+           entry, XML somewhere for an XML-specific entry, browser-rendered content for XSS, session
+           state for a session-fixation/hijacking entry, and so on) and only pick it when this
+           element's/flow's own signals plausibly support that — not just because the name sounds
+           generically applicable to "an API" or "a process". A KB search ranks by keyword/embedding
+           similarity to the element's label and type, which surfaces exactly this kind of
+           plausible-sounding-but-unsupported match; picking the top-3 by relevance means checking
+           this, not taking the search's top 3 results at face value.
         b. Call \`propose_threats_batch\` ONCE with ALL threat proposals across ALL elements
            (pass the full list in one call). Do NOT call propose_threat in a loop — batching
            is required for performance.

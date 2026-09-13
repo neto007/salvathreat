@@ -323,16 +323,26 @@ export async function getDiagramContext(deps: ToolDeps) {
 			// generic KB search for this element when present; they were
 			// hand-picked for this exact technology, not just its element type.
 			component_template: component ? component.name : null,
+			// `category` is what lets the model judge whether a curated item
+			// actually applies to THIS element's real data flows (see the
+			// system prompt's STEP 1 relevance check) instead of proposing
+			// every entry in the technology's canned set unconditionally —
+			// e.g. an "Injection" or "SQL Injection"-named entry only makes
+			// sense when some flow touching this element plausibly reads/
+			// writes a data store; without the category, the model only has
+			// an English name string to go on, which is a much weaker signal.
 			component_threats: component
 				? component.component_template_threats.map((ct) => ({
 						id: ct.threats.id,
 						name: ct.threats.name,
+						category: ct.threats.category,
 					}))
 				: [],
 			component_mitigations: component
 				? component.component_template_mitigations.map((cm) => ({
 						id: cm.mitigations.id,
 						name: cm.mitigations.name,
+						category: cm.mitigations.category,
 					}))
 				: [],
 			// Non-null means this element is a collapsed reference to another

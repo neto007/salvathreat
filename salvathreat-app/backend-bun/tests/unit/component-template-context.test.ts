@@ -83,6 +83,14 @@ describe("getDiagramContext component-template matching", () => {
 		const db = result.elements.find((e) => e.id === "db");
 		expect(db?.component_template).toBe("PostgreSQL");
 		expect(db?.component_threats.length).toBeGreaterThan(0);
+		// `category` is what the system prompt's curated-threat relevance
+		// check reasons over (e.g. only propose an "Injection"-category id
+		// when a data-store-touching flow supports it) — without it the
+		// model would only have an English name string to go on.
+		const dbThreats = (db?.component_threats ?? []) as {
+			category: string | null;
+		}[];
+		expect(dbThreats.every((t) => "category" in t)).toBe(true);
 	});
 
 	test("prefix match ('aws-sqs' -> 'aws-sqs-sns') still resolves a component", async () => {
