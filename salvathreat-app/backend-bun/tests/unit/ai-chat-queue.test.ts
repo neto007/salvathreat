@@ -389,6 +389,45 @@ describe("AI chat admission control (limit 1, queue 1)", () => {
 		expect(e.events.at(-1)?.done).toBe(true);
 	}, 20_000);
 
+	test("a client that disconnects right as the reply is being delivered never leaks the slot", async () => {
+		// A real incident: the browser tab closed (or its fetch aborted)
+		// at the exact instant `pull()` was mid-`await` on the generator's
+		// final value — the ReadableStream's `cancel()` and that pending
+		// `pull()` raced, `controller.enqueue()` threw "Controller is
+		// already closed", and the async generator was left suspended
+		// mid-`yield` forever: its `finally` (which releases the gate slot)
+		// never ran. With this provider's concurrency limit of 1, that one
+		// stuck slot silently froze every future generation behind an
+		// unadvancing queue until the process was restarted. Aborting right
+		// as the held completion is released reproduces that same window;
+		// whichever of `cancel()` / `pull()`'s catch actually fires, the
+		// slot must come free within a few seconds regardless — never left
+		// stuck.
+		const ctl = new AbortController();
+		const a = await sendMessage("msg leak-check", ctl.signal);
+		await waitFor(() => completionsStarted === 1, "reach the model");
+		releaseNext();
+		ctl.abort();
+		await a.done.catch(() => {});
+		await waitFor(
+			() => generationGate.stats.running === 0,
+			"the slot to be released despite the race",
+			5_000,
+		);
+
+		// The model is free again: a fresh message runs immediately, not
+		// queued behind a phantom generation.
+		const next = await sendMessage("msg after-leak-check");
+		await waitFor(
+			() => completionsStarted === 2,
+			"next message to reach the model",
+		);
+		expect(next.events.some((ev) => typeof ev.queued === "number")).toBe(false);
+		releaseNext();
+		await next.done;
+		expect(next.events.at(-1)?.done).toBe(true);
+	}, 20_000);
+
 	test("raising the limit in Settings lets generations overlap on the next request", async () => {
 		await setLimits(2, 1);
 		const a = await sendMessage("msg A4");

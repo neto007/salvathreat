@@ -275,6 +275,20 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 				} catch {
 					// stream already closed; nothing to report to.
 				}
+				// Whatever just threw, `generator` is left suspended mid-`yield`
+				// (the `await generator.next()` above never got to observe its
+				// own completion) — its `finally` blocks, which release this
+				// conversation's generation-gate slot and discard an orphaned
+				// user message, never run on their own from here. Without this,
+				// a client that disconnects at exactly the wrong instant (this
+				// enqueue racing a `cancel()`-driven teardown) leaks the slot
+				// PERMANENTLY: with a local provider's concurrency limit of 1,
+				// that's every future generation stuck in an unadvancing queue
+				// until the process is restarted (observed live). `.return()`
+				// on an already-finished generator is a documented no-op, so
+				// this is safe to call unconditionally, even if `cancel()`
+				// already called it for the same reason.
+				await generator.return(undefined).catch(() => {});
 			}
 		},
 	});
