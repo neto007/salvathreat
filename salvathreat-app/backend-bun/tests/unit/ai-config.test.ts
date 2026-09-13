@@ -363,17 +363,96 @@ describe("CRUD", () => {
 		expect(await prisma.ai_configs.findUnique({ where: { id } })).toBeNull();
 	});
 
-	test("token-stats with no messages -> zeros", async () => {
-		const res = await authed("/api/ai-config/token-stats");
-		expect(res.status).toBe(200);
-		const body = (await res.json()) as {
+	// NOT "with no messages -> zeros": token-stats aggregates over the WHOLE
+	// `ai_messages` table (see the router), and this suite runs against the
+	// shared dev Postgres, not a per-run-empty database — other suites (and
+	// live-model runs) leave real assistant messages with real token counts
+	// behind. Asserting an absolute zero was only ever true by accident of
+	// running against a freshly-seeded DB; it broke for real the first time
+	// anything else in this database had ever talked to a model. Assert the
+	// DELTA a freshly-created message contributes instead — that's the actual
+	// aggregation behavior this endpoint exists to get right, and it holds
+	// regardless of whatever else is already in the table.
+	test("token-stats reflects a newly created assistant message's token counts", async () => {
+		type TokenStats = {
 			total_tokens: number;
+			input_tokens: number;
+			output_tokens: number;
 			message_count: number;
-			per_model: unknown[];
+			per_model: {
+				provider: string | null;
+				model_name: string | null;
+				total_tokens: number;
+				message_count: number;
+			}[];
 		};
-		expect(body.total_tokens).toBe(0);
-		expect(body.message_count).toBe(0);
-		expect(body.per_model).toEqual([]);
+		const baseline = (await (
+			await authed("/api/ai-config/token-stats")
+		).json()) as TokenStats;
+
+		const product = await prisma.products.create({
+			data: {
+				name: "bun-test-token-stats-product",
+				users: { connect: { id: 1 } },
+			},
+		});
+		const diagram = await prisma.diagrams.create({
+			data: {
+				name: "bun-test-token-stats-diagram",
+				products: { connect: { id: product.id } },
+				users: { connect: { id: 1 } },
+				diagram_data: { nodes: [], edges: [] },
+			},
+		});
+		const conv = await prisma.ai_conversations.create({
+			data: { diagram_id: diagram.id, user_id: 1, title: "token-stats-test" },
+		});
+		// A provider/model name unique to this test, so the per_model
+		// assertion below can't collide with real data already in the table.
+		const PROVIDER = "bun-test-token-stats-provider";
+		const MODEL_NAME = "bun-test-token-stats-model";
+		try {
+			await prisma.ai_messages.create({
+				data: {
+					conversation_id: conv.id,
+					role: "assistant",
+					content: "test",
+					input_tokens: 111,
+					output_tokens: 222,
+					token_count: 333,
+					ai_provider: PROVIDER,
+					ai_model_name: MODEL_NAME,
+				},
+			});
+
+			const res = await authed("/api/ai-config/token-stats");
+			expect(res.status).toBe(200);
+			const after = (await res.json()) as TokenStats;
+
+			expect(after.total_tokens).toBe(baseline.total_tokens + 333);
+			expect(after.input_tokens).toBe(baseline.input_tokens + 111);
+			expect(after.output_tokens).toBe(baseline.output_tokens + 222);
+			expect(after.message_count).toBe(baseline.message_count + 1);
+
+			const perModel = after.per_model.find(
+				(m) => m.provider === PROVIDER && m.model_name === MODEL_NAME,
+			);
+			expect(perModel?.total_tokens).toBe(333);
+			expect(perModel?.message_count).toBe(1);
+		} finally {
+			await prisma.ai_messages
+				.deleteMany({ where: { conversation_id: conv.id } })
+				.catch(() => {});
+			await prisma.ai_conversations
+				.delete({ where: { id: conv.id } })
+				.catch(() => {});
+			await prisma.diagrams
+				.delete({ where: { id: diagram.id } })
+				.catch(() => {});
+			await prisma.products
+				.delete({ where: { id: product.id } })
+				.catch(() => {});
+		}
 	});
 });
 
