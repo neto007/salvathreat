@@ -69,9 +69,13 @@ export const AIConfigCreateSchema = z
 			.nullable()
 			.optional()
 			.transform((v) => validateBaseUrl(v) ?? null),
+		// Threat modeling is an analytical task (find and justify what genuinely
+		// applies from the diagram's real signals), not a creative one — a lower
+		// default favors consistent, grounded answers over varied phrasing. An
+		// admin who wants more variety can still raise it in Settings.
 		temperature: z
 			.number()
-			.default(0.7)
+			.default(0.3)
 			.refine(
 				(v) => v >= 0.0 && v <= 2.0,
 				"temperature must be between 0.0 and 2.0",

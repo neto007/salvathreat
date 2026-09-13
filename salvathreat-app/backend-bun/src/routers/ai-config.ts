@@ -18,8 +18,8 @@ import { parseJsonBody, parseJsonBodyWithRaw } from "../validate";
 export const aiConfigRouter = new Hono<AppEnv>();
 aiConfigRouter.use("*", requireAuth);
 
-/** Defaults Prisma can't see because they're SQLAlchemy client-side `default=`, not `server_default=` — see docs/bun-migration-findings.md #3/#21. */
-const DEFAULT_TEMPERATURE = 0.7;
+/** Defaults Prisma can't see because they're SQLAlchemy client-side `default=`, not `server_default=` — see docs/bun-migration-findings.md #3/#21. Must match `AIConfigCreateSchema`'s `temperature` default. */
+const DEFAULT_TEMPERATURE = 0.3;
 const DEFAULT_MAX_TOKENS = 4096;
 
 function toResponseRow(cfg: {

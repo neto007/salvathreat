@@ -122,7 +122,7 @@ describe("CRUD", () => {
 			is_active: boolean;
 		};
 		expect(body.api_key_masked).toBe("sk-123...****");
-		expect(body.temperature).toBe(0.7);
+		expect(body.temperature).toBe(0.3);
 		expect(body.max_tokens).toBe(4096);
 		expect(body.is_active).toBe(true);
 

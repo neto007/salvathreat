@@ -210,7 +210,10 @@ export default function AIConfigTab() {
   const [modelName, setModelName] = useState('gpt-4o');
   const [apiKey, setApiKey] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
-  const [temperature, setTemperature] = useState(0.7);
+  // Matches the backend's default (schemas/ai-config.ts) for a brand-new
+  // config — threat modeling is analytical, not creative, so a lower
+  // default favors consistent, diagram-grounded answers.
+  const [temperature, setTemperature] = useState(0.3);
   const [maxTokens, setMaxTokens] = useState(4096);
   const [maxConcurrency, setMaxConcurrency] = useState('');
   const [maxQueue, setMaxQueue] = useState('');
