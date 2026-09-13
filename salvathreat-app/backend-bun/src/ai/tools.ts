@@ -64,7 +64,14 @@ function shortId(prefix: string): string {
 
 interface DiagramNode {
 	id?: string;
-	data?: { label?: string; type?: string; internetFacing?: boolean; encryptedAtRest?: boolean; technology?: string };
+	data?: {
+		label?: string;
+		type?: string;
+		internetFacing?: boolean;
+		encryptedAtRest?: boolean;
+		technology?: string;
+		linkedDiagramId?: number;
+	};
 	position?: { x?: number; y?: number };
 	width?: number;
 	height?: number;
@@ -214,9 +221,53 @@ export async function getDiagramContext(deps: ToolDeps) {
 		);
 	}
 
+	// A node can point at another diagram (`linkedDiagramId`) that already has
+	// its own detailed threat model elsewhere — e.g. a whole sub-system
+	// collapsed into one node on a higher-level architecture diagram. Batch-
+	// fetch a name + threat-count + worst-severity summary for every linked
+	// diagram referenced, same batching approach as the component-template
+	// lookup above.
+	const linkedDiagramIds = [
+		...new Set(
+			nonBoundaryNodes
+				.map((n) => n.data?.linkedDiagramId)
+				.filter((id): id is number => typeof id === "number"),
+		),
+	];
+	const [linkedDiagrams, linkedThreats] = linkedDiagramIds.length
+		? await Promise.all([
+				prisma.diagrams.findMany({
+					where: { id: { in: linkedDiagramIds } },
+					select: { id: true, name: true },
+				}),
+				prisma.diagram_threats.findMany({
+					where: { diagram_id: { in: linkedDiagramIds } },
+					select: { diagram_id: true, severity: true },
+				}),
+			])
+		: [[], []];
+	const SEVERITY_RANK = ["low", "medium", "high", "critical"];
+	const linkedSummaryById = new Map(
+		linkedDiagrams.map((d) => {
+			const threats = linkedThreats.filter((t) => t.diagram_id === d.id);
+			const highestSeverity = threats.reduce<string | null>((worst, t) => {
+				if (!t.severity) return worst;
+				if (!worst || SEVERITY_RANK.indexOf(t.severity) > SEVERITY_RANK.indexOf(worst)) {
+					return t.severity;
+				}
+				return worst;
+			}, null);
+			return [d.id, { name: d.name, threat_count: threats.length, highest_severity: highestSeverity }];
+		}),
+	);
+
 	const elements = nonBoundaryNodes.map((n) => {
 		const technology = n.data?.technology?.trim().toLowerCase();
 		const component = technology ? resolveComponent(technology) : null;
+		const linkedDiagram =
+			typeof n.data?.linkedDiagramId === "number"
+				? (linkedSummaryById.get(n.data.linkedDiagramId) ?? null)
+				: null;
 		return {
 			id: n.id,
 			label: n.data?.label ?? "Unnamed",
@@ -239,6 +290,11 @@ export async function getDiagramContext(deps: ToolDeps) {
 			component_mitigations: component
 				? component.component_template_mitigations.map((cm) => ({ id: cm.mitigations.id, name: cm.mitigations.name }))
 				: [],
+			// Non-null means this element is a collapsed reference to another
+			// diagram that already has its own detailed threat model — see the
+			// mandatory check in the system prompt's STEP 1 for how this changes
+			// what gets proposed for this specific element.
+			linked_diagram: linkedDiagram,
 		};
 	});
 	const boundaries = nodes

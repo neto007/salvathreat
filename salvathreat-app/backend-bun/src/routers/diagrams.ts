@@ -87,6 +87,42 @@ diagramsRouter.get("/:diagramId", async (c) => {
   return c.json(response(diagram, product, user));
 });
 
+const SEVERITY_RANK = ["low", "medium", "high", "critical"];
+
+/**
+ * Threat-count + worst-severity summary for a single diagram — used to
+ * render a badge on a node that links to this diagram as a collapsed
+ * sub-system (see DiagramRightPanel's "linked diagram" picker), without the
+ * caller having to fetch and reduce every individual diagram_threats row
+ * itself. Counts every threat regardless of status (identified/mitigated/
+ * accepted) — this is inherent risk found, not residual/mitigation-adjusted
+ * risk; see `routers/analytics.ts` for that separate calculation.
+ */
+diagramsRouter.get("/:diagramId/threat-summary", async (c) => {
+  const diagramId = Number(c.req.param("diagramId"));
+  const user = getCurrentUser(c);
+
+  const diagram = await prisma.diagrams.findUnique({ where: { id: diagramId }, ...withProductCollaborators });
+  if (!diagram) {
+    throw new HttpError(404, `Diagram with id ${diagramId} not found`);
+  }
+  if (!canAccessProduct(user, toProductCheck(diagram.products))) {
+    throw new PermissionDenied("Not authorized to access this diagram");
+  }
+
+  const threats = await prisma.diagram_threats.findMany({
+    where: { diagram_id: diagramId },
+    select: { severity: true },
+  });
+  const highestSeverity = threats.reduce<string | null>((worst, t) => {
+    if (!t.severity) return worst;
+    if (!worst || SEVERITY_RANK.indexOf(t.severity) > SEVERITY_RANK.indexOf(worst)) return t.severity;
+    return worst;
+  }, null);
+
+  return c.json({ threat_count: threats.length, highest_severity: highestSeverity });
+});
+
 /**
  * Generic vulnerability-management findings export — a vendor-neutral
  * `{name, type, findings: [...]}` JSON shape (title/description/severity/

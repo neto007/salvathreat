@@ -312,7 +312,7 @@ export function DiagramsContent() {
 
   // ── Right panel tab control ───────────────────────────────────────────────
   const [rightPanelTab, setRightPanelTab] = useState<'inspector' | 'ai'>('inspector');
-  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; internetFacing?: boolean; encryptedAtRest?: boolean; authentication?: string; authorization?: string; technology?: string } | null>(null);
+  const [selectedElement, setSelectedElement] = useState<{ id: string; type: 'node' | 'edge'; label: string; nodeType?: string; description?: string; protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; internetFacing?: boolean; encryptedAtRest?: boolean; authentication?: string; authorization?: string; technology?: string; linkedDiagramId?: number } | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [diagramToDelete, setDiagramToDelete] = useState<Diagram | null>(null);
 
@@ -324,6 +324,28 @@ export function DiagramsContent() {
   const [elementCounts, setElementCounts] = useState<Record<string, { t: number; m: number; maxSeverity?: string }>>({});
   const [heatmapEnabled, setHeatmapEnabled] = useState(false);
 
+  // Threat-count/severity summaries for diagrams linked from a node
+  // (collapsed sub-system reference — see DiagramRightPanel's "linked
+  // diagram" picker), keyed by the linked diagram's id. Cached so multiple
+  // nodes linking to the same diagram only fetch it once.
+  const [linkedDiagramSummaries, setLinkedDiagramSummaries] = useState<Record<number, { threat_count: number; highest_severity: string | null; name: string }>>({});
+
+  const loadLinkedDiagramSummary = async (linkedId: number) => {
+    if (linkedDiagramSummaries[linkedId]) return;
+    try {
+      const [summaryRes, diagramRes] = await Promise.all([
+        diagramsApi.getThreatSummary(linkedId),
+        diagramsApi.get(linkedId),
+      ]);
+      setLinkedDiagramSummaries((prev) => ({
+        ...prev,
+        [linkedId]: { ...summaryRes.data, name: diagramRes.data.name },
+      }));
+    } catch {
+      // non-critical — badge just won't render for this node
+    }
+  };
+
   // Track node IDs at last save to detect newly added elements
   const [savedNodeIds, setSavedNodeIds] = useState<Set<string>>(new Set());
 
@@ -334,7 +356,7 @@ export function DiagramsContent() {
     if (!isDirty || !selectedDiagram) return;
 
     // Broadcast diagram state to other collaborators (throttled in sendDiagramSync)
-    const cleanNodes = nodes.map(({ data: { threatCount: _t, mitigationCount: _m, isDropTarget: _d, heatmapEnabled: _he, maxSeverity: _ms, aiFocused: _af, ...restData }, ...rest }) => ({
+    const cleanNodes = nodes.map(({ data: { threatCount: _t, mitigationCount: _m, isDropTarget: _d, heatmapEnabled: _he, maxSeverity: _ms, aiFocused: _af, linkedDiagramName: _ldn, linkedThreatCount: _ltc, linkedMaxSeverity: _lms, ...restData }, ...rest }) => ({
       ...rest,
       data: restData,
     }));
@@ -513,6 +535,15 @@ export function DiagramsContent() {
         requestAnimationFrame(() => { isApplyingRemoteRef.current = false; });
       }
       loadElementCounts(diagId, activeModelId);
+
+      const linkedIds = [
+        ...new Set(
+          ((diagram.diagram_data?.nodes ?? []) as Node[])
+            .map((n) => n.data.linkedDiagramId as number | undefined)
+            .filter((id): id is number => typeof id === 'number')
+        ),
+      ];
+      linkedIds.forEach(loadLinkedDiagramSummary);
     } catch (error) {
       console.error('Error loading diagram:', error);
       toast.error(t('toast.loadDiagramFailed'));
@@ -543,7 +574,7 @@ export function DiagramsContent() {
 
     try {
       setSaving(true);
-      const cleanNodes = nodes.map(({ data: { threatCount: _t, mitigationCount: _m, isDropTarget: _d, heatmapEnabled: _he, maxSeverity: _ms, aiFocused: _af, ...restData }, ...rest }) => ({
+      const cleanNodes = nodes.map(({ data: { threatCount: _t, mitigationCount: _m, isDropTarget: _d, heatmapEnabled: _he, maxSeverity: _ms, aiFocused: _af, linkedDiagramName: _ldn, linkedThreatCount: _ltc, linkedMaxSeverity: _lms, ...restData }, ...rest }) => ({
         ...rest,
         data: restData,
       }));
@@ -765,6 +796,7 @@ export function DiagramsContent() {
       internetFacing: node.data.internetFacing as boolean | undefined,
       encryptedAtRest: node.data.encryptedAtRest as boolean | undefined,
       technology: node.data.technology as string | undefined,
+      linkedDiagramId: node.data.linkedDiagramId as number | undefined,
     });
     setRightPanelTab('inspector');
   };
@@ -996,19 +1028,26 @@ export function DiagramsContent() {
 
   // Merge threat/mitigation counts into node data for rendering only (never saved)
   const nodesWithCounts = useMemo(() =>
-    nodes.map(node => ({
-      ...node,
-      data: {
-        ...node.data,
-        threatCount: elementCounts[node.id]?.t ?? 0,
-        mitigationCount: elementCounts[node.id]?.m ?? 0,
-        isDropTarget: node.id === dragOverBoundaryId,
-        heatmapEnabled,
-        maxSeverity: elementCounts[node.id]?.maxSeverity,
-        aiFocused: aiFocusNodeIds.includes(node.id),
-      },
-    })),
-    [nodes, elementCounts, dragOverBoundaryId, heatmapEnabled, aiFocusNodeIds]
+    nodes.map(node => {
+      const linkedId = node.data.linkedDiagramId as number | undefined;
+      const linkedSummary = linkedId ? linkedDiagramSummaries[linkedId] : undefined;
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          threatCount: elementCounts[node.id]?.t ?? 0,
+          mitigationCount: elementCounts[node.id]?.m ?? 0,
+          isDropTarget: node.id === dragOverBoundaryId,
+          heatmapEnabled,
+          maxSeverity: elementCounts[node.id]?.maxSeverity,
+          aiFocused: aiFocusNodeIds.includes(node.id),
+          linkedDiagramName: linkedSummary?.name,
+          linkedThreatCount: linkedSummary?.threat_count,
+          linkedMaxSeverity: linkedSummary?.highest_severity ?? undefined,
+        },
+      };
+    }),
+    [nodes, elementCounts, dragOverBoundaryId, heatmapEnabled, aiFocusNodeIds, linkedDiagramSummaries]
   );
 
   // Merge threat/mitigation counts into edge data for rendering only (never saved)
@@ -1570,6 +1609,10 @@ export function DiagramsContent() {
             onReconnect={onReconnect}
             edgesReconnectable
             onNodeClick={handleNodeClick}
+            onNodeDoubleClick={(_e, node) => {
+              const linkedId = (node.data as { linkedDiagramId?: number }).linkedDiagramId;
+              if (linkedId && selectedProduct) navigate(`/diagrams?product=${selectedProduct}&diagram=${linkedId}`);
+            }}
             onEdgeClick={handleEdgeClick}
             onNodeDrag={onNodeDrag}
             onNodeDragStop={onNodeDragStop}
@@ -1687,6 +1730,7 @@ export function DiagramsContent() {
           activeTab={rightPanelTab}
           onTabChange={setRightPanelTab}
           diagramId={selectedDiagram}
+          productId={selectedProduct}
           activeModelId={activeModelId}
           frameworkId={activeModel?.framework_id ?? null}
           unanalyzedNodes={unanalyzedNodes}
@@ -1808,6 +1852,18 @@ export function DiagramsContent() {
               )
             );
             setSelectedElement({ ...selectedElement, technology });
+          }}
+          onNodeLinkedDiagramChange={(_id, linkedDiagramId) => {
+            if (!selectedElement || selectedElement.type !== 'node') return;
+            setNodes((nds) =>
+              nds.map((node) =>
+                node.id === selectedElement.id
+                  ? { ...node, data: { ...node.data, linkedDiagramId: linkedDiagramId ?? undefined } }
+                  : node
+              )
+            );
+            setSelectedElement({ ...selectedElement, linkedDiagramId: linkedDiagramId ?? undefined });
+            if (linkedDiagramId) loadLinkedDiagramSummary(linkedDiagramId);
           }}
           onEdgeMetadataChange={(_id, patch) => {
             if (!selectedElement || selectedElement.type !== 'edge') return;

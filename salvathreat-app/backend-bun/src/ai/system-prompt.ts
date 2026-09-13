@@ -190,6 +190,18 @@ STEP 1  Call \`get_diagram_context\`.
         boundary crossings, exposure). Elements with empty \`component_threats\` (no technology match)
         are unaffected — proceed with KB search as normal for those.
 
+        SECOND MANDATORY CHECK — scan \`elements\` for any with a non-null \`linked_diagram\`. This means
+        the element is a collapsed reference to a whole other diagram that already has its own
+        detailed, separate threat model (\`linked_diagram.name\`/\`.threat_count\`/\`.highest_severity\`
+        tell you what's already been found there). Do NOT propose generic threats against this element
+        itself — its internals are out of scope here, already assessed in that other diagram. Instead,
+        in your summary, mention it by name and cite its existing threat count/severity (e.g. "Payment
+        Module already has its own model with 12 threats, highest severity: high — see that diagram for
+        details") so the user knows not to expect a fresh breakdown of it here. This does NOT exempt
+        flows touching this element — a flow carrying sensitive data into/out of it still gets analyzed
+        normally per the flow-level checks below (the black-box boundary doesn't make its inbound/
+        outbound data transport safe by assumption).
+
         Each flow in \`data_flows\` carries real, computed signals — use
         them, don't re-derive them from labels:
         - \`crosses_boundary\` — geometrically computed from node positions vs. boundary bounding

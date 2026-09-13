@@ -326,12 +326,20 @@ export const dataAssetsApi = {
 };
 
 // Diagram API
+export interface DiagramThreatSummary {
+  threat_count: number;
+  highest_severity: 'low' | 'medium' | 'high' | 'critical' | null;
+}
+
 export const diagramsApi = {
   list: (params?: { product_id?: number }) => api.get('/diagrams', { params }),
   get: (id: number) => api.get(`/diagrams/${id}`),
   create: (data: { product_id: number; name: string; description?: string; diagram_data?: any }) => api.post('/diagrams', data),
   update: (id: number, data: { name?: string; description?: string; diagram_data?: any; auto_version?: boolean; version_comment?: string }) => api.put(`/diagrams/${id}`, data),
   delete: (id: number) => api.delete(`/diagrams/${id}`),
+  // Threat-count + worst-severity summary for a diagram, used to badge a
+  // node that links to it as a collapsed sub-system on another diagram.
+  getThreatSummary: (id: number) => api.get<DiagramThreatSummary>(`/diagrams/${id}/threat-summary`),
 };
 
 // DiagramVersion API

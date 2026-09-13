@@ -194,6 +194,11 @@
           "label": "TECHNOLOGY / ICON",
           "placeholder": "e.g. aws-lambda, postgresql…"
         },
+        "linkedDiagram": {
+          "label": "LINKED DIAGRAM",
+          "placeholder": "Link to another diagram…",
+          "none": "No link"
+        },
         "authentication": {
           "label": "AUTHENTICATION",
           "placeholder": "Select authentication…"

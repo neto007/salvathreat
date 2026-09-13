@@ -36,7 +36,7 @@ import { useAIChat, type ChatMessage } from '@/hooks/useAIChat';
 import AIProposalCard from '@/components/AIProposalCard';
 import ThreatManagement from '@/components/ThreatManagement';
 import { getElementColor } from '@/lib/designSystem';
-import { dataAssetsApi, type DataAsset } from '@/lib/api';
+import { dataAssetsApi, diagramsApi, type DataAsset } from '@/lib/api';
 import { CloudIcon } from '@/components/CloudIcon';
 import { CLOUD_ICON_SLUGS } from '@/lib/cloudIconSlugs';
 
@@ -52,6 +52,7 @@ export interface DiagramRightPanelProps {
   onTabChange: (tab: 'inspector' | 'ai') => void;
   // AI chat props
   diagramId: number | null;
+  productId: number | null;
   activeModelId: number | null;
   frameworkId: number | null;
   unanalyzedNodes: DiagramNodeRef[];
@@ -78,6 +79,7 @@ export interface DiagramRightPanelProps {
     authentication?: string;
     authorization?: string;
     technology?: string;
+    linkedDiagramId?: number;
   } | null;
   onRename: (id: string, label: string) => void;
   onDescriptionChange: (id: string, desc: string) => void;
@@ -85,6 +87,7 @@ export interface DiagramRightPanelProps {
   onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onNodeEncryptedAtRestChange: (id: string, encryptedAtRest: boolean) => void;
   onNodeTechnologyChange: (id: string, technology: string) => void;
+  onNodeLinkedDiagramChange: (id: string, linkedDiagramId: number | null) => void;
   onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; authentication?: string; authorization?: string }) => void;
   onDeleteElement: () => void;
   // Other
@@ -1002,11 +1005,12 @@ const AUTHENTICATION_OPTIONS = [
 const AUTHORIZATION_OPTIONS = ['none', 'technical_user', 'end_user'] as const;
 
 function InspectorPanel({
-  selectedElement, diagramId, activeModelId, activeModelFrameworkId, canWrite,
-  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onNodeEncryptedAtRestChange, onNodeTechnologyChange, onEdgeMetadataChange, onDeleteElement,
+  selectedElement, diagramId, productId, activeModelId, activeModelFrameworkId, canWrite,
+  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onNodeEncryptedAtRestChange, onNodeTechnologyChange, onNodeLinkedDiagramChange, onEdgeMetadataChange, onDeleteElement,
 }: {
   selectedElement: DiagramRightPanelProps['selectedElement'];
   diagramId: number | null;
+  productId: number | null;
   activeModelId: number | null;
   activeModelFrameworkId: number | null;
   canWrite: boolean;
@@ -1016,6 +1020,7 @@ function InspectorPanel({
   onNodeInternetFacingChange: (id: string, internetFacing: boolean) => void;
   onNodeEncryptedAtRestChange: (id: string, encryptedAtRest: boolean) => void;
   onNodeTechnologyChange: (id: string, technology: string) => void;
+  onNodeLinkedDiagramChange: (id: string, linkedDiagramId: number | null) => void;
   onEdgeMetadataChange: (id: string, patch: { protocol?: string; encrypted?: boolean; dataTags?: string[]; dataAssetIds?: number[]; authentication?: string; authorization?: string }) => void;
   onDeleteElement: () => void;
 }) {
@@ -1027,10 +1032,18 @@ function InspectorPanel({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [activeInnerTab, setActiveInnerTab] = useState('properties');
   const [dataAssets, setDataAssets] = useState<DataAsset[]>([]);
+  const [linkableDiagrams, setLinkableDiagrams] = useState<{ id: number; name: string }[]>([]);
 
   useEffect(() => {
     dataAssetsApi.list().then((res) => setDataAssets(res.data)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!productId) return;
+    diagramsApi.list({ product_id: productId })
+      .then((res) => setLinkableDiagrams(res.data.filter((d: { id: number }) => d.id !== diagramId)))
+      .catch(() => {});
+  }, [productId, diagramId]);
 
   useEffect(() => {
     if (selectedElement) {
@@ -1362,6 +1375,34 @@ function InspectorPanel({
             </div>
           )}
 
+          {/* Linked diagram — collapse a whole sub-system (modeled in its own
+              diagram, with its own threat model) into this one node. Same
+              product only — see onNodeLinkedDiagramChange in Diagrams.tsx. */}
+          {selectedElement.type === 'node' && selectedElement.nodeType !== 'boundary' && linkableDiagrams.length > 0 && (
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground tracking-wider mb-1 flex items-center gap-1">
+                <Network className="h-2.5 w-2.5" /> {t('diagramRightPanel.inspector.fields.linkedDiagram.label')}
+              </p>
+              <Select
+                value={selectedElement.linkedDiagramId ? String(selectedElement.linkedDiagramId) : 'none'}
+                onValueChange={(value) =>
+                  canWrite && onNodeLinkedDiagramChange(selectedElement.id, value === 'none' ? null : Number(value))
+                }
+                disabled={!canWrite}
+              >
+                <SelectTrigger className="h-8 rounded-lg text-sm">
+                  <SelectValue placeholder={t('diagramRightPanel.inspector.fields.linkedDiagram.placeholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">{t('diagramRightPanel.inspector.fields.linkedDiagram.none')}</SelectItem>
+                  {linkableDiagrams.map((d) => (
+                    <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
           {/* Internet-facing — nodes only, independent of trust-boundary membership */}
           {selectedElement.type === 'node' && selectedElement.nodeType !== 'boundary' && (
             <div className="flex items-center justify-between">
@@ -1477,12 +1518,12 @@ function InspectorPanel({
 
 export default function DiagramRightPanel({
   activeTab, onTabChange,
-  diagramId, activeModelId, frameworkId,
+  diagramId, productId, activeModelId, frameworkId,
   unanalyzedNodes, newNodesSinceSave,
   focusedNodeIds, focusedNodeLabels, onClearFocus,
   onModelCreated, onProposalApproved, onDiagramCreated,
   selectedElement,
-  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onNodeEncryptedAtRestChange, onNodeTechnologyChange, onEdgeMetadataChange, onDeleteElement,
+  onRename, onDescriptionChange, onChangeNodeType, onNodeInternetFacingChange, onNodeEncryptedAtRestChange, onNodeTechnologyChange, onNodeLinkedDiagramChange, onEdgeMetadataChange, onDeleteElement,
   canWrite,
 }: DiagramRightPanelProps) {
   const { t } = useTranslation('diagramEditorCore');
@@ -1532,6 +1573,7 @@ export default function DiagramRightPanel({
           <InspectorPanel
             selectedElement={selectedElement}
             diagramId={diagramId}
+            productId={productId}
             activeModelId={activeModelId}
             activeModelFrameworkId={frameworkId}
             canWrite={canWrite}
@@ -1541,6 +1583,7 @@ export default function DiagramRightPanel({
             onNodeInternetFacingChange={onNodeInternetFacingChange}
             onNodeEncryptedAtRestChange={onNodeEncryptedAtRestChange}
             onNodeTechnologyChange={onNodeTechnologyChange}
+            onNodeLinkedDiagramChange={onNodeLinkedDiagramChange}
             onEdgeMetadataChange={onEdgeMetadataChange}
             onDeleteElement={onDeleteElement}
           />

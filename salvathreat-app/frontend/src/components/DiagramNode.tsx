@@ -9,6 +9,7 @@ import {
   Cpu,
   Users,
   Box as BoxIcon,
+  Link2,
 } from 'lucide-react';
 
 function NodeCountBadges({ t, m }: { t: number; m: number }) {
@@ -97,6 +98,29 @@ const HEAT_COLORS: Record<string, string> = {
   low: '#22c55e',
 };
 
+/** Badge for a node that links to another diagram (a collapsed sub-system
+ * modeled — and threat-analyzed — in its own diagram elsewhere). Shows that
+ * diagram's own threat count, colored by its worst severity, so the risk
+ * carried by the collapsed sub-system stays visible without opening it. */
+function LinkedDiagramBadge({ name, threatCount, severity }: { name?: string; threatCount?: number; severity?: string }) {
+  if (!name) return null;
+  const color = HEAT_COLORS[severity ?? ''] ?? '#94a3b8';
+  return (
+    <div
+      className="absolute -top-4 left-1/2 -translate-x-1/2 flex pointer-events-none whitespace-nowrap"
+      title={`${name}${threatCount ? ` — ${threatCount} threat${threatCount === 1 ? '' : 's'}` : ''}`}
+    >
+      <span
+        className="inline-flex items-center gap-0.5 text-[9px] font-bold leading-none px-1.5 py-0.5 rounded-full border"
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 15%, transparent)`, color, borderColor: `color-mix(in srgb, ${color} 35%, transparent)` }}
+      >
+        <Link2 className="h-2 w-2" />
+        {threatCount ?? 0}
+      </span>
+    </div>
+  );
+}
+
 function getHeatmapGlow(heatmapEnabled: boolean, threatCount: number, maxSeverity?: string): React.CSSProperties {
   if (!heatmapEnabled || threatCount === 0) return {};
   const color = HEAT_COLORS[maxSeverity ?? 'low'] ?? HEAT_COLORS.low;
@@ -114,6 +138,9 @@ function DiagramNode({ data, selected }: NodeProps) {
   const heatmapEnabled = (data.heatmapEnabled as boolean) || false;
   const maxSeverity = data.maxSeverity as string | undefined;
   const aiFocused = (data.aiFocused as boolean) || false;
+  const linkedDiagramName = data.linkedDiagramName as string | undefined;
+  const linkedThreatCount = data.linkedThreatCount as number | undefined;
+  const linkedMaxSeverity = data.linkedMaxSeverity as string | undefined;
   const heatGlow = getHeatmapGlow(heatmapEnabled, threatCount, maxSeverity);
   // When a real vendor/product icon is available, it already communicates
   // what the element is — the extra DFD shape decoration (circle outline,
@@ -206,6 +233,7 @@ function DiagramNode({ data, selected }: NodeProps) {
             </div>
           </div>
           <NodeCountBadges t={threatCount} m={mitigationCount} />
+          <LinkedDiagramBadge name={linkedDiagramName} threatCount={linkedThreatCount} severity={linkedMaxSeverity} />
         </div>
       </div>
     );
@@ -306,6 +334,7 @@ function DiagramNode({ data, selected }: NodeProps) {
             <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ backgroundColor: style.lineColor }} />
           )}
           <NodeCountBadges t={threatCount} m={mitigationCount} />
+          <LinkedDiagramBadge name={linkedDiagramName} threatCount={linkedThreatCount} severity={linkedMaxSeverity} />
         </div>
       </div>
     );
@@ -397,6 +426,7 @@ function DiagramNode({ data, selected }: NodeProps) {
             </div>
           </div>
           <NodeCountBadges t={threatCount} m={mitigationCount} />
+          <LinkedDiagramBadge name={linkedDiagramName} threatCount={linkedThreatCount} severity={linkedMaxSeverity} />
         </div>
       </div>
     );
