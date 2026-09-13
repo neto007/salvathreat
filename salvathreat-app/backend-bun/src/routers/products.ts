@@ -154,6 +154,39 @@ productsRouter.delete("/:productId", async (c) => {
 		throw new PermissionDenied("Only product owner can delete products");
 	}
 
-	await prisma.products.delete({ where: { id: productId } });
+	/**
+	 * `diagrams.product_id` is `onDelete: NoAction` — deleting a product with
+	 * any diagram still attached fails the FK check with a 500 instead of the
+	 * expected 204 (confirmed live: `diagrams_product_id_fkey` violation).
+	 * `diagram_threats.diagram_id`/`diagram_mitigations.diagram_id` are ALSO
+	 * `NoAction` (confirmed live too, the hard way: deleting `diagrams` first
+	 * on its own still 500s on `diagram_mitigations_diagram_id_fkey` — a
+	 * NoAction FK isn't "rescued" by an unrelated Cascade path, e.g.
+	 * `diagram_mitigations.model_id -> models`, finishing first), so those
+	 * need deleting explicitly too, before `models` and `diagrams`
+	 * themselves. Everything else below a diagram (their own versions/
+	 * attack-technique rows, ai_conversations -> ai_messages,
+	 * diagram_versions) does cascade for real; `product_collaborators` and
+	 * `audit_events` cascade directly from the product.
+	 */
+	await prisma.$transaction(async (tx) => {
+		const diagramIds = (
+			await tx.diagrams.findMany({
+				where: { product_id: productId },
+				select: { id: true },
+			})
+		).map((d) => d.id);
+		if (diagramIds.length > 0) {
+			await tx.diagram_mitigations.deleteMany({
+				where: { diagram_id: { in: diagramIds } },
+			});
+			await tx.diagram_threats.deleteMany({
+				where: { diagram_id: { in: diagramIds } },
+			});
+			await tx.models.deleteMany({ where: { diagram_id: { in: diagramIds } } });
+			await tx.diagrams.deleteMany({ where: { id: { in: diagramIds } } });
+		}
+		await tx.products.delete({ where: { id: productId } });
+	});
 	return c.body(null, 204);
 });
