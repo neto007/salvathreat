@@ -18,6 +18,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   reconnectEdge,
+  MarkerType,
 } from '@xyflow/react';
 import {
   ContextMenu,
@@ -1639,6 +1640,14 @@ export function DiagramsContent() {
             fitView
             className="bg-background"
             proOptions={{ hideAttribution: true }}
+            defaultEdgeOptions={{
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                width: 16,
+                height: 16,
+                color: 'var(--muted-foreground)',
+              },
+            }}
           >
             {/* Live collaboration cursors */}
             <CollabCursors cursors={collabCursors} />

@@ -587,3 +587,22 @@
   from { opacity: 0; transform: translateY(16px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* Diagram data-flow edges: dashed line with the dash pattern animating from
+   source to target, matching the direction the path is actually drawn in
+   (see getBezierPath's sourceX/Y -> targetX/Y in DiagramEdge.tsx) — a
+   negative stroke-dashoffset slides the pattern "forward" along the path. */
+@keyframes diagramEdgeFlow {
+  to { stroke-dashoffset: -20; }
+}
+
+.diagram-edge-flow {
+  stroke-dasharray: 6 6;
+  animation: diagramEdgeFlow 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-edge-flow {
+    animation: none;
+  }
+}

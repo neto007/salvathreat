@@ -18,7 +18,6 @@ function DiagramEdge({
   targetPosition,
   data,
   label,
-  animated,
   selected,
   markerEnd,
   style,
@@ -168,7 +167,7 @@ function DiagramEdge({
           ...style,
           strokeWidth: selected ? 2.5 : 1.5,
         }}
-        className={animated ? 'animated' : ''}
+        className="diagram-edge-flow"
       />
       <EdgeLabelRenderer>
         {/* Draggable midpoint handle */}
