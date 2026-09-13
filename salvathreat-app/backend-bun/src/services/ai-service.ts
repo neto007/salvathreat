@@ -90,6 +90,110 @@ async function resolveDataAssetNames(
 	}));
 }
 
+interface DiagramMergeNode {
+	id?: string;
+	data?: Record<string, unknown>;
+	width?: number;
+	height?: number;
+	position?: { x?: number; y?: number };
+	[k: string]: unknown;
+}
+interface DiagramMergeEdge {
+	source?: string;
+	target?: string;
+	label?: string;
+	data?: Record<string, unknown>;
+	[k: string]: unknown;
+}
+interface DiagramMergeData {
+	nodes?: Record<string, unknown>[];
+	edges?: Record<string, unknown>[];
+}
+
+/**
+ * Merges a `create_diagram`/`create_linked_diagram` proposal's new/updated
+ * content into a diagram's CURRENT `diagram_data` — reconciliation, not a
+ * blind append: an existing node/edge a `diagram_node_updates`/
+ * `diagram_edge_updates` patch targets is merged in place (position/other
+ * fields left alone unless the patch says otherwise — `x`/`y` only ever
+ * appear when the agent is actively moving an element into a different
+ * existing boundary); everything else in `currentData` passes through
+ * untouched. Shared by both proposal types since a linked diagram gets
+ * exactly the same reconciliation treatment as the diagram it's linked
+ * from — only WHICH diagram's current data it's merged against differs.
+ */
+async function mergeDiagramNodesAndEdges(
+	currentData: DiagramMergeData,
+	proposal: Proposal,
+	userId: number,
+): Promise<DiagramMergeData> {
+	const currentNodes = (currentData.nodes ?? []) as DiagramMergeNode[];
+	const currentEdges = (currentData.edges ?? []) as DiagramMergeEdge[];
+	const resolvedNewEdges = await resolveDataAssetNames(
+		proposal.diagram_edges ?? [],
+		userId,
+	);
+	const nodeUpdateById = new Map(
+		(proposal.diagram_node_updates ?? []).map((u) => [u.id, u]),
+	);
+	const mergedNodes = [
+		...currentNodes.map((n) => {
+			const patch = n.id ? nodeUpdateById.get(n.id) : undefined;
+			if (!patch) return n;
+			return {
+				...n,
+				data: { ...(n.data ?? {}), ...patch.data },
+				...(patch.width !== undefined && { width: patch.width }),
+				...(patch.height !== undefined && { height: patch.height }),
+				...((patch.x !== undefined || patch.y !== undefined) && {
+					position: {
+						x: patch.x ?? n.position?.x ?? 0,
+						y: patch.y ?? n.position?.y ?? 0,
+					},
+				}),
+				// Sets the real React Flow parent-child link when this move
+				// targets a boundary — `x`/`y` above are already relative to
+				// that boundary's position, matching React Flow's contract
+				// for a parented node.
+				...(patch.parentId !== undefined && {
+					parentId: patch.parentId,
+					extent: "parent" as const,
+				}),
+			};
+		}),
+		...(proposal.diagram_nodes ?? []),
+	];
+	const edgeUpdateData = await resolveDataAssetNamesInRecords(
+		(proposal.diagram_edge_updates ?? []).map((u) => u.data),
+		userId,
+	);
+	const edgeUpdateByPair = new Map(
+		(proposal.diagram_edge_updates ?? []).map((u, i) => [
+			`${u.source}->${u.target}`,
+			{ label: u.label, data: edgeUpdateData[i] as Record<string, unknown> },
+		]),
+	);
+	const mergedEdges = [
+		...currentEdges.map((e) => {
+			const patch = edgeUpdateByPair.get(
+				`${e.source ?? ""}->${e.target ?? ""}`,
+			);
+			if (!patch) return e;
+			return {
+				...e,
+				...(patch.label !== undefined && { label: patch.label }),
+				data: { ...(e.data ?? {}), ...patch.data },
+			};
+		}),
+		...resolvedNewEdges,
+	];
+	return {
+		...currentData,
+		nodes: mergedNodes as Record<string, unknown>[],
+		edges: mergedEdges as Record<string, unknown>[],
+	};
+}
+
 export async function getActiveConfig() {
 	return prisma.ai_configs.findFirst({ where: { is_active: true } });
 }
@@ -655,95 +759,12 @@ export async function approveProposal(
 	}
 
 	if (proposal.type === "create_diagram") {
-		interface ExistingNode {
-			id?: string;
-			data?: Record<string, unknown>;
-			width?: number;
-			height?: number;
-			position?: { x?: number; y?: number };
-			[k: string]: unknown;
-		}
-		interface ExistingEdge {
-			source?: string;
-			target?: string;
-			label?: string;
-			data?: Record<string, unknown>;
-			[k: string]: unknown;
-		}
-		const currentData = (diagram.diagram_data ?? {}) as {
-			nodes?: ExistingNode[];
-			edges?: ExistingEdge[];
-		};
-		const resolvedNewEdges = await resolveDataAssetNames(
-			proposal.diagram_edges ?? [],
+		const currentData = (diagram.diagram_data ?? {}) as DiagramMergeData;
+		const mergedData = await mergeDiagramNodesAndEdges(
+			currentData,
+			proposal,
 			userId,
 		);
-		const nodeUpdateById = new Map(
-			(proposal.diagram_node_updates ?? []).map((u) => [u.id, u]),
-		);
-		// Reconciliation, not a blind append: an existing node/edge that a
-		// `diagram_node_updates`/`diagram_edge_updates` patch targets is
-		// merged in place (its position/other fields are left alone unless
-		// the patch says otherwise — `x`/`y` are only ever set when the
-		// agent is actively moving an existing element into a different
-		// existing boundary); everything else in `currentData` passes
-		// through untouched. Only entries with no existing match are new.
-		const mergedNodes = [
-			...(currentData.nodes ?? []).map((n) => {
-				const patch = n.id ? nodeUpdateById.get(n.id) : undefined;
-				if (!patch) return n;
-				return {
-					...n,
-					data: { ...(n.data ?? {}), ...patch.data },
-					...(patch.width !== undefined && { width: patch.width }),
-					...(patch.height !== undefined && { height: patch.height }),
-					...((patch.x !== undefined || patch.y !== undefined) && {
-						position: {
-							x: patch.x ?? n.position?.x ?? 0,
-							y: patch.y ?? n.position?.y ?? 0,
-						},
-					}),
-					// Sets the real React Flow parent-child link when this move
-					// targets a boundary — `x`/`y` above are already relative to
-					// that boundary's position, matching React Flow's contract
-					// for a parented node.
-					...(patch.parentId !== undefined && {
-						parentId: patch.parentId,
-						extent: "parent" as const,
-					}),
-				};
-			}),
-			...(proposal.diagram_nodes ?? []),
-		];
-		const edgeUpdateData = await resolveDataAssetNamesInRecords(
-			(proposal.diagram_edge_updates ?? []).map((u) => u.data),
-			userId,
-		);
-		const edgeUpdateByPair = new Map(
-			(proposal.diagram_edge_updates ?? []).map((u, i) => [
-				`${u.source}->${u.target}`,
-				{ label: u.label, data: edgeUpdateData[i] as Record<string, unknown> },
-			]),
-		);
-		const mergedEdges = [
-			...(currentData.edges ?? []).map((e) => {
-				const patch = edgeUpdateByPair.get(
-					`${e.source ?? ""}->${e.target ?? ""}`,
-				);
-				if (!patch) return e;
-				return {
-					...e,
-					...(patch.label !== undefined && { label: patch.label }),
-					data: { ...(e.data ?? {}), ...patch.data },
-				};
-			}),
-			...resolvedNewEdges,
-		];
-		const mergedData = {
-			...currentData,
-			nodes: mergedNodes,
-			edges: mergedEdges,
-		};
 
 		if (diagram.auto_version) {
 			try {
@@ -760,6 +781,103 @@ export async function approveProposal(
 
 		result = {
 			type: "create_diagram",
+			node_count: proposal.diagram_nodes?.length ?? 0,
+			edge_count: proposal.diagram_edges?.length ?? 0,
+			updated_node_count: proposal.diagram_node_updates?.length ?? 0,
+			updated_edge_count: proposal.diagram_edge_updates?.length ?? 0,
+		};
+		const patched = proposals.map((p) =>
+			p.id === proposalId ? { ...p, status: "approved" as const } : p,
+		);
+		await prisma.ai_messages.update({
+			where: { id: message.id },
+			data: { proposals: patched as unknown as object },
+		});
+		return result;
+	}
+
+	if (proposal.type === "create_linked_diagram") {
+		// `target_diagram_id` present means this element was already linked —
+		// reconcile into that existing diagram; absent means create a brand
+		// new one (named from the proposal's `name`) and link it below. Same
+		// merge semantics as `create_diagram`, just against a different
+		// diagram's own current content.
+		let targetDiagramId = proposal.target_diagram_id;
+		let targetDiagram: {
+			id: number;
+			diagram_data: unknown;
+			auto_version: boolean | null;
+		} | null = null;
+
+		if (targetDiagramId) {
+			targetDiagram = await prisma.diagrams.findUnique({
+				where: { id: targetDiagramId },
+			});
+			if (!targetDiagram) throw new ProposalError("Linked diagram not found");
+		} else {
+			targetDiagram = await prisma.diagrams.create({
+				data: {
+					product_id: diagram.product_id,
+					name: proposal.name || "Untitled diagram",
+					diagram_data: { nodes: [], edges: [] },
+				},
+			});
+			targetDiagramId = targetDiagram.id;
+		}
+
+		const targetCurrentData = (targetDiagram.diagram_data ??
+			{}) as DiagramMergeData;
+		const targetMergedData = await mergeDiagramNodesAndEdges(
+			targetCurrentData,
+			proposal,
+			userId,
+		);
+
+		if (targetDiagram.auto_version) {
+			try {
+				await createVersion(
+					targetDiagramId,
+					"AI: diagram elements added",
+					userId,
+				);
+			} catch (e) {
+				console.error("Failed to create version before AI diagram write", e);
+			}
+		}
+
+		await prisma.diagrams.update({
+			where: { id: targetDiagramId },
+			data: { diagram_data: targetMergedData as Prisma.InputJsonValue },
+		});
+
+		// Link the parent element (on THIS diagram) to the target diagram —
+		// a no-op if it was already linked to the same id, harmless if the
+		// element was somehow removed between proposal and approval.
+		const parentData = (diagram.diagram_data ?? {}) as DiagramMergeData;
+		const parentNodes = (parentData.nodes ?? []) as DiagramMergeNode[];
+		const updatedParentNodes = parentNodes.map((n) =>
+			n.id === proposal.element_id
+				? {
+						...n,
+						data: { ...(n.data ?? {}), linkedDiagramId: targetDiagramId },
+					}
+				: n,
+		);
+		await prisma.diagrams.update({
+			where: { id: diagramId },
+			data: {
+				diagram_data: {
+					...parentData,
+					nodes: updatedParentNodes,
+				} as Prisma.InputJsonValue,
+			},
+		});
+
+		result = {
+			type: "create_linked_diagram",
+			diagram_id: targetDiagramId,
+			element_id: proposal.element_id,
+			created: proposal.target_diagram_id == null,
 			node_count: proposal.diagram_nodes?.length ?? 0,
 			edge_count: proposal.diagram_edges?.length ?? 0,
 			updated_node_count: proposal.diagram_node_updates?.length ?? 0,

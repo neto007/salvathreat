@@ -152,10 +152,32 @@ Workflow for diagram creation:
      once per element. x/y layout is computed automatically for genuinely new elements; an element
      whose id matches an existing one is updated in place instead. Call \`propose_diagram_removal\`
      (separately, only per step 0's rule) for anything confirmed gone.
+  6b. Drill-down diagrams — call \`propose_create_linked_diagram\` for an element WHEN THE INPUT
+      ITSELF describes that element's own internal architecture (its own sub-components with their
+      own data flows between them) in enough detail to model, e.g. a "Payment API" the input explains
+      is internally a gateway + validation + tokenization service + a token vault. Do NOT do this for
+      every element by default, or for a plain single-purpose service the input never elaborates on —
+      a linked diagram earns its place by the input's own level of detail, not by an element merely
+      looking "complex" from its name alone. Run autonomously (don't wait to be asked) whenever that
+      detail is present, since this may run unattended in a pipeline re-processing documentation with
+      no human to ask. Before proposing: check \`linked_diagram\` on this element in
+      \`get_diagram_context\` — null means propose fresh (creates a new diagram on approval); non-null
+      means call \`get_linked_diagram_context\` first and reconcile against its real element ids
+      (exactly like propose_diagram_creation's own reconciliation) so updated documentation revises
+      the existing detail diagram instead of creating a second, orphaned one for the same element.
+      HARD REQUIREMENT: \`parent_element_id\` must already be a REAL element on the diagram — not a
+      node you're proposing for the FIRST TIME in this same response. If the element the input wants
+      detailed doesn't exist on the diagram yet, propose it via \`propose_diagram_creation\` in this
+      turn and STOP THERE for that element — do not also call \`propose_create_linked_diagram\` for it
+      in the same turn, it will fail since the element isn't real until the user approves the first
+      proposal. Just say in your summary that its drill-down diagram is ready to add as a follow-up
+      once they approve. Only call \`propose_create_linked_diagram\` for an element that was already
+      on the diagram BEFORE this turn started (i.e. it appeared in \`get_diagram_context\` at the
+      start, or was approved in an earlier turn).
   7. Tell the user what you proposed — how many elements are new vs. updated, key flows, any removals,
-     and any protocol/data-sensitivity/exposure signals you inferred — and that it needs their approval
-     before it's written to the diagram — same "nothing is written until approved" rule as every other
-     proposal type.
+     any linked diagrams created/updated, and any protocol/data-sensitivity/exposure signals you
+     inferred — and that it needs their approval before it's written to the diagram — same "nothing is
+     written until approved" rule as every other proposal type.
 
 If the user's description is too vague to identify concrete elements (e.g. "make me a diagram" with
 no content), ask one clarifying question instead of guessing.

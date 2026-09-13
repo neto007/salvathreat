@@ -44,6 +44,8 @@ export interface Proposal {
 	linked_threat_kb_id?: number | null;
 	diagram_threat_id?: number;
 	diagram_item_id?: number;
+	/** For a `create_linked_diagram` proposal: the id of the diagram this content is written to, when that diagram ALREADY exists (this element was already linked, so it's an update, not a new drill-down diagram) — absent means approval creates a brand-new `diagrams` row (named from `name`) first, then links `element_id` (in the diagram this conversation is scoped to) to it. */
+	target_diagram_id?: number;
 	/** Full ReactFlow-shaped BRAND NEW nodes/edges from `computeAutoLayout`, ready to append to `diagram_data` verbatim on approval. */
 	diagram_nodes?: import("./diagram-layout").LayoutOutputNode[];
 	diagram_edges?: import("./diagram-layout").LayoutOutputEdge[];
@@ -194,10 +196,13 @@ function severityForRiskScore(score: number): string {
 
 // ── Tool 1: get_diagram_context ──────────────────────────────────────────
 
-export async function getDiagramContext(deps: ToolDeps) {
+export async function getDiagramContext(
+	deps: ToolDeps,
+	targetDiagramId?: number,
+) {
 	deps.emit("Reading diagram structure…");
 	const diagram = await prisma.diagrams.findUnique({
-		where: { id: deps.diagramId },
+		where: { id: targetDiagramId ?? deps.diagramId },
 	});
 	if (!diagram) return { error: "Diagram not found" };
 
@@ -436,6 +441,47 @@ export async function getDiagramContext(deps: ToolDeps) {
 		trust_boundaries: boundaries,
 		data_flows: flows,
 	};
+}
+
+// ── Tool 1b: get_linked_diagram_context ──────────────────────────────────
+
+const GetLinkedDiagramContextParams = Type.Object({
+	element_id: Type.String({
+		description:
+			"Real id (from get_diagram_context's `elements[].id`) of an element on THIS diagram that already has a linked drill-down diagram (its `linked_diagram` field is non-null).",
+	}),
+});
+
+/**
+ * Same shape as `get_diagram_context`, but for the diagram linked to one
+ * element on the CURRENT diagram — needed before calling
+ * `propose_create_linked_diagram` to UPDATE an already-linked diagram (not
+ * create a new one): without seeing its real element ids first, the agent
+ * can't reuse them for reconciliation and would end up duplicating content
+ * instead of updating it, the same failure mode `propose_diagram_creation`
+ * avoids by mandating `get_diagram_context` first.
+ */
+export async function getLinkedDiagramContext(
+	deps: ToolDeps,
+	args: Static<typeof GetLinkedDiagramContextParams>,
+) {
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+	});
+	const data = (diagram?.diagram_data ?? {}) as DiagramData;
+	const node = (data.nodes ?? []).find((n) => n.id === args.element_id);
+	if (!node) {
+		return {
+			error: `'${args.element_id}' is not a real element id on this diagram. Use the exact id from get_diagram_context's elements[].id.`,
+		};
+	}
+	const linkedId = node.data?.linkedDiagramId as number | undefined;
+	if (!linkedId) {
+		return {
+			error: `'${args.element_id}' has no linked diagram yet — nothing to inspect. Call propose_create_linked_diagram to create one.`,
+		};
+	}
+	return getDiagramContext(deps, linkedId);
 }
 
 // ── Tool 2: get_existing_diagram_analysis ────────────────────────────────
@@ -916,105 +962,112 @@ const AUTHENTICATION = [
 ] as const;
 const AUTHORIZATION = ["none", "technical_user", "end_user"] as const;
 
+/**
+ * Shared element/flow input shape — used both by `propose_diagram_creation`
+ * (editing THIS diagram) and `propose_create_linked_diagram` (editing a
+ * separate detail diagram this element drills down into). Factored out so
+ * the two tools' reconciliation semantics (create-vs-update by id, boundary
+ * placement, edge dedup) can never silently drift apart into two schemas
+ * that look similar but behave differently.
+ */
+const DiagramElementInput = Type.Object({
+	id: Type.String({
+		description:
+			"RECONCILIATION KEY — this is what decides create vs. update, so get it exactly right. If `get_diagram_context` was called first and this element corresponds to one already listed in its `elements` (same real-world component the updated documentation still describes), reuse THAT EXACT existing `id` string verbatim — this updates the existing node's fields in place instead of creating a duplicate. Only when there is no matching existing element, invent a new short, stable, unique slug, e.g. 'web-app' or 'user-db' (must not collide with any id already in `get_diagram_context`'s `elements`/`trust_boundaries`, or it will be treated as an update to that existing item instead of a new one).",
+	}),
+	label: Type.String(),
+	type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
+	boundary_id: Type.Optional(
+		Type.String({
+			description:
+				"The `id` of a 'boundary'-type element that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary) — either a boundary in THIS SAME `elements` list, or (when reconciling against an existing diagram) an EXISTING boundary's real id from `get_diagram_context`'s `trust_boundaries[].id`, to drop a new/updated element into a boundary that's already on the diagram without having to resend that boundary. Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
+		}),
+	),
+	internet_facing: Type.Optional(
+		Type.Boolean({
+			description:
+				"Whether this element is directly reachable from the public internet — independent of `boundary_id`. Being outside a network boundary (e.g. a managed cloud service like S3/CloudWatch reached over the provider's own backbone) does NOT by itself mean internet-facing; conversely something inside a boundary can still be internet-facing (a public-facing load balancer in a VPC). Infer from any concrete signal in the input: an explicit 'internet-facing'/'public' scheme or listener, a security group/firewall rule allowing 0.0.0.0/0 or ::/0 ingress, a storage bucket/object with public read/list access NOT blocked, a database with 'publicly accessible' set true, an API Gateway with a public (not private) endpoint type. If the input explicitly blocks/denies public access (e.g. all public-access-block flags true) or says 'internal'/'private', set this to false — don't leave it unset just because the resource happens to sit outside a boundary. Omit only when there is truly no signal either way.",
+		}),
+	),
+	encrypted_at_rest: Type.Optional(
+		Type.Boolean({
+			description:
+				"Whether data stored by this element is encrypted at rest. Only meaningful for `type: 'datastore'` — omit entirely for process/external/boundary elements. Set `true` on an explicit 'encryption enabled'/'encrypted' storage flag (e.g. RDS storage_encrypted, S3 default encryption, EBS/volume encryption), `false` when the input explicitly shows encryption disabled or absent, and omit when there's no signal either way — don't assume encrypted by default.",
+		}),
+	),
+	technology: Type.Optional(
+		Type.String({
+			description:
+				"Cosmetic-only slug identifying the concrete vendor/product this element represents, purely to pick a recognizable icon on the canvas — never used for threat analysis. Only set it when the input names (or clearly implies) a SPECIFIC product, not a generic category: a cloud resource type string like `aws_lambda_function`/`aws_rds_instance`/`google_compute_instance`/`azurerm_function_app` → a short kebab-case slug of the product name, e.g. 'aws-lambda', 'aws-rds', 'gcp-compute-engine', 'azure-functions' (provider prefix + product words, lowercase, hyphenated — don't worry about getting the exact internal name right, a close approximation is matched fuzzily). For common self-hosted/OSS technology named explicitly (e.g. 'Postgres database', 'Redis cache', 'Kafka topic', 'nginx reverse proxy', 'Docker container', 'Kubernetes pod') use the bare product name, e.g. 'postgresql', 'redis', 'kafka', 'nginx', 'docker', 'kubernetes'. Omit entirely for generic/unnamed elements ('the API', 'a database', 'the frontend') — never invent a vendor that wasn't stated or implied.",
+		}),
+	),
+});
+
+const DiagramFlowInput = Type.Object({
+	from: Type.String({
+		description:
+			"Source element id — matching one of `elements[].id` in this same call, OR an existing element's real id from `get_diagram_context` when this flow touches something already on the diagram that isn't being changed (no need to resend it in `elements` just to reference it).",
+	}),
+	to: Type.String({
+		description:
+			"Target element id — same rule as `from`: one of `elements[].id` here, or an existing element's real id from `get_diagram_context`.",
+	}),
+	label: Type.Optional(
+		Type.String({
+			description:
+				"SHORT label rendered directly on the diagram edge — 2-5 words max (e.g. 'Login (HTTPS)', 'Reads/writes'). Never a full sentence or a list of endpoints/details; put that in `reasoning` instead. Long labels overlap other elements on the canvas.",
+		}),
+	),
+	protocol: Type.Optional(
+		Type.Union(
+			PROTOCOLS.map((p) => Type.Literal(p)),
+			{
+				description:
+					"The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
+			},
+		),
+	),
+	encrypted: Type.Optional(
+		Type.Boolean({
+			description:
+				"Whether this flow is encrypted in transit. Infer from protocol when obvious (https/grpc/wss/ipc -> true; http/tcp/amqp/mqtt/kafka/smtp -> false unless stated otherwise).",
+		}),
+	),
+	data_tags: Type.Optional(
+		Type.Array(Type.Union(DATA_TAGS.map((d) => Type.Literal(d))), {
+			description:
+				"What kind(s) of data this flow carries, only when the description makes it reasonably clear (e.g. 'user logs in' -> ['credentials']; 'processes a payment' -> ['financial']). Omit rather than guess.",
+		}),
+	),
+	authentication: Type.Optional(
+		Type.Union(
+			AUTHENTICATION.map((a) => Type.Literal(a)),
+			{
+				description:
+					"How the CALLER authenticates for this flow, when stated or clearly implied: 'none' (explicitly unauthenticated/anonymous), 'api_key', 'basic' (HTTP basic auth), 'oauth2', 'jwt' (bearer token), 'mtls' (mutual TLS/client cert), 'session_cookie', 'sso' (SAML/enterprise SSO), 'other' (some other named scheme). Omit if the input says nothing about authentication — never default to 'none' just because it wasn't mentioned.",
+			},
+		),
+	),
+	authorization: Type.Optional(
+		Type.Union(
+			AUTHORIZATION.map((a) => Type.Literal(a)),
+			{
+				description:
+					"How access is authorized once authenticated: 'none' (any authenticated caller gets full access, no per-caller check), 'technical_user' (a single shared service-account/role is used regardless of which end user triggered the call — the callee can't distinguish end users), 'end_user' (the end user's own identity/permissions are checked or propagated through, e.g. row-level access control tied to the logged-in user). Omit if genuinely unclear.",
+			},
+		),
+	),
+	data_asset_names: Type.Optional(
+		Type.Array(Type.String(), {
+			description:
+				'Named, specific data type(s) this flow carries, when the input names a concrete kind of data (not a generic category) — e.g. "Credit card number", "User email address", "Session token", "Patient diagnosis". These are matched against a shared data-asset catalog by name (case-insensitive) and reused if a matching entry already exists, or created new if not — that decision happens only after the user approves this proposal, never before. Use short, specific, human-readable names (title case, no ids) so they naturally match existing catalog entries instead of creating near-duplicates (e.g. always \'Credit card number\', not sometimes \'Card Number\' and sometimes \'CC number\'). Omit for generic/unnamed data — this is for a NAMED data type the input actually calls out, not a restatement of `data_tags`.',
+		}),
+	),
+});
+
 const ProposeDiagramCreationParams = Type.Object({
-	elements: Type.Array(
-		Type.Object({
-			id: Type.String({
-				description:
-					"RECONCILIATION KEY — this is what decides create vs. update, so get it exactly right. If `get_diagram_context` was called first and this element corresponds to one already listed in its `elements` (same real-world component the updated documentation still describes), reuse THAT EXACT existing `id` string verbatim — this updates the existing node's fields in place instead of creating a duplicate. Only when there is no matching existing element, invent a new short, stable, unique slug, e.g. 'web-app' or 'user-db' (must not collide with any id already in `get_diagram_context`'s `elements`/`trust_boundaries`, or it will be treated as an update to that existing item instead of a new one).",
-			}),
-			label: Type.String(),
-			type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
-			boundary_id: Type.Optional(
-				Type.String({
-					description:
-						"The `id` of a 'boundary'-type element that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary) — either a boundary in THIS SAME `elements` list, or (when reconciling against an existing diagram) an EXISTING boundary's real id from `get_diagram_context`'s `trust_boundaries[].id`, to drop a new/updated element into a boundary that's already on the diagram without having to resend that boundary. Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
-				}),
-			),
-			internet_facing: Type.Optional(
-				Type.Boolean({
-					description:
-						"Whether this element is directly reachable from the public internet — independent of `boundary_id`. Being outside a network boundary (e.g. a managed cloud service like S3/CloudWatch reached over the provider's own backbone) does NOT by itself mean internet-facing; conversely something inside a boundary can still be internet-facing (a public-facing load balancer in a VPC). Infer from any concrete signal in the input: an explicit 'internet-facing'/'public' scheme or listener, a security group/firewall rule allowing 0.0.0.0/0 or ::/0 ingress, a storage bucket/object with public read/list access NOT blocked, a database with 'publicly accessible' set true, an API Gateway with a public (not private) endpoint type. If the input explicitly blocks/denies public access (e.g. all public-access-block flags true) or says 'internal'/'private', set this to false — don't leave it unset just because the resource happens to sit outside a boundary. Omit only when there is truly no signal either way.",
-				}),
-			),
-			encrypted_at_rest: Type.Optional(
-				Type.Boolean({
-					description:
-						"Whether data stored by this element is encrypted at rest. Only meaningful for `type: 'datastore'` — omit entirely for process/external/boundary elements. Set `true` on an explicit 'encryption enabled'/'encrypted' storage flag (e.g. RDS storage_encrypted, S3 default encryption, EBS/volume encryption), `false` when the input explicitly shows encryption disabled or absent, and omit when there's no signal either way — don't assume encrypted by default.",
-				}),
-			),
-			technology: Type.Optional(
-				Type.String({
-					description:
-						"Cosmetic-only slug identifying the concrete vendor/product this element represents, purely to pick a recognizable icon on the canvas — never used for threat analysis. Only set it when the input names (or clearly implies) a SPECIFIC product, not a generic category: a cloud resource type string like `aws_lambda_function`/`aws_rds_instance`/`google_compute_instance`/`azurerm_function_app` → a short kebab-case slug of the product name, e.g. 'aws-lambda', 'aws-rds', 'gcp-compute-engine', 'azure-functions' (provider prefix + product words, lowercase, hyphenated — don't worry about getting the exact internal name right, a close approximation is matched fuzzily). For common self-hosted/OSS technology named explicitly (e.g. 'Postgres database', 'Redis cache', 'Kafka topic', 'nginx reverse proxy', 'Docker container', 'Kubernetes pod') use the bare product name, e.g. 'postgresql', 'redis', 'kafka', 'nginx', 'docker', 'kubernetes'. Omit entirely for generic/unnamed elements ('the API', 'a database', 'the frontend') — never invent a vendor that wasn't stated or implied.",
-				}),
-			),
-		}),
-		{ minItems: 1 },
-	),
-	flows: Type.Array(
-		Type.Object({
-			from: Type.String({
-				description:
-					"Source element id — matching one of `elements[].id` in this same call, OR an existing element's real id from `get_diagram_context` when this flow touches something already on the diagram that isn't being changed (no need to resend it in `elements` just to reference it).",
-			}),
-			to: Type.String({
-				description:
-					"Target element id — same rule as `from`: one of `elements[].id` here, or an existing element's real id from `get_diagram_context`.",
-			}),
-			label: Type.Optional(
-				Type.String({
-					description:
-						"SHORT label rendered directly on the diagram edge — 2-5 words max (e.g. 'Login (HTTPS)', 'Reads/writes'). Never a full sentence or a list of endpoints/details; put that in `reasoning` instead. Long labels overlap other elements on the canvas.",
-				}),
-			),
-			protocol: Type.Optional(
-				Type.Union(
-					PROTOCOLS.map((p) => Type.Literal(p)),
-					{
-						description:
-							"The transport/application protocol this flow uses, when it can be reasonably inferred. Omit if genuinely unknown.",
-					},
-				),
-			),
-			encrypted: Type.Optional(
-				Type.Boolean({
-					description:
-						"Whether this flow is encrypted in transit. Infer from protocol when obvious (https/grpc/wss/ipc -> true; http/tcp/amqp/mqtt/kafka/smtp -> false unless stated otherwise).",
-				}),
-			),
-			data_tags: Type.Optional(
-				Type.Array(Type.Union(DATA_TAGS.map((d) => Type.Literal(d))), {
-					description:
-						"What kind(s) of data this flow carries, only when the description makes it reasonably clear (e.g. 'user logs in' -> ['credentials']; 'processes a payment' -> ['financial']). Omit rather than guess.",
-				}),
-			),
-			authentication: Type.Optional(
-				Type.Union(
-					AUTHENTICATION.map((a) => Type.Literal(a)),
-					{
-						description:
-							"How the CALLER authenticates for this flow, when stated or clearly implied: 'none' (explicitly unauthenticated/anonymous), 'api_key', 'basic' (HTTP basic auth), 'oauth2', 'jwt' (bearer token), 'mtls' (mutual TLS/client cert), 'session_cookie', 'sso' (SAML/enterprise SSO), 'other' (some other named scheme). Omit if the input says nothing about authentication — never default to 'none' just because it wasn't mentioned.",
-					},
-				),
-			),
-			authorization: Type.Optional(
-				Type.Union(
-					AUTHORIZATION.map((a) => Type.Literal(a)),
-					{
-						description:
-							"How access is authorized once authenticated: 'none' (any authenticated caller gets full access, no per-caller check), 'technical_user' (a single shared service-account/role is used regardless of which end user triggered the call — the callee can't distinguish end users), 'end_user' (the end user's own identity/permissions are checked or propagated through, e.g. row-level access control tied to the logged-in user). Omit if genuinely unclear.",
-					},
-				),
-			),
-			data_asset_names: Type.Optional(
-				Type.Array(Type.String(), {
-					description:
-						'Named, specific data type(s) this flow carries, when the input names a concrete kind of data (not a generic category) — e.g. "Credit card number", "User email address", "Session token", "Patient diagnosis". These are matched against a shared data-asset catalog by name (case-insensitive) and reused if a matching entry already exists, or created new if not — that decision happens only after the user approves this proposal, never before. Use short, specific, human-readable names (title case, no ids) so they naturally match existing catalog entries instead of creating near-duplicates (e.g. always \'Credit card number\', not sometimes \'Card Number\' and sometimes \'CC number\'). Omit for generic/unnamed data — this is for a NAMED data type the input actually calls out, not a restatement of `data_tags`.',
-				}),
-			),
-		}),
-	),
+	elements: Type.Array(DiagramElementInput, { minItems: 1 }),
+	flows: Type.Array(DiagramFlowInput),
 	reasoning: Type.Optional(Type.String()),
 });
 
@@ -1044,26 +1097,31 @@ function mergeNodeUpdate(
 	if (entry.parentId !== undefined) existing.parentId = entry.parentId;
 }
 
-export async function proposeDiagramCreation(
-	deps: ToolDeps,
-	args: Static<typeof ProposeDiagramCreationParams>,
-): Promise<string> {
-	const { elements, flows, reasoning } = args;
-	deps.emit(
-		`Laying out ${elements.length} elements and ${flows.length} data flows…`,
-	);
+/** Result of reconciling a proposed element/flow list against a diagram's current content — the shared core behind both `propose_diagram_creation` and `propose_create_linked_diagram`. */
+interface DiagramReconciliation {
+	diagramNodes: import("./diagram-layout").LayoutOutputNode[];
+	diagramEdges: import("./diagram-layout").LayoutOutputEdge[];
+	nodeUpdates: NonNullable<Proposal["diagram_node_updates"]>;
+	edgeUpdates: NonNullable<Proposal["diagram_edge_updates"]>;
+}
 
-	// Existing diagram state — this is what makes the call a RECONCILIATION
-	// against updated documentation instead of a blind append: an element
-	// whose `id` matches something already on the diagram is an UPDATE (its
-	// existing node is patched in place, position untouched), not a new,
-	// duplicate node; a flow may reference an existing untouched element by
-	// its real id without the caller having to resend that element at all.
-	const existingDiagram = await prisma.diagrams.findUnique({
-		where: { id: deps.diagramId },
-		select: { diagram_data: true },
-	});
-	const existingData = (existingDiagram?.diagram_data ?? {}) as DiagramData;
+/**
+ * Reconciles a proposed element/flow list against `existingData` (an EMPTY
+ * `{nodes: [], edges: []}` for a brand-new diagram, or a real diagram's
+ * current content for an update) — this is what makes the call a
+ * reconciliation against updated documentation instead of a blind append:
+ * an element whose `id` matches something already there is an UPDATE (its
+ * existing node is patched in place, position untouched), not a new,
+ * duplicate node; a flow may reference an existing untouched element by its
+ * real id without the caller having to resend that element at all. Returns
+ * an `Error: ...`-prefixed string (matching every other tool's error
+ * convention) on invalid input instead of the reconciled content.
+ */
+function reconcileDiagramContent(
+	existingData: DiagramData,
+	elements: Static<typeof DiagramElementInput>[],
+	flows: Static<typeof DiagramFlowInput>[],
+): DiagramReconciliation | string {
 	const existingNodes = existingData.nodes ?? [];
 	const existingEdges = existingData.edges ?? [];
 	const existingNodeIds = new Set(
@@ -1343,7 +1401,33 @@ export async function proposeDiagramCreation(
 		}
 	}
 
-	const diagramNodes = [...laidOutNodes, ...manualNodes];
+	return {
+		diagramNodes: [...laidOutNodes, ...manualNodes],
+		diagramEdges,
+		nodeUpdates,
+		edgeUpdates,
+	};
+}
+
+export async function proposeDiagramCreation(
+	deps: ToolDeps,
+	args: Static<typeof ProposeDiagramCreationParams>,
+): Promise<string> {
+	const { elements, flows, reasoning } = args;
+	deps.emit(
+		`Laying out ${elements.length} elements and ${flows.length} data flows…`,
+	);
+
+	const existingDiagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+		select: { diagram_data: true },
+	});
+	const existingData = (existingDiagram?.diagram_data ?? {}) as DiagramData;
+
+	const result = reconcileDiagramContent(existingData, elements, flows);
+	if (typeof result === "string") return result;
+	const { diagramNodes, diagramEdges, nodeUpdates, edgeUpdates } = result;
+
 	const proposalId = shortId("prop_dia");
 	const newCount = diagramNodes.length;
 	const updateCount = nodeUpdates.length;
@@ -1363,6 +1447,92 @@ export async function proposeDiagramCreation(
 	});
 
 	return `[diagram_proposal_id=${proposalId}] Diagram proposal queued for approval: ${newCount} new element(s), ${updateCount} updated existing element(s), ${diagramEdges.length} new flow(s), ${edgeUpdates.length} updated existing flow(s).`;
+}
+
+// ── Tool 8b: propose_create_linked_diagram ───────────────────────────────
+
+const ProposeCreateLinkedDiagramParams = Type.Object({
+	parent_element_id: Type.String({
+		description:
+			"The real id (from get_diagram_context's `elements[].id`) of a process/datastore/external element on THIS diagram whose internals the new diagram models — e.g. a 'Payment API' element gets its own diagram showing the services/datastores inside it. Never a boundary — boundaries aren't drill-down targets, they're containers on the SAME diagram (use boundary_id in propose_diagram_creation for those).",
+	}),
+	diagram_name: Type.String({
+		description:
+			"Name for the detail diagram, e.g. 'Payment API — Internal Architecture'. Only takes effect the first time this element gets a linked diagram (creating it) — ignored on a later call that updates an already-linked diagram, which keeps its existing name.",
+	}),
+	elements: Type.Array(DiagramElementInput, { minItems: 1 }),
+	flows: Type.Array(DiagramFlowInput),
+	reasoning: Type.String(),
+});
+
+export async function proposeCreateLinkedDiagram(
+	deps: ToolDeps,
+	args: Static<typeof ProposeCreateLinkedDiagramParams>,
+): Promise<string> {
+	const { parent_element_id, diagram_name, elements, flows, reasoning } = args;
+
+	const parentDiagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+	});
+	const parentData = (parentDiagram?.diagram_data ?? {}) as DiagramData;
+	const parentNode = (parentData.nodes ?? []).find(
+		(n) => n.id === parent_element_id,
+	);
+	if (!parentNode) {
+		return `Error: '${parent_element_id}' is not a real element id on this diagram. Use the exact id from get_diagram_context's elements[].id.`;
+	}
+	if (parentNode.data?.type === "boundary") {
+		return "Error: a boundary can't have a linked detail diagram — pick the process/datastore/external element you're detailing instead.";
+	}
+
+	// Already linked to a diagram? Reconcile INTO that existing one (an
+	// update, e.g. re-running over refreshed documentation for the same
+	// sub-system) instead of spinning up a second, orphaned detail diagram
+	// for the same element.
+	const existingLinkedId = parentNode.data?.linkedDiagramId as
+		| number
+		| undefined;
+	let existingData: DiagramData = { nodes: [], edges: [] };
+	if (existingLinkedId) {
+		const linked = await prisma.diagrams.findUnique({
+			where: { id: existingLinkedId },
+			select: { diagram_data: true },
+		});
+		if (linked) existingData = (linked.diagram_data ?? {}) as DiagramData;
+	}
+
+	deps.emit(
+		existingLinkedId
+			? `Updating the linked diagram for '${parentNode.data?.label ?? parent_element_id}'…`
+			: `Creating a new linked diagram for '${parentNode.data?.label ?? parent_element_id}'…`,
+	);
+
+	const result = reconcileDiagramContent(existingData, elements, flows);
+	if (typeof result === "string") return result;
+	const { diagramNodes, diagramEdges, nodeUpdates, edgeUpdates } = result;
+
+	const proposalId = shortId("prop_ldia");
+	deps.proposals.push({
+		id: proposalId,
+		type: "create_linked_diagram",
+		element_id: parent_element_id,
+		element_type: (parentNode.data?.type as string) ?? "process",
+		element_label: parentNode.data?.label ?? parent_element_id,
+		name: diagram_name,
+		reasoning,
+		...(existingLinkedId !== undefined && {
+			target_diagram_id: existingLinkedId,
+		}),
+		diagram_nodes: diagramNodes,
+		diagram_edges: diagramEdges,
+		...(nodeUpdates.length > 0 && { diagram_node_updates: nodeUpdates }),
+		...(edgeUpdates.length > 0 && { diagram_edge_updates: edgeUpdates }),
+		status: "pending",
+	});
+
+	return existingLinkedId
+		? `[diagram_proposal_id=${proposalId}] Update to the existing linked diagram (id ${existingLinkedId}) for '${parent_element_id}' queued for approval: ${diagramNodes.length} new element(s), ${nodeUpdates.length} updated.`
+		: `[diagram_proposal_id=${proposalId}] New linked diagram '${diagram_name}' for '${parent_element_id}' queued for approval: ${diagramNodes.length} element(s), ${diagramEdges.length} flow(s). Only created and linked once approved.`;
 }
 
 // ── Tool 9: propose_custom_threat ────────────────────────────────────────
@@ -2030,6 +2200,17 @@ export const TOOLS: ToolSpec[] = [
 		execute: (deps) => getDiagramContext(deps),
 	},
 	{
+		name: "get_linked_diagram_context",
+		description:
+			"Same as get_diagram_context, but for the drill-down diagram already linked to one element on THIS diagram (an element whose `linked_diagram` field from get_diagram_context is non-null). Call this BEFORE propose_create_linked_diagram whenever you're updating an element's EXISTING linked diagram (not creating a new one) — you need its real element ids to reconcile against, same reason propose_diagram_creation needs get_diagram_context first.",
+		parameters: GetLinkedDiagramContextParams,
+		execute: (deps, args) =>
+			getLinkedDiagramContext(
+				deps,
+				args as Static<typeof GetLinkedDiagramContextParams>,
+			),
+	},
+	{
 		name: "get_existing_diagram_analysis",
 		description:
 			"Return all threats and mitigations ALREADY attached to this diagram's elements. Call this FIRST so you do not re-propose anything that already exists.",
@@ -2090,6 +2271,17 @@ export const TOOLS: ToolSpec[] = [
 			proposeDiagramCreation(
 				deps,
 				args as Static<typeof ProposeDiagramCreationParams>,
+			),
+	},
+	{
+		name: "propose_create_linked_diagram",
+		description:
+			"Give an element on THIS diagram its own drill-down diagram modeling what's inside it — e.g. a 'Payment API' process that internally is a gateway + validation + tokenization + a token vault, each with its own threats. Use this when the input actually describes that internal architecture (sub-components, their own data flows) for a specific element, not for every element by default — a plain single-purpose service with no described internals doesn't need one. Same element/flow schema and RECONCILIATION rules as propose_diagram_creation. If `parent_element_id` is NOT yet linked to anything (check `linked_diagram` on get_diagram_context's elements), approval creates a brand-new diagram (named from diagram_name) and links it — nothing is written until approved. If it's ALREADY linked (e.g. re-run over updated documentation for the same sub-system), call get_linked_diagram_context FIRST to see that diagram's real element ids, then reconcile your elements/flows against them the same way you would against get_diagram_context — this updates the existing linked diagram instead of creating a second, orphaned one. A boundary element can never be the target — only process/datastore/external.",
+		parameters: ProposeCreateLinkedDiagramParams,
+		execute: (deps, args) =>
+			proposeCreateLinkedDiagram(
+				deps,
+				args as Static<typeof ProposeCreateLinkedDiagramParams>,
 			),
 	},
 	{
