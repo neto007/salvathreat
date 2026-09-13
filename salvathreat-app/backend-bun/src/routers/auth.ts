@@ -13,11 +13,11 @@
  * unless DEBUG). Ported here as its own small signed cookie via
  * `hono/cookie`'s sign/verify helpers, keyed with the same `SECRET_KEY`.
  *
- * Rate limiting (`@limiter.limit("10/minute")` on `/login` and
- * `/ldap/{provider}/login` in Python) is a known, already-documented gap —
- * not implemented anywhere in backend-bun yet (Fase 11 of the plan) — so
- * its absence here is consistent with the rest of the app, not a new
- * inconsistency introduced by this file.
+ * Rate limiting on `/login` and `/ldap/{provider}/login` (`@limiter.limit
+ * ("10/minute")` in the now-retired Python source) — see `auth/rate-limit
+ * .ts`. From-scratch in-memory implementation, not a port: the Python
+ * backend is gone, so there's nothing left to keep byte-for-byte parity
+ * with.
  */
 import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
@@ -26,6 +26,7 @@ import * as client from "openid-client";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
 import { createAccessToken } from "../auth/jwt";
 import { getPasswordHash, verifyPassword } from "../auth/password";
+import { rateLimit } from "../auth/rate-limit";
 import { decryptSecret, encryptSecret } from "../auth/secrets";
 import {
 	generateRecoveryCode,
@@ -52,6 +53,9 @@ import {
 } from "../services/ldap";
 import { parseJsonBody } from "../validate";
 
+/** Matches the Python source's `@limiter.limit("10/minute")` on the two brute-forceable login endpoints. */
+const LOGIN_RATE_LIMIT = rateLimit(10, 60_000);
+
 /** Ten one-time recovery codes issued at MFA confirm time — same count as the reference platform. */
 const MFA_RECOVERY_CODE_COUNT = 10;
 /** How many guesses one obtained login challenge is worth before it is discarded and a fresh password entry is required. */
@@ -68,7 +72,7 @@ authRouter.post("/register", () => {
 	);
 });
 
-authRouter.post("/login", async (c) => {
+authRouter.post("/login", LOGIN_RATE_LIMIT, async (c) => {
 	const loginData = await parseJsonBody(c, LoginRequestSchema);
 
 	const user = await prisma.users.findUnique({
@@ -150,7 +154,7 @@ async function availableUsername(
 	return candidate;
 }
 
-authRouter.post("/ldap/:providerName/login", async (c) => {
+authRouter.post("/ldap/:providerName/login", LOGIN_RATE_LIMIT, async (c) => {
 	const providerName = c.req.param("providerName");
 	const body = await parseJsonBody(c, LDAPLoginRequestSchema);
 
