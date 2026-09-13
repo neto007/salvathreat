@@ -1,12 +1,14 @@
 /**
  * Port of `backend/app/routers/threats.py`.
  *
- * Ownership-bypass checks use `is_superuser`, not `effective_role` — see
- * `../auth/is-superuser.ts` and docs/bun-migration-findings.md.
+ * Ownership-bypass checks used to gate on `is_superuser`, a legacy boolean
+ * never kept in sync with `role`/`effective_role` (see
+ * docs/bun-migration-findings.md #16) — fixed to use `effectiveRole ===
+ * "admin"` consistently, now that the Python source that quirk was ported
+ * from has been fully retired.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
-import { isSuperuser } from "../auth/is-superuser";
 import { requireStandardOrAdmin } from "../auth/permissions";
 import { prisma } from "../database";
 import { HttpError } from "../errors";
@@ -59,7 +61,7 @@ threatsRouter.get("/:threatId", async (c) => {
 	if (
 		threat.is_custom &&
 		threat.user_id !== user.id &&
-		!(await isSuperuser(user.id))
+		user.effectiveRole !== "admin"
 	) {
 		throw new HttpError(403, "You do not have access to this custom threat");
 	}
@@ -85,7 +87,7 @@ threatsRouter.post("/", async (c) => {
 	if (
 		framework.is_custom &&
 		framework.user_id !== user.id &&
-		!(await isSuperuser(user.id))
+		user.effectiveRole !== "admin"
 	) {
 		throw new HttpError(403, "You cannot add threats to this framework");
 	}
@@ -112,7 +114,7 @@ threatsRouter.put("/:threatId", async (c) => {
 		throw new HttpError(404, `Threat with id ${threatId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	// Check ownership: custom threats only editable by owner or superuser.
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
@@ -227,7 +229,7 @@ threatsRouter.delete("/:threatId", async (c) => {
 		throw new HttpError(404, `Threat with id ${threatId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
 		throw new HttpError(403, "You can only delete your own custom threats");

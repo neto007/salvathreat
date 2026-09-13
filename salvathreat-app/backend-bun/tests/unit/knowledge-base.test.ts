@@ -4,15 +4,19 @@
  * `threats.ts`, `mitigations.ts`). Real HTTP requests against a throwaway
  * Hono app instance + the shared Postgres DB (same pattern as
  * `http-contract.test.ts` / `groups.test.ts`). Creates and cleans up only
- * rows it creates itself; two temporary users are created directly via
+ * rows it creates itself; three temporary users are created directly via
  * Prisma (no register/invite endpoint is ported yet) to exercise the
  * permission checks:
- *   - a `standard` role user (write access, not a superuser)
- *   - a `role: "admin"` (but `is_superuser: false`) user, to regression-test
- *     the documented `is_superuser`-vs-`effective_role` quirk (see
- *     `src/auth/is-superuser.ts` and docs/bun-migration-findings.md) — this
- *     user passes `require_standard_or_admin` but is still blocked from the
- *     `is_superuser`-gated branches.
+ *   - a `standard` role user (write access, not an admin)
+ *   - a second `standard` user, to exercise ownership checks between two
+ *     non-admin users
+ *   - a `role: "admin"` (but `is_superuser: false`) user — the ownership
+ *     bypass in these three routers used to gate on the legacy
+ *     `is_superuser` boolean instead of `effective_role` (see
+ *     docs/bun-migration-findings.md #16), so this user used to pass
+ *     `require_standard_or_admin` but still get blocked from the
+ *     `is_superuser`-gated branches. Now fixed to use `effectiveRole`
+ *     consistently; this user is a regression test that it stays fixed.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
@@ -63,7 +67,7 @@ let standardToken: string;
 let standardUserId: number;
 let otherStandardToken: string;
 let otherStandardUserId: number;
-/** role='admin' but is_superuser=false — the RBAC-vs-legacy-flag quirk user. */
+/** role='admin' but is_superuser=false — regression-tests the fixed RBAC-vs-legacy-flag quirk (see file header). */
 let fakeAdminToken: string;
 let fakeAdminUserId: number;
 
@@ -226,17 +230,21 @@ describe("frameworks/threats/mitigations routers (shared DB — cleans up after 
 		expect(body.name).toBe(`bun-test-framework-${suffix}`);
 	});
 
-	test("role=admin but is_superuser=false cannot update a standard framework (documented quirk)", async () => {
+	test("role=admin but is_superuser=false CAN update a standard framework (fixed: effectiveRole, not is_superuser)", async () => {
 		// STRIDE (id 1) is a standard, non-custom, seeded framework.
+		const before = await (
+			await app.request("/api/frameworks/1", {
+				headers: authHeaders(fakeAdminToken),
+			})
+		).json();
+		const originalDescription = (before as { description: string }).description;
+
 		const res = await app.request("/api/frameworks/1", {
 			method: "PUT",
 			headers: authHeaders(fakeAdminToken),
-			body: JSON.stringify({ description: "should not apply" }),
+			body: JSON.stringify({ description: originalDescription }), // no-op update, just prove 200
 		});
-		expect(res.status).toBe(403);
-		expect(await res.json()).toEqual({
-			detail: "Only admins can update standard frameworks",
-		});
+		expect(res.status).toBe(200);
 	});
 
 	test("real superuser admin CAN update a standard framework, then revert it back", async () => {
@@ -524,6 +532,61 @@ describe("frameworks/threats/mitigations routers (shared DB — cleans up after 
 			{ headers: authHeaders(standardToken) },
 		);
 		expect(getMitigation.status).toBe(404);
+	});
+
+	test("role=admin but is_superuser=false CAN update+revert a standard threat (fixed: effectiveRole, not is_superuser)", async () => {
+		const { prisma } = await import("../../src/database");
+		// Any standard (non-custom), not-yet-modified threat other than the
+		// two ids other tests in this file specifically depend on staying in
+		// their own state (id 1 is modified+reverted elsewhere; id 2 must stay
+		// never-modified for the "never-modified -> 400" revert test).
+		const standardThreat = await prisma.threats.findFirstOrThrow({
+			where: { is_custom: false, is_modified: false, id: { notIn: [1, 2] } },
+		});
+		const originalName = standardThreat.name;
+
+		const updated = await app.request(`/api/threats/${standardThreat.id}`, {
+			method: "PUT",
+			headers: authHeaders(fakeAdminToken),
+			body: JSON.stringify({ name: "temporarily renamed by fake-admin test" }),
+		});
+		expect(updated.status).toBe(200);
+
+		const reverted = await app.request(
+			`/api/threats/${standardThreat.id}/revert`,
+			{ method: "POST", headers: authHeaders(fakeAdminToken) },
+		);
+		expect(reverted.status).toBe(200);
+		const revertedBody = (await reverted.json()) as { name: string };
+		expect(revertedBody.name).toBe(originalName);
+	});
+
+	test("role=admin but is_superuser=false CAN update+revert a standard mitigation (fixed: effectiveRole, not is_superuser)", async () => {
+		const { prisma } = await import("../../src/database");
+		const standardMitigation = await prisma.mitigations.findFirstOrThrow({
+			where: { is_custom: false, is_modified: false },
+		});
+		const originalName = standardMitigation.name;
+
+		const updated = await app.request(
+			`/api/mitigations/${standardMitigation.id}`,
+			{
+				method: "PUT",
+				headers: authHeaders(fakeAdminToken),
+				body: JSON.stringify({
+					name: "temporarily renamed by fake-admin test",
+				}),
+			},
+		);
+		expect(updated.status).toBe(200);
+
+		const reverted = await app.request(
+			`/api/mitigations/${standardMitigation.id}/revert`,
+			{ method: "POST", headers: authHeaders(fakeAdminToken) },
+		);
+		expect(reverted.status).toBe(200);
+		const revertedBody = (await reverted.json()) as { name: string };
+		expect(revertedBody.name).toBe(originalName);
 	});
 });
 

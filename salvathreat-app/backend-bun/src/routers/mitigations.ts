@@ -1,12 +1,14 @@
 /**
  * Port of `backend/app/routers/mitigations.py`.
  *
- * Ownership-bypass checks use `is_superuser`, not `effective_role` — see
- * `../auth/is-superuser.ts` and docs/bun-migration-findings.md.
+ * Ownership-bypass checks used to gate on `is_superuser`, a legacy boolean
+ * never kept in sync with `role`/`effective_role` (see
+ * docs/bun-migration-findings.md #16) — fixed to use `effectiveRole ===
+ * "admin"` consistently, now that the Python source that quirk was ported
+ * from has been fully retired.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
-import { isSuperuser } from "../auth/is-superuser";
 import { requireStandardOrAdmin } from "../auth/permissions";
 import { prisma } from "../database";
 import { HttpError } from "../errors";
@@ -49,7 +51,9 @@ mitigationsRouter.get("/", async (c) => {
 		take: limit,
 	});
 	return c.json(
-		mitigations.map((mitigation) => serializeMitigation(mitigation, user.locale)),
+		mitigations.map((mitigation) =>
+			serializeMitigation(mitigation, user.locale),
+		),
 	);
 });
 
@@ -70,7 +74,7 @@ mitigationsRouter.get("/:mitigationId", async (c) => {
 	if (
 		mitigation.is_custom &&
 		mitigation.user_id !== user.id &&
-		!(await isSuperuser(user.id))
+		user.effectiveRole !== "admin"
 	) {
 		throw new HttpError(
 			403,
@@ -99,7 +103,7 @@ mitigationsRouter.post("/", async (c) => {
 	if (
 		framework.is_custom &&
 		framework.user_id !== user.id &&
-		!(await isSuperuser(user.id))
+		user.effectiveRole !== "admin"
 	) {
 		throw new HttpError(403, "You cannot add mitigations to this framework");
 	}
@@ -132,7 +136,7 @@ mitigationsRouter.put("/:mitigationId", async (c) => {
 		throw new HttpError(404, `Mitigation with id ${mitigationId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	// Check ownership: custom mitigations only editable by owner or superuser.
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
@@ -250,7 +254,7 @@ mitigationsRouter.delete("/:mitigationId", async (c) => {
 		throw new HttpError(404, `Mitigation with id ${mitigationId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
 		throw new HttpError(403, "You can only delete your own custom mitigations");

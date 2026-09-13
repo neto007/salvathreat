@@ -1,15 +1,14 @@
 /**
  * Port of `backend/app/routers/products.py`.
  *
- * Kept a documented quirk from the Python source rather than "fixing" it
- * during the port (docs/bun-migration-plan.md §4 rule 6): `list_products`
- * and `delete_product` gate the admin bypass on `current_user.role`, not
- * `effective_role` — unlike `can_access_product`/`can_edit_product`, which
- * do use `effective_role`. A user who is only admin via a group role would
- * therefore NOT see every product here, nor delete another user's product,
- * even though they could edit it. Logged as a finding in
- * docs/bun-migration-findings.md; fix (if wanted) goes in both backends in
- * a separate PR, not silently here.
+ * `list_products`/`delete_product` used to gate the admin bypass on
+ * `current_user.role` instead of `effective_role`, unlike
+ * `can_access_product`/`can_edit_product` in the same router — a user who
+ * was only admin via a group role could edit any product but not see it in
+ * this list nor delete someone else's (see docs/bun-migration-findings.md
+ * #2). The Python source that quirk was ported from has since been fully
+ * retired, so there's no cross-backend parity left to preserve; fixed here
+ * to use `effectiveRole` consistently with the rest of this file.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
@@ -49,9 +48,8 @@ productsRouter.get("/", async (c) => {
 	const skip = Number(c.req.query("skip") ?? "0");
 	const limit = Number(c.req.query("limit") ?? "100");
 
-	// NOTE: `role`, not `effectiveRole` — see file-level comment.
 	const where =
-		user.role === "admin"
+		user.effectiveRole === "admin"
 			? {}
 			: {
 					OR: [
@@ -152,8 +150,7 @@ productsRouter.delete("/:productId", async (c) => {
 	if (!existing) {
 		throw new HttpError(404, `Product with id ${productId} not found`);
 	}
-	// NOTE: `role`, not `effectiveRole` — see file-level comment.
-	if (user.role !== "admin" && existing.user_id !== user.id) {
+	if (user.effectiveRole !== "admin" && existing.user_id !== user.id) {
 		throw new PermissionDenied("Only product owner can delete products");
 	}
 

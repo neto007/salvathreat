@@ -4,13 +4,19 @@
  * not an AI model. Real HTTP requests against a throwaway Hono app instance
  * + the shared Postgres DB, same pattern as `knowledge-base.test.ts`.
  *
- * Note: this router has NO ownership/role checks at all beyond being logged
- * in (see the file-level comment in `src/routers/models.ts`) — these tests
- * confirm that (documented, not "fixed") behavior rather than assuming a
- * permission model that doesn't exist in the Python source.
+ * This router used to have NO ownership/role checks at all beyond being
+ * logged in (docs/bun-migration-findings.md #17) — fixed to gate the same
+ * way `diagram_threats.ts`/`diagram_mitigations.ts` do (`requireStandardOrAdmin`
+ * for writes, `canAccessProduct`/`canEditProduct` against the model's
+ * diagram's product, `requireAdmin` for the "list all" endpoint). The
+ * existing tests below all use `adminToken`, which owns every fixture here
+ * regardless of the fix; the dedicated tests further down using a
+ * `strangerToken`/`readOnlyToken` with no relationship to the fixture
+ * product are the actual regression coverage for the fix.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { Hono } from "hono";
+import { getPasswordHash } from "../../src/auth/password";
 import { errorHandler } from "../../src/errors";
 import type { AppEnv } from "../../src/hono-env";
 import { authRouter } from "../../src/routers/auth";
@@ -23,6 +29,7 @@ app.onError(errorHandler);
 
 const ADMIN_EMAIL = "admin@acme.com";
 const ADMIN_PASSWORD = "Admin@1234";
+const TEST_PASSWORD = "bun-test-Passw0rd!";
 
 async function login(email: string, password: string) {
 	const res = await app.request("/api/auth/login", {
@@ -47,6 +54,10 @@ let productId: number;
 let diagramId: number;
 let secondFrameworkId: number;
 const createdModelIds: number[] = [];
+let strangerUserId: number;
+let strangerToken: string;
+let readOnlyUserId: number;
+let readOnlyToken: string;
 
 describe("models router (shared DB — cleans up after itself)", () => {
 	test("setup: login as admin, create a product+diagram fixture directly via Prisma", async () => {
@@ -249,7 +260,104 @@ describe("models router (shared DB — cleans up after itself)", () => {
 		expect(ids).toContain(createdModelIds[1]!);
 	});
 
-	test("DELETE /models/:id -> 204, then 404; no role check enforced (documented quirk)", async () => {
+	test("setup: create a stranger (no relationship to the fixture product) and a read_only user", async () => {
+		const { prisma } = await import("../../src/database");
+		const hashed = await getPasswordHash(TEST_PASSWORD);
+
+		const stranger = await prisma.users.create({
+			data: {
+				email: `bun-test-models-stranger-${suffix}@example.com`,
+				username: `bun-test-models-stranger-${suffix}`,
+				hashed_password: hashed,
+				full_name: "Bun Test Models Stranger",
+				is_active: true,
+				is_superuser: false,
+				role: "standard",
+			},
+		});
+		strangerUserId = stranger.id;
+		strangerToken = await login(stranger.email, TEST_PASSWORD);
+
+		const readOnly = await prisma.users.create({
+			data: {
+				email: `bun-test-models-readonly-${suffix}@example.com`,
+				username: `bun-test-models-readonly-${suffix}`,
+				hashed_password: hashed,
+				full_name: "Bun Test Models Read Only",
+				is_active: true,
+				is_superuser: false,
+				role: "read_only",
+			},
+		});
+		readOnlyUserId = readOnly.id;
+		readOnlyToken = await login(readOnly.email, TEST_PASSWORD);
+	});
+
+	test("POST /models as read_only -> 403 (write access required)", async () => {
+		const res = await app.request("/api/models", {
+			method: "POST",
+			headers: authHeaders(readOnlyToken),
+			body: JSON.stringify({
+				name: "should be rejected",
+				diagram_id: diagramId,
+				framework_id: secondFrameworkId,
+			}),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("POST /models as a standard stranger with no access to the product -> 403", async () => {
+		const res = await app.request("/api/models", {
+			method: "POST",
+			headers: authHeaders(strangerToken),
+			body: JSON.stringify({
+				name: "should be rejected",
+				diagram_id: diagramId,
+				framework_id: 1,
+			}),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("GET /models/:id as a stranger with no access to the product -> 403", async () => {
+		const res = await app.request(`/api/models/${createdModelIds[0]}`, {
+			headers: authHeaders(strangerToken),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("GET /models/diagram/:diagramId as a stranger -> 403", async () => {
+		const res = await app.request(`/api/models/diagram/${diagramId}`, {
+			headers: authHeaders(strangerToken),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("PUT /models/:id as a stranger -> 403", async () => {
+		const res = await app.request(`/api/models/${createdModelIds[0]}`, {
+			method: "PUT",
+			headers: authHeaders(strangerToken),
+			body: JSON.stringify({ name: "hijacked" }),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("DELETE /models/:id as a stranger -> 403", async () => {
+		const res = await app.request(`/api/models/${createdModelIds[0]}`, {
+			method: "DELETE",
+			headers: authHeaders(strangerToken),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("GET /models (list all) as a non-admin -> 403 (admin-only)", async () => {
+		const res = await app.request("/api/models", {
+			headers: authHeaders(strangerToken),
+		});
+		expect(res.status).toBe(403);
+	});
+
+	test("DELETE /models/:id as the owning admin -> 204, then 404", async () => {
 		const id = createdModelIds.pop()!;
 		const del = await app.request(`/api/models/${id}`, {
 			method: "DELETE",
@@ -268,6 +376,12 @@ afterAll(async () => {
 	const { prisma } = await import("../../src/database");
 	for (const id of createdModelIds) {
 		await prisma.models.deleteMany({ where: { id } });
+	}
+	if (strangerUserId) {
+		await prisma.users.deleteMany({ where: { id: strangerUserId } });
+	}
+	if (readOnlyUserId) {
+		await prisma.users.deleteMany({ where: { id: readOnlyUserId } });
 	}
 	if (diagramId) await prisma.diagrams.deleteMany({ where: { id: diagramId } });
 	if (productId) await prisma.products.deleteMany({ where: { id: productId } });

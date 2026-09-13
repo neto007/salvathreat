@@ -4,26 +4,28 @@
  * routes here are relative to a product id, matching `products.ts`'s own
  * `:productId` param name for easy side-by-side mounting).
  *
- * Two quirks preserved as-is from the Python source (docs/bun-migration-plan.md
- * §4 rule 6 — bugs/inconsistencies are ported, not fixed, and logged in
- * docs/bun-migration-findings.md):
+ * Three quirks from the Python source, previously ported as-is
+ * (docs/bun-migration-findings.md #10/#11) and now fixed, since the Python
+ * backend that parity constraint was preserving has been fully retired:
  *
- *  1. `can_manage_collaborators` (used by add/update/remove collaborator) has
+ *  1. `can_manage_collaborators` (used by add/update/remove collaborator) had
  *     NO admin bypass at all — not `role`, not `effective_role`. Only the
- *     product owner or a collaborator whose own row has `role == "owner"`
- *     can manage collaborators. An admin who neither owns nor collaborates
- *     on a product gets 403 trying to add/update/remove its collaborators,
- *     unlike every other product/collaborator permission check in this
- *     codebase, which all grant admins a blanket bypass.
- *  2. `list_collaborators` (`GET /{id}/collaborators`) has the same gap:
- *     access requires being the owner or a collaborator, with no role check
- *     of any kind — an admin who isn't either gets 403 there too.
- *  3. `list_product_members` (`GET /{id}/members`) *does* have an admin
+ *     product owner or a collaborator whose own row had `role == "owner"`
+ *     could manage collaborators, unlike every other product/collaborator
+ *     permission check in this codebase, which all grant admins a blanket
+ *     bypass. Fixed: `effectiveRole === "admin"` now bypasses, same as
+ *     `canEditProduct`/`canAccessProduct`.
+ *  2. `list_collaborators` (`GET /{id}/collaborators`) had the same gap: access
+ *     required being the owner or a collaborator, with no role check at all.
+ *     Fixed the same way.
+ *  3. `list_product_members` (`GET /{id}/members`) already had an admin
  *     bypass, but — like `products.py`'s `list_products`/`delete_product`
- *     (finding #2) — it checks `current_user.role`, not `effective_role`.
+ *     (finding #2) — checked `current_user.role`, not `effective_role`.
+ *     Fixed to use `effectiveRole`.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
+import type { AuthUser } from "../auth/types";
 import { prisma } from "../database";
 import { HttpError } from "../errors";
 import type { AppEnv } from "../hono-env";
@@ -49,11 +51,12 @@ interface ProductWithCollaborators {
 	product_collaborators: { user_id: number; role: string }[];
 }
 
-/** Port of `collaborators.py::can_manage_collaborators` — see file-level comment (quirk 1). */
+/** Port of `collaborators.py::can_manage_collaborators` — see file-level comment (quirk 1, fixed). */
 function canManageCollaborators(
-	user: { id: number },
+	user: AuthUser,
 	product: ProductWithCollaborators,
 ): boolean {
+	if (user.effectiveRole === "admin") return true;
 	if (product.user_id === user.id) return true;
 	for (const collab of product.product_collaborators) {
 		if (collab.user_id === user.id && collab.role === "owner") return true;
@@ -111,9 +114,8 @@ collaboratorsRouter.get("/:productId/members", async (c) => {
 		throw new HttpError(404, "Product not found");
 	}
 
-	// NOTE: `role`, not `effectiveRole` — see file-level comment (quirk 3).
 	const hasAccess =
-		user.role === "admin" ||
+		user.effectiveRole === "admin" ||
 		product.user_id === user.id ||
 		product.product_collaborators.some(
 			(cCollab) => cCollab.user_id === user.id,
@@ -126,7 +128,6 @@ collaboratorsRouter.get("/:productId/members", async (c) => {
 	for (const collab of product.product_collaborators)
 		userIds.add(collab.user_id);
 
-	// NOTE: `role`, not `effectiveRole` — see file-level comment (quirk 3).
 	const adminUsers = await prisma.users.findMany({ where: { role: "admin" } });
 	for (const admin of adminUsers) userIds.add(admin.id);
 
@@ -157,8 +158,8 @@ collaboratorsRouter.get("/:productId/collaborators", async (c) => {
 		throw new HttpError(404, "Product not found");
 	}
 
-	// NOTE: no role check at all here — see file-level comment (quirk 2).
 	const hasAccess =
+		user.effectiveRole === "admin" ||
 		product.user_id === user.id ||
 		product.product_collaborators.some((collab) => collab.user_id === user.id);
 	if (!hasAccess) {
@@ -188,7 +189,6 @@ collaboratorsRouter.post("/:productId/collaborators", async (c) => {
 		throw new HttpError(404, "Product not found");
 	}
 
-	// NOTE: no admin bypass at all here — see file-level comment (quirk 1).
 	if (!canManageCollaborators(user, product)) {
 		throw new HttpError(403, "Not authorized to manage collaborators");
 	}
@@ -248,7 +248,6 @@ collaboratorsRouter.put("/:productId/collaborators/:userId", async (c) => {
 		throw new HttpError(404, "Product not found");
 	}
 
-	// NOTE: no admin bypass at all here — see file-level comment (quirk 1).
 	if (!canManageCollaborators(user, product)) {
 		throw new HttpError(403, "Not authorized to manage collaborators");
 	}
@@ -282,7 +281,6 @@ collaboratorsRouter.delete("/:productId/collaborators/:userId", async (c) => {
 		throw new HttpError(404, "Product not found");
 	}
 
-	// NOTE: no admin bypass at all here — see file-level comment (quirk 1).
 	if (!canManageCollaborators(user, product)) {
 		throw new HttpError(403, "Not authorized to manage collaborators");
 	}

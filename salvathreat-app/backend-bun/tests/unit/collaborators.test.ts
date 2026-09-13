@@ -4,12 +4,13 @@
  * Hono app instance + the shared Postgres DB (same pattern as
  * `http-contract.test.ts` / `groups.test.ts`).
  *
- * Also exercises the two quirks documented at the top of
- * `src/routers/collaborators.ts` / logged in
- * docs/bun-migration-findings.md: `can_manage_collaborators` and
- * `list_collaborators` have NO admin bypass at all (admin gets 403 on a
- * product it neither owns nor collaborates on), while `list_product_members`
- * does bypass for admins.
+ * Also regression-tests the fix for the quirks documented at the top of
+ * `src/routers/collaborators.ts` / logged in docs/bun-migration-findings.md
+ * #10/#11: `can_manage_collaborators` and `list_collaborators` used to have
+ * NO admin bypass at all (admin got 403 on a product it neither owned nor
+ * collaborated on); `list_product_members` always bypassed for admins but
+ * checked `role` instead of `effectiveRole`. All three now consistently use
+ * `effectiveRole === "admin"`.
  *
  * Two temporary "product owner"/"collaborator" users (tagged
  * `bun-test-collab-*@t.example`) and one temporary product are created
@@ -185,29 +186,32 @@ describe("collaborators router (shared DB — cleans up after itself)", () => {
 		});
 	});
 
-	test("admin (not owner, not collaborator) -> 403 adding a collaborator (quirk: no admin bypass in can_manage_collaborators)", async () => {
+	test("admin (not owner, not collaborator) -> 201 adding a collaborator (fixed: effectiveRole now bypasses can_manage_collaborators)", async () => {
 		const res = await app.request(`/api/products/${productId}/collaborators`, {
 			method: "POST",
 			headers: authHeaders(adminToken),
 			body: JSON.stringify({ user_id: collabId, role: "viewer" }),
 		});
-		expect(res.status).toBe(403);
-		expect(await res.json()).toEqual({
-			detail: "Not authorized to manage collaborators",
-		});
+		expect(res.status).toBe(201);
+
+		// Clean up so the later "owner adds collaborator" test still starts
+		// from an empty collaborator list, same as before this ran.
+		const del = await app.request(
+			`/api/products/${productId}/collaborators/${collabId}`,
+			{ method: "DELETE", headers: authHeaders(adminToken) },
+		);
+		expect(del.status).toBe(204);
 	});
 
-	test("admin (not owner, not collaborator) -> 403 viewing collaborators (quirk: no admin bypass in list_collaborators either)", async () => {
+	test("admin (not owner, not collaborator) -> 200 viewing collaborators (fixed: effectiveRole now bypasses list_collaborators too)", async () => {
 		const res = await app.request(`/api/products/${productId}/collaborators`, {
 			headers: authHeaders(adminToken),
 		});
-		expect(res.status).toBe(403);
-		expect(await res.json()).toEqual({
-			detail: "Not authorized to view collaborators",
-		});
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual([]);
 	});
 
-	test("admin -> 200 viewing product members (quirk: list_product_members DOES admin-bypass, via `role`)", async () => {
+	test("admin -> 200 viewing product members (effectiveRole admin bypass)", async () => {
 		const res = await app.request(`/api/products/${productId}/members`, {
 			headers: authHeaders(adminToken),
 		});
@@ -383,7 +387,9 @@ afterAll(async () => {
 	// a leftover-row check after a full test suite run (`select * from
 	// notifications` was non-empty with titles referencing this file's
 	// tagged product names). Clean those up too, not just the product/users.
-	await prisma.notifications.deleteMany({ where: { title: { contains: "bun-test-collab-product" } } });
+	await prisma.notifications.deleteMany({
+		where: { title: { contains: "bun-test-collab-product" } },
+	});
 	if (productId) {
 		await prisma.products.deleteMany({ where: { id: productId } });
 	}

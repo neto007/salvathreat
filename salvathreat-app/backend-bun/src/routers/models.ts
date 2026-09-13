@@ -1,14 +1,29 @@
 /**
  * Port of `backend/app/routers/models.py`.
  *
- * Note the Python file itself only depends on `get_current_user` (auth) —
- * NOT `require_standard_or_admin` or any ownership check, on ANY of its
- * endpoints, including `create`/`update`/`delete`. `list_all_models`'s
- * docstring even says "for admin purposes" but the code enforces nothing of
- * the kind. Ported as-is; logged in docs/bun-migration-findings.md.
+ * The Python source only depended on `get_current_user` (auth) — NOT
+ * `require_standard_or_admin` or any product/diagram ownership check, on
+ * ANY of its endpoints, including `create`/`update`/`delete`. `list_all_
+ * models`'s docstring even said "for admin purposes" but the code enforced
+ * nothing of the kind: a `read_only` user could create/edit/delete the
+ * threat model of any diagram, including one belonging to a private
+ * product they had no access to (see docs/bun-migration-findings.md #17).
+ * The Python source that quirk was ported from has since been fully
+ * retired, so this now gates access the same way `diagram_threats.ts`/
+ * `diagram_mitigations.ts` do: `requireStandardOrAdmin` for writes, plus
+ * `canAccessProduct`/`canEditProduct` against the model's diagram's product
+ * (`canEditProduct` for create/update/delete; `canAccessProduct` for
+ * reads), and `requireAdmin` for `list_all_models`.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
+import {
+	canAccessProduct,
+	canEditProduct,
+	PermissionDenied,
+	requireAdmin,
+	requireStandardOrAdmin,
+} from "../auth/permissions";
 import { prisma } from "../database";
 import { HttpError } from "../errors";
 import type { AppEnv } from "../hono-env";
@@ -24,6 +39,10 @@ import { parseJsonBody } from "../validate";
 export const modelsRouter = new Hono<AppEnv>();
 modelsRouter.use("*", requireAuth);
 
+const withProductForAccessCheck = {
+	include: { products: { include: { product_collaborators: true } } },
+} as const;
+
 async function countsFor(modelId: number) {
 	const [threatCount, mitigationCount] = await Promise.all([
 		prisma.diagram_threats.count({ where: { model_id: modelId } }),
@@ -34,14 +53,19 @@ async function countsFor(modelId: number) {
 
 modelsRouter.post("/", async (c) => {
 	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
 	const body = await parseJsonBody(c, ModelCreateSchema);
 
-	// Verify diagram exists.
+	// Verify diagram exists, and the user can edit its product.
 	const diagram = await prisma.diagrams.findUnique({
 		where: { id: body.diagram_id },
+		...withProductForAccessCheck,
 	});
 	if (!diagram) {
 		throw new HttpError(404, "Diagram not found");
+	}
+	if (!canEditProduct(user, diagram.products)) {
+		throw new PermissionDenied("Not authorized to modify this diagram");
 	}
 
 	// Verify framework exists.
@@ -82,10 +106,17 @@ modelsRouter.post("/", async (c) => {
 
 modelsRouter.get("/:modelId", async (c) => {
 	const modelId = parseIntPathParam("model_id", c.req.param("modelId"));
+	const user = getCurrentUser(c);
 
-	const model = await prisma.models.findUnique({ where: { id: modelId } });
+	const model = await prisma.models.findUnique({
+		where: { id: modelId },
+		include: { diagrams: withProductForAccessCheck },
+	});
 	if (!model) {
 		throw new HttpError(404, "Model not found");
+	}
+	if (!canAccessProduct(user, model.diagrams.products)) {
+		throw new PermissionDenied("Not authorized to access this model");
 	}
 
 	const framework = await prisma.frameworks.findUnique({
@@ -105,13 +136,18 @@ modelsRouter.get("/:modelId", async (c) => {
 
 modelsRouter.get("/diagram/:diagramId", async (c) => {
 	const diagramId = parseIntPathParam("diagram_id", c.req.param("diagramId"));
+	const user = getCurrentUser(c);
 
-	// Verify diagram exists.
+	// Verify diagram exists, and the user can access its product.
 	const diagram = await prisma.diagrams.findUnique({
 		where: { id: diagramId },
+		...withProductForAccessCheck,
 	});
 	if (!diagram) {
 		throw new HttpError(404, "Diagram not found");
+	}
+	if (!canAccessProduct(user, diagram.products)) {
+		throw new PermissionDenied("Not authorized to access this diagram");
 	}
 
 	const models = await prisma.models.findMany({
@@ -139,11 +175,19 @@ modelsRouter.get("/diagram/:diagramId", async (c) => {
 
 modelsRouter.put("/:modelId", async (c) => {
 	const modelId = parseIntPathParam("model_id", c.req.param("modelId"));
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
 	const body = await parseJsonBody(c, ModelUpdateSchema);
 
-	const model = await prisma.models.findUnique({ where: { id: modelId } });
+	const model = await prisma.models.findUnique({
+		where: { id: modelId },
+		include: { diagrams: withProductForAccessCheck },
+	});
 	if (!model) {
 		throw new HttpError(404, "Model not found");
+	}
+	if (!canEditProduct(user, model.diagrams.products)) {
+		throw new PermissionDenied("Not authorized to modify this model");
 	}
 
 	// Update fields if provided. No `exclude_unset` in the Python source —
@@ -186,10 +230,18 @@ modelsRouter.put("/:modelId", async (c) => {
 
 modelsRouter.delete("/:modelId", async (c) => {
 	const modelId = parseIntPathParam("model_id", c.req.param("modelId"));
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
 
-	const model = await prisma.models.findUnique({ where: { id: modelId } });
+	const model = await prisma.models.findUnique({
+		where: { id: modelId },
+		include: { diagrams: withProductForAccessCheck },
+	});
 	if (!model) {
 		throw new HttpError(404, "Model not found");
+	}
+	if (!canEditProduct(user, model.diagrams.products)) {
+		throw new PermissionDenied("Not authorized to delete this model");
 	}
 
 	// Cascading delete: `diagram_threats.model_id` / `diagram_mitigations.model_id`
@@ -202,6 +254,8 @@ modelsRouter.delete("/:modelId", async (c) => {
 });
 
 modelsRouter.get("/", async (c) => {
+	const user = getCurrentUser(c);
+	requireAdmin(user);
 	const models = await prisma.models.findMany();
 
 	const result = [];

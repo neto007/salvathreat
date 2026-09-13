@@ -1,15 +1,16 @@
 /**
  * Port of `backend/app/routers/frameworks.py`.
  *
- * Ownership-bypass checks use `is_superuser`, not `effective_role` — see the
- * file-level comment in `../auth/is-superuser.ts` for why, and
- * docs/bun-migration-findings.md for the logged finding. `require_standard_or_admin`
- * (the write-access gate) is unaffected — it correctly uses `effective_role`
- * via the shared `requireStandardOrAdmin`.
+ * Ownership-bypass checks used to gate on `is_superuser`, a legacy boolean
+ * never kept in sync with `role`/`effective_role` (see
+ * docs/bun-migration-findings.md #16) — unlike `require_standard_or_admin`
+ * (the write-access gate), which correctly used `effective_role` even before
+ * this fix. The Python source that quirk was ported from has since been
+ * fully retired, so this now uses `effectiveRole === "admin"` consistently,
+ * same as every other admin bypass in this file.
  */
 import { Hono } from "hono";
 import { getCurrentUser, requireAuth } from "../auth/dependencies";
-import { isSuperuser } from "../auth/is-superuser";
 import { requireStandardOrAdmin } from "../auth/permissions";
 import { prisma } from "../database";
 import { HttpError } from "../errors";
@@ -59,7 +60,7 @@ frameworksRouter.get("/:frameworkId", async (c) => {
 	if (
 		framework.is_custom &&
 		framework.user_id !== user.id &&
-		!(await isSuperuser(user.id))
+		user.effectiveRole !== "admin"
 	) {
 		throw new HttpError(403, "You do not have access to this custom framework");
 	}
@@ -114,7 +115,7 @@ frameworksRouter.put("/:frameworkId", async (c) => {
 		throw new HttpError(404, `Framework with id ${frameworkId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	// Check ownership.
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
@@ -154,7 +155,7 @@ frameworksRouter.delete("/:frameworkId", async (c) => {
 		throw new HttpError(404, `Framework with id ${frameworkId} not found`);
 	}
 
-	const superuser = await isSuperuser(user.id);
+	const superuser = user.effectiveRole === "admin";
 
 	// Check ownership.
 	if (existing.is_custom && existing.user_id !== user.id && !superuser) {
