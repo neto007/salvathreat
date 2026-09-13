@@ -8,6 +8,40 @@ import {
 } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
 
+// Data types whose exposure actually matters for a security review — not
+// every `dataTags` value (e.g. "proprietary"/"public" aren't personal-data
+// compliance concerns the way PII/credentials/financial/health are), and
+// matches the same set the AI's own risk-scoring rubric treats as
+// impact-raising (see backend `system-prompt.ts`).
+const SENSITIVE_DATA_TAGS = new Set(['pii', 'credentials', 'financial', 'health']);
+
+/**
+ * A single color for "risk" keeps the diagram legible even with dozens of
+ * flows — data type gets its own small, neutral badge instead (see render
+ * below) rather than fighting the risk color for the same pixel:
+ *   - "high":   a sensitive data type is riding an insecure flow — the
+ *               combination a reviewer most needs to notice first.
+ *   - "medium": the flow itself looks insecure (no TLS, no auth) but
+ *               nothing sensitive is declared on it yet.
+ *   - null:     no negative signal — stays the default neutral color.
+ * Never guesses "risky" from a merely unset field (`encrypted`/
+ * `authentication` both default to `undefined`, not a signal either way).
+ */
+function computeFlowRisk(data: Record<string, unknown> | undefined): {
+  level: 'high' | 'medium' | null;
+  insecureTransport: boolean;
+  noAuth: boolean;
+  sensitiveTags: string[];
+} {
+  const insecureTransport = data?.encrypted === false;
+  const noAuth = data?.authentication === 'none';
+  const dataTags = (data?.dataTags as string[] | undefined) ?? [];
+  const sensitiveTags = dataTags.filter((tag) => SENSITIVE_DATA_TAGS.has(tag));
+  const insecure = insecureTransport || noAuth;
+  const level = insecure && sensitiveTags.length > 0 ? 'high' : insecure ? 'medium' : null;
+  return { level, insecureTransport, noAuth, sensitiveTags };
+}
+
 function DiagramEdge({
   id,
   sourceX,
@@ -88,8 +122,24 @@ function DiagramEdge({
 
   const threatCount = (data?.threatCount as number) ?? 0;
   const mitigationCount = (data?.mitigationCount as number) ?? 0;
-  const hasCountBadges = threatCount > 0 || mitigationCount > 0;
   const edgeLabel = (label as string) || (data?.label as string) || '';
+
+  const { level: risk, insecureTransport, noAuth, sensitiveTags } = computeFlowRisk(data);
+  const hasSensitiveData = sensitiveTags.length > 0;
+  const riskColor = risk === 'high' ? 'var(--destructive)' : risk === 'medium' ? '#f59e0b' : undefined;
+  const riskReasons = [
+    insecureTransport && t('diagramEdge.risk.insecureTransport'),
+    noAuth && t('diagramEdge.risk.noAuthentication'),
+  ].filter(Boolean).join(', ');
+  const riskTooltip = risk
+    ? t(risk === 'high' ? 'diagramEdge.risk.highTooltip' : 'diagramEdge.risk.mediumTooltip', { reasons: riskReasons })
+    : undefined;
+  const sensitiveTooltip = hasSensitiveData
+    ? t('diagramEdge.sensitiveDataTooltip', {
+        tags: sensitiveTags.map((tag) => t(`diagramRightPanel.inspector.dataTags.${tag}`)).join(', '),
+      })
+    : undefined;
+  const hasCountBadges = threatCount > 0 || mitigationCount > 0 || risk !== null || hasSensitiveData;
 
   // Midpoint drag handlers
   const onMidpointMouseDown = useCallback((e: React.MouseEvent) => {
@@ -165,7 +215,8 @@ function DiagramEdge({
         markerEnd={markerEnd}
         style={{
           ...style,
-          strokeWidth: selected ? 2.5 : 1.5,
+          strokeWidth: selected ? 2.5 : risk ? 2 : 1.5,
+          ...(riskColor && { stroke: riskColor }),
         }}
         className="diagram-edge-flow"
       />
@@ -208,6 +259,31 @@ function DiagramEdge({
             )}
             {hasCountBadges && (
               <div className="flex gap-1">
+                {risk && (
+                  <span
+                    className="inline-flex items-center text-[9px] font-bold leading-none px-1.5 py-0.5 rounded-full border"
+                    style={{
+                      backgroundColor: risk === 'high'
+                        ? 'color-mix(in srgb, var(--destructive) 15%, transparent)'
+                        : 'color-mix(in srgb, #f59e0b 18%, transparent)',
+                      color: risk === 'high' ? 'var(--destructive)' : '#b45309',
+                      borderColor: risk === 'high'
+                        ? 'color-mix(in srgb, var(--destructive) 25%, transparent)'
+                        : 'color-mix(in srgb, #f59e0b 35%, transparent)',
+                    }}
+                    title={riskTooltip}
+                  >
+                    ⚠
+                  </span>
+                )}
+                {hasSensitiveData && (
+                  <span
+                    className="inline-flex items-center text-[9px] font-bold leading-none px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground border border-border/60"
+                    title={sensitiveTooltip}
+                  >
+                    🔒
+                  </span>
+                )}
                 {threatCount > 0 && (
                   <span className="inline-flex items-center text-[9px] font-bold leading-none px-1.5 py-0.5 rounded-full bg-destructive/15 text-destructive border border-destructive/25">
                     T{threatCount}

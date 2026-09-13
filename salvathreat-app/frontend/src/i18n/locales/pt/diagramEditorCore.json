@@ -281,6 +281,13 @@
     "trustBoundaryLabel": "Limite de Confiança"
   },
   "diagramEdge": {
-    "midpointTooltip": "Arraste para remodelar • Clique duas vezes para redefinir"
+    "midpointTooltip": "Arraste para remodelar • Clique duas vezes para redefinir",
+    "sensitiveDataTooltip": "Carrega: {{tags}}",
+    "risk": {
+      "insecureTransport": "não criptografado em trânsito",
+      "noAuthentication": "sem autenticação",
+      "highTooltip": "Risco alto: dado sensível em um fluxo inseguro ({{reasons}})",
+      "mediumTooltip": "Sinalizado: {{reasons}}"
+    }
   }
 }

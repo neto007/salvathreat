@@ -281,6 +281,13 @@
     "trustBoundaryLabel": "Trust Boundary"
   },
   "diagramEdge": {
-    "midpointTooltip": "Drag to reshape • Double-click to reset"
+    "midpointTooltip": "Drag to reshape • Double-click to reset",
+    "sensitiveDataTooltip": "Carries: {{tags}}",
+    "risk": {
+      "insecureTransport": "not encrypted in transit",
+      "noAuthentication": "no authentication",
+      "highTooltip": "High risk: sensitive data over an insecure flow ({{reasons}})",
+      "mediumTooltip": "Flagged: {{reasons}}"
+    }
   }
 }
