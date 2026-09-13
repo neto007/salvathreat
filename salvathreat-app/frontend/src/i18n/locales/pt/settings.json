@@ -120,6 +120,8 @@
     "apiKeyLabel": "Chave de API",
     "apiKeyKeepHint": "(deixe em branco para manter a atual)",
     "apiKeyPlaceholder": "sk-...",
+    "apiKeyOptionalHint": "(opcional para servidor local)",
+    "apiKeyOptionalPlaceholder": "Deixe em branco para LM Studio / Ollama",
     "temperatureLabel": "Temperatura",
     "temperatureHelp": "Menor = mais focado, Maior = mais criativo",
     "maxTokensLabel": "Máximo de Tokens de Resposta",

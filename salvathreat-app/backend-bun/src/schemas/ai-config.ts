@@ -49,10 +49,14 @@ export const AIConfigCreateSchema = z
 			.string()
 			.transform((v) => v.trim())
 			.refine((v) => v.length > 0, "model_name must not be empty"),
+		// Optional only for openai_compatible: a local server (LM Studio,
+		// Ollama) ignores the Authorization header, so there is nothing to
+		// enter — enforced by the refine below. Cloud providers still need one.
 		api_key: z
 			.string()
-			.transform((v) => v.trim())
-			.refine((v) => v.length > 0, "api_key must not be empty"),
+			.optional()
+			.default("")
+			.transform((v) => v.trim()),
 		base_url: z
 			.string()
 			.nullable()
@@ -79,6 +83,10 @@ export const AIConfigCreateSchema = z
 	.refine((v) => v.provider !== "openai_compatible" || Boolean(v.base_url), {
 		message: "base_url is required for openai_compatible provider",
 		path: ["base_url"],
+	})
+	.refine((v) => v.provider === "openai_compatible" || v.api_key.length > 0, {
+		message: "api_key is required for this provider",
+		path: ["api_key"],
 	});
 export type AIConfigCreate = z.infer<typeof AIConfigCreateSchema>;
 

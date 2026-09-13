@@ -95,7 +95,10 @@ export async function resolveRuntimeAndModel(
 			catalog.measuredContext,
 		);
 		runtime.registerProvider(CUSTOM_PROVIDER_ID, providerConfig);
-		await runtime.setRuntimeApiKey(CUSTOM_PROVIDER_ID, apiKey);
+		// A local server needs no key (the admin may leave it blank), but the
+		// SDK treats an empty key as "provider not configured" — send a
+		// harmless placeholder; LM Studio/Ollama ignore the header.
+		await runtime.setRuntimeApiKey(CUSTOM_PROVIDER_ID, apiKey || "not-needed");
 
 		const model = runtime.getModel(CUSTOM_PROVIDER_ID, config.model_name);
 		if (!model) {

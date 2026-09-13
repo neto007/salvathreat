@@ -202,6 +202,32 @@ describe("CRUD", () => {
 		}
 	});
 
+	test("openai_compatible without api_key -> 201 (local servers need none); cloud provider without one -> 422", async () => {
+		const local = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: "local-model",
+				base_url: "http://localhost:1234/v1",
+			}),
+		});
+		expect(local.status).toBe(201);
+		const body = (await local.json()) as { id: number; api_key_masked: string };
+		expect(body.api_key_masked).toBe("****");
+		const row = await prisma.ai_configs.findUniqueOrThrow({
+			where: { id: body.id },
+		});
+		expect(
+			decryptApiKey(Buffer.from(row.api_key_encrypted).toString("utf-8")),
+		).toBe("");
+
+		const cloud = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({ provider: "openai", model_name: "gpt-4o" }),
+		});
+		expect(cloud.status).toBe(422);
+	});
+
 	test("openai_compatible without base_url -> 422", async () => {
 		const res = await authed("/api/ai-config", {
 			method: "POST",

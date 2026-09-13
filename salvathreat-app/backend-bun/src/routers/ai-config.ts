@@ -143,13 +143,16 @@ aiConfigRouter.post("/test", async (c) => {
 		const stored = await prisma.ai_configs.findFirst({
 			where: { is_active: true },
 		});
-		if (!stored) {
+		if (stored) {
+			apiKeyEncryptedBytes = Buffer.from(stored.api_key_encrypted);
+		} else if (body.provider === "openai_compatible") {
+			apiKeyEncryptedBytes = Buffer.from(encryptApiKey(""), "utf-8");
+		} else {
 			throw new HttpError(
 				422,
 				"No saved API key found. Please enter the API key to test.",
 			);
 		}
-		apiKeyEncryptedBytes = Buffer.from(stored.api_key_encrypted);
 	} else {
 		apiKeyEncryptedBytes = Buffer.from(encryptApiKey(body.api_key), "utf-8");
 	}

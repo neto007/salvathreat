@@ -221,8 +221,11 @@ export default function AIConfigTab() {
     }
   };
 
+  // Local OpenAI-compatible servers (LM Studio, Ollama) ignore the key.
+  const apiKeyOptional = provider === 'openai_compatible';
+
   const handleTest = async () => {
-    if (!apiKey && !existing) {
+    if (!apiKey && !existing && !apiKeyOptional) {
       toast.error(t('aiConfigTab.enterApiKeyToTest'));
       return;
     }
@@ -275,7 +278,7 @@ export default function AIConfigTab() {
   };
 
   const handleSave = async () => {
-    if (!apiKey && !existing) {
+    if (!apiKey && !existing && !apiKeyOptional) {
       toast.error(t('aiConfigTab.apiKeyRequired'));
       return;
     }
@@ -441,13 +444,20 @@ export default function AIConfigTab() {
 
           {/* API Key */}
           <div className="space-y-2">
-            <Label>{t('aiConfigTab.apiKeyLabel')} {existing && <span className="text-muted-foreground text-xs">{t('aiConfigTab.apiKeyKeepHint')}</span>}</Label>
+            <Label>
+              {t('aiConfigTab.apiKeyLabel')}{' '}
+              {existing ? (
+                <span className="text-muted-foreground text-xs">{t('aiConfigTab.apiKeyKeepHint')}</span>
+              ) : apiKeyOptional ? (
+                <span className="text-muted-foreground text-xs">{t('aiConfigTab.apiKeyOptionalHint')}</span>
+              ) : null}
+            </Label>
             <div className="relative">
               <Input
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder={existing ? existing.api_key_masked : t('aiConfigTab.apiKeyPlaceholder')}
+                placeholder={existing ? existing.api_key_masked : apiKeyOptional ? t('aiConfigTab.apiKeyOptionalPlaceholder') : t('aiConfigTab.apiKeyPlaceholder')}
                 className="pr-10"
               />
               <Button
