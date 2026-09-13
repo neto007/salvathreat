@@ -172,9 +172,17 @@ export default function ThreatManagement({ diagramId, activeModelId, modelFramew
     if (!diagramId || !elementId) return;
     try {
       setLoading(true);
-      const threatParams: any = { diagram_id: diagramId };
+      // `element_id` is a real, server-side filter these endpoints already
+      // support (see diagram-threats.ts / diagram-mitigations.ts) — without
+      // it, this was fetching the diagram's default-paginated first page
+      // (100 rows) and filtering client-side, so any diagram with more than
+      // ~100 approved threats/mitigations could silently show "no threats"
+      // for elements whose rows just didn't land in that page. Observed
+      // live: a diagram with 264 approved threats showed none at all for
+      // one of its elements.
+      const threatParams: any = { diagram_id: diagramId, element_id: elementId };
       if (activeModelId) threatParams.model_id = activeModelId;
-      const mitigationParams: any = { diagram_id: diagramId };
+      const mitigationParams: any = { diagram_id: diagramId, element_id: elementId };
       if (activeModelId) mitigationParams.model_id = activeModelId;
 
       const [threatsRes, availableRes, frameworksRes, mitigationsRes, availableMitigationsRes] = await Promise.all([
