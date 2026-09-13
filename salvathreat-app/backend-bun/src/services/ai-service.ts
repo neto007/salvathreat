@@ -407,6 +407,30 @@ export async function* streamChat(
 
 		if (!succeeded) {
 			settled = true;
+			// The client only ever sees a short, generic SSE `error` string below —
+			// on purpose (no provider internals leaked to end users) — but that
+			// means the ACTUAL cause (timeout, malformed provider response,
+			// connection reset, etc.) was previously discarded entirely, making
+			// this class of failure undiagnosable from server-side logs alone.
+			console.error(
+				"[ai-service] streamChat failed for conversation",
+				conversation.id,
+				lastErr instanceof Error
+					? {
+							name: lastErr.name,
+							message: lastErr.message,
+							stack: lastErr.stack,
+						}
+					: lastErr,
+			);
+			// Every branch below ends the turn with no assistant reply — leaving
+			// the user's message behind would let a retry IN THE SAME
+			// CONVERSATION stack two consecutive user-role turns with nothing in
+			// between (observed live: a retry after a failed analysis did leave
+			// exactly that in the DB), which some providers' chat templates
+			// don't tolerate. The abort path already avoids this; every other
+			// failure needs the same cleanup, not just "the client disconnected".
+			await discardUserMessage();
 			if (lastErr instanceof UnsupportedImageInputError) {
 				yield sse({ error: lastErr.message });
 			} else if (lastErr instanceof AgentStepLimitError) {

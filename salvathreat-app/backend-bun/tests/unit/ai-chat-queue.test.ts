@@ -41,6 +41,11 @@ const held: Held[] = [];
 let completionsStarted = 0;
 let inFlight = 0;
 let maxInFlight = 0;
+// When > 0, the NEXT /v1/chat/completions request(s) fail immediately with a
+// 400 instead of holding — simulates a real provider-side rejection (e.g.
+// the context-size-exceeded error a live analysis actually hit) without a
+// timing race against the held-completion mechanism above.
+let forceErrorResponses = 0;
 
 function sseBody(text: string): string {
 	const chunk = (delta: object, finish: string | null, usage?: object) =>
@@ -75,6 +80,17 @@ const fakeServer = Bun.serve({
 		}
 		if (pathname === "/v1/chat/completions") {
 			completionsStarted++;
+			if (forceErrorResponses > 0) {
+				forceErrorResponses--;
+				return Response.json(
+					{
+						code: 400,
+						message: "request exceeds the available context size",
+						type: "exceed_context_size_error",
+					},
+					{ status: 400 },
+				);
+			}
 			inFlight++;
 			maxInFlight = Math.max(maxInFlight, inFlight);
 			const entry: Held = { release: () => {}, aborted: false };
@@ -261,6 +277,7 @@ afterEach(async () => {
 	);
 	completionsStarted = 0;
 	maxInFlight = 0;
+	forceErrorResponses = 0;
 });
 
 afterAll(async () => {
@@ -383,5 +400,59 @@ describe("AI chat admission control (limit 1, queue 1)", () => {
 		releaseNext();
 		await Promise.all([a.done, b.done]);
 		await setLimits(1, 1);
+	}, 20_000);
+});
+
+describe("AI chat — an ordinary generation failure discards the unanswerable user message", () => {
+	// Not a client disconnect (that path already worked) — a normal failure
+	// the provider itself reports, e.g. the context-size-exceeded 400 a live
+	// analysis actually hit. Before this fix, only the abort path cleaned up;
+	// a generic failure left the user's message behind with no reply, so a
+	// retry in the same conversation sent the model two consecutive user
+	// turns with nothing in between.
+	test("a provider error deletes the orphaned user message instead of leaving it unanswered", async () => {
+		forceErrorResponses = 1;
+		const a = await sendMessage("msg will-fail");
+		await a.done;
+		const err = a.events.find((e) => typeof e.error === "string");
+		expect(err).toBeDefined();
+		expect(await userMessageExists("msg will-fail")).toBe(false);
+	}, 20_000);
+
+	test("retrying in the same conversation after a failure never produces two consecutive user turns", async () => {
+		// Only messages sequential to THIS test's own turns matter here — the
+		// concurrency-queue tests above legitimately leave two user rows with
+		// no assistant between them (both created up front, the second one
+		// waiting its turn), which is by design, not this bug. Isolate this
+		// test's own rows by their post-baseline id instead of asserting over
+		// the whole conversation's history.
+		const baseline = await prisma.ai_messages.aggregate({
+			where: { conversation_id: conversationId },
+			_max: { id: true },
+		});
+		const baselineId = baseline._max.id ?? 0;
+
+		forceErrorResponses = 1;
+		const failed = await sendMessage("msg retry-first-attempt");
+		await failed.done;
+		expect(await userMessageExists("msg retry-first-attempt")).toBe(false);
+
+		const retried = await sendMessage("msg retry-second-attempt");
+		await waitFor(
+			() => completionsStarted === 2,
+			"the retry to reach the model",
+		);
+		releaseNext();
+		await retried.done;
+		expect(retried.events.at(-1)?.done).toBe(true);
+
+		const roles = await prisma.ai_messages.findMany({
+			where: { conversation_id: conversationId, id: { gt: baselineId } },
+			orderBy: { id: "asc" },
+			select: { role: true },
+		});
+		// The failed attempt left nothing behind, so this test's own rows
+		// should be exactly [user, assistant] — never [user, user].
+		expect(roles.map((r) => r.role)).toEqual(["user", "assistant"]);
 	}, 20_000);
 });
