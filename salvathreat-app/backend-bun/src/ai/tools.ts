@@ -15,7 +15,7 @@ import type { Static } from "typebox";
 import { Type } from "typebox";
 import { prisma } from "../database";
 import { calculateRisk } from "../services/risk";
-import { computeAutoLayout } from "./diagram-layout";
+import { buildNodeData, computeAutoLayout } from "./diagram-layout";
 
 export interface Proposal {
 	id: string;
@@ -42,9 +42,25 @@ export interface Proposal {
 	linked_threat_kb_id?: number | null;
 	diagram_threat_id?: number;
 	diagram_item_id?: number;
-	/** Full ReactFlow-shaped nodes/edges from `computeAutoLayout`, ready to merge into `diagram_data` verbatim on approval. */
+	/** Full ReactFlow-shaped BRAND NEW nodes/edges from `computeAutoLayout`, ready to append to `diagram_data` verbatim on approval. */
 	diagram_nodes?: import("./diagram-layout").LayoutOutputNode[];
 	diagram_edges?: import("./diagram-layout").LayoutOutputEdge[];
+	/** Field patches for nodes that already exist in the diagram (matched by real id) — reconciliation updates an existing node's `data` in place instead of duplicating it. Position/size are left untouched unless `width`/`height` are given (used when growing an existing boundary to fit new members). */
+	diagram_node_updates?: {
+		id: string;
+		data: Record<string, unknown>;
+		width?: number;
+		height?: number;
+	}[];
+	/** Field patches for edges that already exist in the diagram (matched by `source`+`target` pair) — same reconciliation idea as `diagram_node_updates`. */
+	diagram_edge_updates?: {
+		source: string;
+		target: string;
+		label?: string;
+		data: Record<string, unknown>;
+	}[];
+	/** Real existing node ids (see `propose_diagram_removal`) to delete on approval, along with any edge touching them. */
+	diagram_node_removals?: string[];
 	status: "pending" | "approved" | "dismissed";
 }
 
@@ -352,9 +368,12 @@ export async function getDiagramContext(deps: ToolDeps) {
 			linked_diagram: linkedDiagram,
 		};
 	});
+	// `id` is included (not just the label) so a diagram-update workflow can
+	// reference an EXISTING boundary by its real id when placing new elements
+	// inside it — see `propose_diagram_creation`'s `boundary_id` reconciliation.
 	const boundaries = nodes
 		.filter((n) => n.data?.type === "boundary")
-		.map((n) => n.data?.label ?? "Boundary");
+		.map((n) => ({ id: n.id ?? "", label: n.data?.label ?? "Boundary" }));
 	const boundaryMembership = computeBoundaryMembership(nodes);
 
 	// Data assets are a manually-curated catalog (see routers/data-assets.ts) —
@@ -880,14 +899,14 @@ const ProposeDiagramCreationParams = Type.Object({
 		Type.Object({
 			id: Type.String({
 				description:
-					"A short, stable, unique slug for this element, e.g. 'web-app' or 'user-db'.",
+					"RECONCILIATION KEY — this is what decides create vs. update, so get it exactly right. If `get_diagram_context` was called first and this element corresponds to one already listed in its `elements` (same real-world component the updated documentation still describes), reuse THAT EXACT existing `id` string verbatim — this updates the existing node's fields in place instead of creating a duplicate. Only when there is no matching existing element, invent a new short, stable, unique slug, e.g. 'web-app' or 'user-db' (must not collide with any id already in `get_diagram_context`'s `elements`/`trust_boundaries`, or it will be treated as an update to that existing item instead of a new one).",
 			}),
 			label: Type.String(),
 			type: Type.Union(NODE_TYPES.map((t) => Type.Literal(t))),
 			boundary_id: Type.Optional(
 				Type.String({
 					description:
-						"The `id` of a 'boundary'-type element in this same list that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary). Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
+						"The `id` of a 'boundary'-type element that this element sits inside (e.g. a process/datastore inside a named VPC/subnet/DMZ boundary) — either a boundary in THIS SAME `elements` list, or (when reconciling against an existing diagram) an EXISTING boundary's real id from `get_diagram_context`'s `trust_boundaries[].id`, to drop a new/updated element into a boundary that's already on the diagram without having to resend that boundary. Omit for elements outside every boundary. Setting this on a boundary element itself NESTS it inside that outer boundary — e.g. a 'VPC' boundary with boundary_id pointing at an outer 'AWS Cloud/Account' boundary, for cloud-managed resources (S3, CloudWatch, ECR, managed queues) that sit outside any VPC/subnet but are still within the cloud provider's account perimeter rather than the public internet. A boundary must never (even transitively) list itself as its own boundary_id.",
 				}),
 			),
 			internet_facing: Type.Optional(
@@ -914,10 +933,12 @@ const ProposeDiagramCreationParams = Type.Object({
 	flows: Type.Array(
 		Type.Object({
 			from: Type.String({
-				description: "Source element id, matching one of `elements[].id`.",
+				description:
+					"Source element id — matching one of `elements[].id` in this same call, OR an existing element's real id from `get_diagram_context` when this flow touches something already on the diagram that isn't being changed (no need to resend it in `elements` just to reference it).",
 			}),
 			to: Type.String({
-				description: "Target element id, matching one of `elements[].id`.",
+				description:
+					"Target element id — same rule as `from`: one of `elements[].id` here, or an existing element's real id from `get_diagram_context`.",
 			}),
 			label: Type.Optional(
 				Type.String({
@@ -975,6 +996,26 @@ const ProposeDiagramCreationParams = Type.Object({
 	reasoning: Type.Optional(Type.String()),
 });
 
+/** Merges a node-update patch into a list by `id`, combining `data`/`width`/`height` rather than letting a second patch for the same id silently overwrite the first (e.g. a resent boundary being both renamed AND grown to fit new children in the same call). */
+function mergeNodeUpdate(
+	list: NonNullable<Proposal["diagram_node_updates"]>,
+	entry: {
+		id: string;
+		data: Record<string, unknown>;
+		width?: number;
+		height?: number;
+	},
+): void {
+	const existing = list.find((u) => u.id === entry.id);
+	if (!existing) {
+		list.push(entry);
+		return;
+	}
+	existing.data = { ...existing.data, ...entry.data };
+	if (entry.width !== undefined) existing.width = entry.width;
+	if (entry.height !== undefined) existing.height = entry.height;
+}
+
 export async function proposeDiagramCreation(
 	deps: ToolDeps,
 	args: Static<typeof ProposeDiagramCreationParams>,
@@ -984,19 +1025,50 @@ export async function proposeDiagramCreation(
 		`Laying out ${elements.length} elements and ${flows.length} data flows…`,
 	);
 
-	const knownIds = new Set(elements.map((e) => e.id));
+	// Existing diagram state — this is what makes the call a RECONCILIATION
+	// against updated documentation instead of a blind append: an element
+	// whose `id` matches something already on the diagram is an UPDATE (its
+	// existing node is patched in place, position untouched), not a new,
+	// duplicate node; a flow may reference an existing untouched element by
+	// its real id without the caller having to resend that element at all.
+	const existingDiagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+		select: { diagram_data: true },
+	});
+	const existingData = (existingDiagram?.diagram_data ?? {}) as DiagramData;
+	const existingNodes = existingData.nodes ?? [];
+	const existingEdges = existingData.edges ?? [];
+	const existingNodeIds = new Set(
+		existingNodes.map((n) => n.id).filter((id): id is string => !!id),
+	);
+	const existingBoundaryIds = new Set(
+		existingNodes
+			.filter((n) => n.data?.type === "boundary" && n.id)
+			.map((n) => n.id as string),
+	);
+	const existingNodeById = new Map(
+		existingNodes.filter((n) => n.id).map((n) => [n.id as string, n]),
+	);
+	const existingEdgeByPair = new Map(
+		existingEdges.map((e) => [`${e.source ?? ""}->${e.target ?? ""}`, e]),
+	);
+
+	const knownIds = new Set([...elements.map((e) => e.id), ...existingNodeIds]);
 	const badFlows = flows.filter(
 		(f) => !knownIds.has(f.from) || !knownIds.has(f.to),
 	);
 	if (badFlows.length > 0) {
 		return `Error: flow(s) reference unknown element id(s): ${badFlows
 			.map((f) => `${f.from} -> ${f.to}`)
-			.join(", ")}. Every 'from'/'to' must match an 'elements[].id'.`;
+			.join(
+				", ",
+			)}. Every 'from'/'to' must match an 'elements[].id' or an existing element's real id from get_diagram_context.`;
 	}
 
-	const boundaryIds = new Set(
-		elements.filter((e) => e.type === "boundary").map((e) => e.id),
-	);
+	const boundaryIds = new Set([
+		...elements.filter((e) => e.type === "boundary").map((e) => e.id),
+		...existingBoundaryIds,
+	]);
 	const badBoundaryRefs = elements.filter(
 		(e) => e.boundary_id && !boundaryIds.has(e.boundary_id),
 	);
@@ -1005,11 +1077,15 @@ export async function proposeDiagramCreation(
 			.map((e) => e.id)
 			.join(
 				", ",
-			)}. 'boundary_id' must reference an element with type 'boundary'.`;
+			)}. 'boundary_id' must reference an element with type 'boundary' — new, in this same call, or already existing.`;
 	}
 	// Boundaries may nest inside other boundaries (boundary_id on a boundary
-	// element), but never cyclically — walk each boundary's boundary_id chain
-	// and reject if it ever loops back to itself.
+	// element), but never cyclically — walk each NEW/updated boundary's
+	// boundary_id chain and reject if it ever loops back to itself. An
+	// existing boundary's own parent chain isn't re-walked here (it was
+	// already validated when it was first created, and its parent isn't
+	// resolvable from `elements` alone) — the chain simply stops the moment
+	// it reaches an id this call didn't declare as a boundary.
 	const boundaryParentOf = new Map(
 		elements
 			.filter((e) => e.type === "boundary")
@@ -1032,8 +1108,23 @@ export async function proposeDiagramCreation(
 			.join(", ")}. A boundary can't (even transitively) contain itself.`;
 	}
 
-	const { nodes, edges } = computeAutoLayout(
-		elements.map((e) => ({
+	const newElements = elements.filter((e) => !existingNodeIds.has(e.id));
+	const updateElements = elements.filter((e) => existingNodeIds.has(e.id));
+
+	// New elements dropped straight into an ALREADY-EXISTING boundary skip
+	// the fresh dagre layout below — dagre only lays out nodes it's handed in
+	// this same call, so it can't place something relative to a boundary box
+	// it's never seen. These are placed manually instead, stacked beneath
+	// that boundary's current members, growing the boundary to fit.
+	const intoExistingBoundary = newElements.filter(
+		(e) => e.boundary_id && existingBoundaryIds.has(e.boundary_id),
+	);
+	const forFreshLayout = newElements.filter(
+		(e) => !e.boundary_id || !existingBoundaryIds.has(e.boundary_id),
+	);
+
+	const { nodes: laidOutNodes, edges: laidOutEdges } = computeAutoLayout(
+		forFreshLayout.map((e) => ({
 			id: e.id,
 			label: e.label,
 			type: e.type,
@@ -1055,21 +1146,128 @@ export async function proposeDiagramCreation(
 		})),
 	);
 
+	// Fresh layouts always start near the origin — when reconciling against
+	// an existing diagram, shift the whole new batch clear of it (to the
+	// right) instead of stacking new content directly on top of what's there.
+	if (laidOutNodes.length > 0 && existingNodes.length > 0) {
+		const OFFSET_MARGIN = 160;
+		const existingMaxX = Math.max(
+			0,
+			...existingNodes.map(
+				(n) => (n.position?.x ?? 0) + (n.width ?? DEFAULT_NODE_SIZE.w),
+			),
+		);
+		const dx = existingMaxX + OFFSET_MARGIN;
+		for (const n of laidOutNodes) n.position.x += dx;
+	}
+
+	// Manually place elements dropped into an existing boundary, and grow
+	// that boundary (via a `diagram_node_updates` resize patch) to fit them.
+	const nodeUpdates: NonNullable<Proposal["diagram_node_updates"]> = [];
+	const manualNodes: import("./diagram-layout").LayoutOutputNode[] = [];
+	const INNER_MARGIN = 24;
+	const CHILD_GAP = 16;
+	const EMPTY_BOUNDARY_FALLBACK = { w: 200, h: 150 }; // mirrors diagram-layout.ts's EMPTY_BOUNDARY_SIZE
+	const byBoundary = new Map<string, typeof intoExistingBoundary>();
+	for (const e of intoExistingBoundary) {
+		const list = byBoundary.get(e.boundary_id as string) ?? [];
+		list.push(e);
+		byBoundary.set(e.boundary_id as string, list);
+	}
+	for (const [boundaryId, children] of byBoundary) {
+		const boundary = existingNodeById.get(boundaryId);
+		if (!boundary) continue; // validated above via boundaryIds; defensive only
+		const bx = boundary.position?.x ?? 0;
+		const by = boundary.position?.y ?? 0;
+		const bw = boundary.width ?? EMPTY_BOUNDARY_FALLBACK.w;
+		const bh = boundary.height ?? EMPTY_BOUNDARY_FALLBACK.h;
+		const rowY = by + bh + CHILD_GAP; // stack new members below current contents
+		let cursorX = bx + INNER_MARGIN;
+		for (const child of children) {
+			manualNodes.push({
+				id: child.id,
+				type: "custom",
+				position: { x: cursorX, y: rowY },
+				data: buildNodeData({
+					id: child.id,
+					label: child.label,
+					type: child.type,
+					internetFacing: child.internet_facing,
+					encryptedAtRest: child.encrypted_at_rest,
+					technology: child.technology,
+				}),
+				zIndex: 10,
+			});
+			cursorX += DEFAULT_NODE_SIZE.w + CHILD_GAP;
+		}
+		mergeNodeUpdate(nodeUpdates, {
+			id: boundaryId,
+			data: {},
+			width: Math.max(bw, cursorX - bx + INNER_MARGIN - CHILD_GAP),
+			height: rowY - by + DEFAULT_NODE_SIZE.h + INNER_MARGIN,
+		});
+	}
+
+	// Elements that already exist elsewhere on the diagram (by id) are
+	// updates — patch their `data` in place, leave `position` alone. Moving
+	// an EXISTING element into a different boundary isn't repositioned here
+	// (only newly-created elements are geometrically placed inside a
+	// boundary) — dismiss and recreate it under a new id for that case.
+	for (const e of updateElements) {
+		mergeNodeUpdate(nodeUpdates, {
+			id: e.id,
+			data: buildNodeData({
+				id: e.id,
+				label: e.label,
+				type: e.type,
+				internetFacing: e.internet_facing,
+				encryptedAtRest: e.encrypted_at_rest,
+				technology: e.technology,
+			}),
+		});
+	}
+
+	// Flows that already exist between the same two elements (by
+	// source+target pair) are updates too — merge onto the existing edge
+	// instead of drawing a second parallel edge for the same connection.
+	const diagramEdges: import("./diagram-layout").LayoutOutputEdge[] = [];
+	const edgeUpdates: NonNullable<Proposal["diagram_edge_updates"]> = [];
+	const seenNewPairs = new Set<string>();
+	for (const edge of laidOutEdges) {
+		const pairKey = `${edge.source}->${edge.target}`;
+		if (existingEdgeByPair.has(pairKey)) {
+			edgeUpdates.push({
+				source: edge.source,
+				target: edge.target,
+				label: edge.label,
+				data: edge.data,
+			});
+		} else if (!seenNewPairs.has(pairKey)) {
+			seenNewPairs.add(pairKey);
+			diagramEdges.push(edge);
+		}
+	}
+
+	const diagramNodes = [...laidOutNodes, ...manualNodes];
 	const proposalId = shortId("prop_dia");
+	const newCount = diagramNodes.length;
+	const updateCount = nodeUpdates.length;
 	deps.proposals.push({
 		id: proposalId,
 		type: "create_diagram",
 		element_id: "__diagram__",
 		element_type: "diagram",
-		name: `${elements.length} element${elements.length === 1 ? "" : "s"}, ${flows.length} data flow${flows.length === 1 ? "" : "s"}`,
+		name: `${newCount} new element${newCount === 1 ? "" : "s"}, ${updateCount} updated, ${diagramEdges.length} new flow${diagramEdges.length === 1 ? "" : "s"}`,
 		description: elements.map((e) => e.label).join(", "),
 		reasoning,
-		diagram_nodes: nodes,
-		diagram_edges: edges,
+		diagram_nodes: diagramNodes,
+		diagram_edges: diagramEdges,
+		...(nodeUpdates.length > 0 && { diagram_node_updates: nodeUpdates }),
+		...(edgeUpdates.length > 0 && { diagram_edge_updates: edgeUpdates }),
 		status: "pending",
 	});
 
-	return `[diagram_proposal_id=${proposalId}] Diagram creation proposal with ${elements.length} elements and ${flows.length} data flows queued for approval.`;
+	return `[diagram_proposal_id=${proposalId}] Diagram proposal queued for approval: ${newCount} new element(s), ${updateCount} updated existing element(s), ${diagramEdges.length} new flow(s), ${edgeUpdates.length} updated existing flow(s).`;
 }
 
 // ── Tool 9: propose_custom_threat ────────────────────────────────────────
@@ -1300,6 +1498,69 @@ export async function proposeRemoval(
 		status: "pending",
 	});
 	return `Removal proposal for ${item_type} '${name}' registered as ${proposalId}`;
+}
+
+// ── Tool 12b: propose_diagram_removal ───────────────────────────────────────
+
+const ProposeDiagramRemovalParams = Type.Object({
+	node_ids: Type.Array(
+		Type.String({
+			description:
+				"A real, existing element id — from get_diagram_context's `elements[].id` or `trust_boundaries[].id` — for something the updated documentation no longer describes.",
+		}),
+		{
+			minItems: 1,
+			description:
+				"Explicit list of existing diagram elements to delete. Never inferred from an element simply being absent from a new proposal — removal only ever happens when this tool is called with the element's real id, so an incomplete or partial re-description of the system can't silently wipe out unrelated parts of the diagram.",
+		},
+	),
+	reasoning: Type.String(),
+});
+
+export async function proposeDiagramRemoval(
+	deps: ToolDeps,
+	args: Static<typeof ProposeDiagramRemovalParams>,
+): Promise<string> {
+	const { node_ids, reasoning } = args;
+
+	const diagram = await prisma.diagrams.findUnique({
+		where: { id: deps.diagramId },
+	});
+	const data = (diagram?.diagram_data ?? {}) as DiagramData;
+	const existingIds = new Set(
+		(data.nodes ?? []).map((n) => n.id).filter((id): id is string => !!id),
+	);
+	const unknownIds = node_ids.filter((id) => !existingIds.has(id));
+	if (unknownIds.length > 0) {
+		return `Error: unknown element id(s), not present in the current diagram: ${unknownIds.join(", ")}. Use the real id from get_diagram_context.`;
+	}
+
+	const alreadyProposed = new Set(
+		deps.proposals
+			.filter((p) => p.type === "remove_diagram_node")
+			.flatMap((p) => p.diagram_node_removals ?? []),
+	);
+	const newIds = node_ids.filter((id) => !alreadyProposed.has(id));
+	if (newIds.length === 0) {
+		return "Skipped — removal of these element(s) already proposed.";
+	}
+
+	deps.emit(
+		`Proposing removal of ${newIds.length} diagram element${newIds.length === 1 ? "" : "s"}…`,
+	);
+	const proposalId = shortId("prop_rmdia");
+	deps.proposals.push({
+		id: proposalId,
+		type: "remove_diagram_node",
+		element_id: "__diagram__",
+		element_type: "diagram",
+		name: `Remove ${newIds.length} element${newIds.length === 1 ? "" : "s"}`,
+		description: newIds.join(", "),
+		reasoning,
+		diagram_node_removals: newIds,
+		status: "pending",
+	});
+	return `[diagram_removal_proposal_id=${proposalId}] Removal of ${newIds.length} element(s) (and any data flow touching them) queued for approval.`;
 }
 
 // ── Tools 13-14: batch proposals ─────────────────────────────────────────
@@ -1691,7 +1952,7 @@ export const TOOLS: ToolSpec[] = [
 	{
 		name: "propose_diagram_creation",
 		description:
-			"Propose creating diagram elements (nodes) and data flows (edges) from a description, pasted infrastructure-as-code/cloud JSON (Terraform, CloudFormation, AWS/GCP/Azure resource exports), or an image the user showed you. You (the agent) decide the element list and how they connect — x/y layout is computed automatically. Map cloud resource types to node types: compute/functions/APIs -> 'process', databases/queues/storage -> 'datastore', end users/external systems/third-party services -> 'external', network/security perimeters (VPC, subnet, trust zone) -> 'boundary'. Call this ONCE with the full element and flow list — do not call it once per element. Only proposes; nothing is written until the user approves.",
+			"Propose creating AND/OR updating diagram elements (nodes) and data flows (edges) from a description, pasted infrastructure-as-code/cloud JSON (Terraform, CloudFormation, AWS/GCP/Azure resource exports), or an image the user showed you. You (the agent) decide the element list and how they connect — x/y layout is computed automatically. Map cloud resource types to node types: compute/functions/APIs -> 'process', databases/queues/storage -> 'datastore', end users/external systems/third-party services -> 'external', network/security perimeters (VPC, subnet, trust zone) -> 'boundary'. Call this ONCE with the full element and flow list — do not call it once per element. RECONCILIATION: if get_diagram_context shows this diagram already has content (e.g. you're processing updated/re-supplied documentation for a system already partly or fully modeled), reuse an existing element's exact real id in `elements[].id` for anything the new documentation still describes — that UPDATES it in place instead of creating a duplicate; only use a brand-new id for something genuinely new. Never re-propose an unchanged element just to keep it — flows may reference an existing untouched element's real id directly without resending it. For anything the new documentation drops entirely, call propose_diagram_removal explicitly — removal is never inferred here. Only proposes; nothing is written until the user approves.",
 		parameters: ProposeDiagramCreationParams,
 		execute: (deps, args) =>
 			proposeDiagramCreation(
@@ -1736,6 +1997,17 @@ export const TOOLS: ToolSpec[] = [
 		parameters: ProposeRemovalParams,
 		execute: (deps, args) =>
 			proposeRemoval(deps, args as Static<typeof ProposeRemovalParams>),
+	},
+	{
+		name: "propose_diagram_removal",
+		description:
+			"Propose deleting EXISTING diagram element(s) — nodes (process/datastore/external/boundary) or the data flows touching them — because updated documentation no longer describes them. node_ids must be real ids from get_diagram_context (`elements[].id` or `trust_boundaries[].id`). Only call this when you have positively confirmed (by reading the current diagram via get_diagram_context AND comparing against the new documentation) that the element is genuinely gone — never as a default for something merely unmentioned; the input describing a subset of the system is not evidence the rest was removed.",
+		parameters: ProposeDiagramRemovalParams,
+		execute: (deps, args) =>
+			proposeDiagramRemoval(
+				deps,
+				args as Static<typeof ProposeDiagramRemovalParams>,
+			),
 	},
 	{
 		name: "propose_threats_batch",

@@ -22,29 +22,33 @@ import { prisma } from "../database";
 import { createVersion } from "./version";
 
 /**
- * Resolves each edge's AI-proposed `dataAssetNames` (see `data_asset_names`
- * on `propose_diagram_creation`) against the shared `data_assets` catalog —
+ * Resolves AI-proposed `dataAssetNames` (see `data_asset_names` on
+ * `propose_diagram_creation`) against the shared `data_assets` catalog —
  * matched by name (case-insensitive) if it already exists, created new
  * (seeded with the union of that name's own flows' `dataTags`) if not. Runs
  * only at proposal-APPROVAL time, same as every other AI mutation in this
- * file — a pending proposal never touches the catalog.
+ * file — a pending proposal never touches the catalog. Operates on plain
+ * `data` records so both brand-new edges (`LayoutOutputEdge[]`, via
+ * `resolveDataAssetNames` below) and `diagram_edge_updates` patches (which
+ * carry a bare `data` object, not a full edge) share one resolution path.
  */
-async function resolveDataAssetNames(
-	edges: LayoutOutputEdge[],
+async function resolveDataAssetNamesInRecords(
+	records: Record<string, unknown>[],
 	userId: number,
-): Promise<LayoutOutputEdge[]> {
+): Promise<Record<string, unknown>[]> {
 	const tagsByName = new Map<string, Set<string>>();
-	for (const e of edges) {
-		const data = e.data as { dataAssetNames?: string[]; dataTags?: string[] };
-		for (const rawName of data.dataAssetNames ?? []) {
+	for (const data of records) {
+		const dataAssetNames = data.dataAssetNames as string[] | undefined;
+		const dataTags = data.dataTags as string[] | undefined;
+		for (const rawName of dataAssetNames ?? []) {
 			const name = rawName.trim();
 			if (!name) continue;
 			const set = tagsByName.get(name) ?? new Set<string>();
-			for (const tag of data.dataTags ?? []) set.add(tag);
+			for (const tag of dataTags ?? []) set.add(tag);
 			tagsByName.set(name, set);
 		}
 	}
-	if (tagsByName.size === 0) return edges;
+	if (tagsByName.size === 0) return records;
 
 	const nameToId = new Map<string, number>();
 	for (const [name, tagSet] of tagsByName) {
@@ -61,18 +65,29 @@ async function resolveDataAssetNames(
 		nameToId.set(name, created.id);
 	}
 
-	return edges.map((e) => {
-		const data = e.data as { dataAssetNames?: string[]; [k: string]: unknown };
-		if (!data.dataAssetNames?.length) return e;
-		const ids = data.dataAssetNames
+	return records.map((data) => {
+		const dataAssetNames = data.dataAssetNames as string[] | undefined;
+		if (!dataAssetNames?.length) return data;
+		const ids = dataAssetNames
 			.map((n) => nameToId.get(n.trim()))
 			.filter((id): id is number => id !== undefined);
 		const { dataAssetNames: _drop, ...rest } = data;
-		return {
-			...e,
-			data: { ...rest, ...(ids.length > 0 && { dataAssetIds: ids }) },
-		};
+		return { ...rest, ...(ids.length > 0 && { dataAssetIds: ids }) };
 	});
+}
+
+async function resolveDataAssetNames(
+	edges: LayoutOutputEdge[],
+	userId: number,
+): Promise<LayoutOutputEdge[]> {
+	const resolvedDatas = await resolveDataAssetNamesInRecords(
+		edges.map((e) => e.data as Record<string, unknown>),
+		userId,
+	);
+	return edges.map((e, i) => ({
+		...e,
+		data: resolvedDatas[i] as Record<string, unknown>,
+	}));
 }
 
 export async function getActiveConfig() {
@@ -640,18 +655,77 @@ export async function approveProposal(
 	}
 
 	if (proposal.type === "create_diagram") {
+		interface ExistingNode {
+			id?: string;
+			data?: Record<string, unknown>;
+			width?: number;
+			height?: number;
+			[k: string]: unknown;
+		}
+		interface ExistingEdge {
+			source?: string;
+			target?: string;
+			label?: string;
+			data?: Record<string, unknown>;
+			[k: string]: unknown;
+		}
 		const currentData = (diagram.diagram_data ?? {}) as {
-			nodes?: unknown[];
-			edges?: unknown[];
+			nodes?: ExistingNode[];
+			edges?: ExistingEdge[];
 		};
-		const resolvedEdges = await resolveDataAssetNames(
+		const resolvedNewEdges = await resolveDataAssetNames(
 			proposal.diagram_edges ?? [],
 			userId,
 		);
+		const nodeUpdateById = new Map(
+			(proposal.diagram_node_updates ?? []).map((u) => [u.id, u]),
+		);
+		// Reconciliation, not a blind append: an existing node/edge that a
+		// `diagram_node_updates`/`diagram_edge_updates` patch targets is
+		// merged in place (its position/other fields are left alone unless
+		// the patch says otherwise); everything else in `currentData` passes
+		// through untouched. Only entries with no existing match are new.
+		const mergedNodes = [
+			...(currentData.nodes ?? []).map((n) => {
+				const patch = n.id ? nodeUpdateById.get(n.id) : undefined;
+				if (!patch) return n;
+				return {
+					...n,
+					data: { ...(n.data ?? {}), ...patch.data },
+					...(patch.width !== undefined && { width: patch.width }),
+					...(patch.height !== undefined && { height: patch.height }),
+				};
+			}),
+			...(proposal.diagram_nodes ?? []),
+		];
+		const edgeUpdateData = await resolveDataAssetNamesInRecords(
+			(proposal.diagram_edge_updates ?? []).map((u) => u.data),
+			userId,
+		);
+		const edgeUpdateByPair = new Map(
+			(proposal.diagram_edge_updates ?? []).map((u, i) => [
+				`${u.source}->${u.target}`,
+				{ label: u.label, data: edgeUpdateData[i] as Record<string, unknown> },
+			]),
+		);
+		const mergedEdges = [
+			...(currentData.edges ?? []).map((e) => {
+				const patch = edgeUpdateByPair.get(
+					`${e.source ?? ""}->${e.target ?? ""}`,
+				);
+				if (!patch) return e;
+				return {
+					...e,
+					...(patch.label !== undefined && { label: patch.label }),
+					data: { ...(e.data ?? {}), ...patch.data },
+				};
+			}),
+			...resolvedNewEdges,
+		];
 		const mergedData = {
 			...currentData,
-			nodes: [...(currentData.nodes ?? []), ...(proposal.diagram_nodes ?? [])],
-			edges: [...(currentData.edges ?? []), ...resolvedEdges],
+			nodes: mergedNodes,
+			edges: mergedEdges,
 		};
 
 		if (diagram.auto_version) {
@@ -671,6 +745,62 @@ export async function approveProposal(
 			type: "create_diagram",
 			node_count: proposal.diagram_nodes?.length ?? 0,
 			edge_count: proposal.diagram_edges?.length ?? 0,
+			updated_node_count: proposal.diagram_node_updates?.length ?? 0,
+			updated_edge_count: proposal.diagram_edge_updates?.length ?? 0,
+		};
+		const patched = proposals.map((p) =>
+			p.id === proposalId ? { ...p, status: "approved" as const } : p,
+		);
+		await prisma.ai_messages.update({
+			where: { id: message.id },
+			data: { proposals: patched as unknown as object },
+		});
+		return result;
+	}
+
+	if (proposal.type === "remove_diagram_node") {
+		interface ExistingNode {
+			id?: string;
+			[k: string]: unknown;
+		}
+		interface ExistingEdge {
+			source?: string;
+			target?: string;
+			[k: string]: unknown;
+		}
+		const currentData = (diagram.diagram_data ?? {}) as {
+			nodes?: ExistingNode[];
+			edges?: ExistingEdge[];
+		};
+		const removeIds = new Set(proposal.diagram_node_removals ?? []);
+		const mergedData = {
+			...currentData,
+			nodes: (currentData.nodes ?? []).filter(
+				(n) => !n.id || !removeIds.has(n.id),
+			),
+			edges: (currentData.edges ?? []).filter(
+				(e) =>
+					!(e.source && removeIds.has(e.source)) &&
+					!(e.target && removeIds.has(e.target)),
+			),
+		};
+
+		if (diagram.auto_version) {
+			try {
+				await createVersion(diagramId, "AI: diagram elements removed", userId);
+			} catch (e) {
+				console.error("Failed to create version before AI diagram write", e);
+			}
+		}
+
+		await prisma.diagrams.update({
+			where: { id: diagramId },
+			data: { diagram_data: mergedData as Prisma.InputJsonValue },
+		});
+
+		result = {
+			type: "remove_diagram_node",
+			removed_count: removeIds.size,
 		};
 		const patched = proposals.map((p) =>
 			p.id === proposalId ? { ...p, status: "approved" as const } : p,

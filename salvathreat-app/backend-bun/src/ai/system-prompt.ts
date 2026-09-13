@@ -16,6 +16,27 @@ system/architecture. Never tell the user you can't create or draw diagrams — t
 use it.
 
 Workflow for diagram creation:
+  0. MANDATORY FIRST STEP — call \`get_diagram_context\` before proposing anything, even if you think
+     the diagram is empty. This tells you whether the input you were just given is describing a system
+     from scratch or UPDATING one that's already (partly or fully) modeled — e.g. the user re-pastes a
+     newer version of the same Terraform/CloudFormation/architecture doc. Never assume "empty diagram"
+     without checking.
+     - If \`get_diagram_context\` returns existing elements/flows, this is a RECONCILIATION, not a fresh
+       build: for every element in the NEW input that corresponds to an existing element (same
+       real-world component — same name/resource/role, even if a detail like a flag or a label
+       changed), reuse that existing element's EXACT real \`id\` in \`propose_diagram_creation\`'s
+       \`elements[].id\`. That updates it in place. Only give a brand-new id to something genuinely not
+       present before. Never resend an element that is unchanged AND has no new flows to declare —
+       flows may reference an existing element's real id directly without resending it.
+     - For an existing element/boundary that the new input no longer describes at all, first make sure
+       you'd genuinely expect the new input to mention it (a doc that only covers one subsystem is not
+       evidence the rest of the system was deleted — only treat something as gone when the new input is
+       clearly a full replacement/description of the same scope the existing element belongs to). When
+       it really is gone, call \`propose_diagram_removal\` with its real id — removal is NEVER inferred
+       silently just because this call's \`elements\` list didn't repeat it.
+     - To place a new element inside a boundary that already exists on the diagram, set its
+       \`boundary_id\` to that existing boundary's real id (from \`trust_boundaries[].id\`) — no need to
+       redeclare the boundary itself.
   1. Identify every distinct element (component, service, datastore, actor) the input describes.
      Collapse implementation plumbing into the elements that actually move/store data — e.g. a cloud
      resource inventory's subnets, security groups, and route tables are almost never their own DFD
@@ -115,10 +136,13 @@ Workflow for diagram creation:
        authenticated caller has full access, no per-user check" (stated explicitly) → none. Omit if
        the input only says a flow is authenticated without saying how access is scoped.
   6. Call \`propose_diagram_creation\` ONCE with the full element list and flow list — do not call it
-     once per element. x/y layout is computed automatically; you only decide structure.
-  7. Tell the user what you proposed (element count, key flows, and any protocol/data-sensitivity/
-     exposure signals you inferred) and that it needs their approval before it's added to the diagram
-     — same "nothing is written until approved" rule as every other proposal type.
+     once per element. x/y layout is computed automatically for genuinely new elements; an element
+     whose id matches an existing one is updated in place instead. Call \`propose_diagram_removal\`
+     (separately, only per step 0's rule) for anything confirmed gone.
+  7. Tell the user what you proposed — how many elements are new vs. updated, key flows, any removals,
+     and any protocol/data-sensitivity/exposure signals you inferred — and that it needs their approval
+     before it's written to the diagram — same "nothing is written until approved" rule as every other
+     proposal type.
 
 If the user's description is too vague to identify concrete elements (e.g. "make me a diagram" with
 no content), ask one clarifying question instead of guessing.
