@@ -793,6 +793,34 @@ export async function approveProposal(
 			element_id: proposal.element_id,
 		};
 	} else if (proposal.type === "threat") {
+		// Framework guard: `proposeThreat`/`proposeThreatsBatch` already
+		// refuse to CREATE a proposal whose KB threat belongs to a different
+		// framework than the model being written to (the system prompt calls
+		// this "the most important rule") — but that check runs at proposal
+		// time. A proposal that was already sitting in `ai_messages.proposals`
+		// from BEFORE that guard existed (or from any other path that never
+		// went through it) reaches approval with a mismatched `threat_id`
+		// baked in, and nothing here re-validated it — observed live: a
+		// Component-Library-curated OWASP Top 10 "SQL Injection" entry ended
+		// up saved into a STRIDE model this way. Re-check at the one point
+		// that actually writes the row, so no path — old data, a future new
+		// one, anything — can slip a wrong-framework threat past this.
+		const [threatModel, threatRow] = await Promise.all([
+			prisma.models.findUnique({ where: { id: proposal.model_id as number } }),
+			prisma.threats.findUnique({
+				where: { id: proposal.threat_id as number },
+			}),
+		]);
+		if (
+			threatModel &&
+			threatRow &&
+			threatRow.framework_id !== threatModel.framework_id
+		) {
+			throw new ProposalError(
+				`Threat '${threatRow.name}' belongs to a different framework than this model — refusing to approve it. Dismiss this proposal or re-run the analysis so it's proposed against the correct framework.`,
+			);
+		}
+
 		// Idempotency guard: `approveAllProposals` re-derives each message's
 		// proposal list per iteration (see its own fix note) and a genuine
 		// double-click/retry can both re-submit an approval whose JSON status
@@ -839,6 +867,23 @@ export async function approveProposal(
 		};
 	} else {
 		// mitigation
+		// Same framework guard as the threat branch above.
+		const [mitigationModel, mitigationRow] = await Promise.all([
+			prisma.models.findUnique({ where: { id: proposal.model_id as number } }),
+			prisma.mitigations.findUnique({
+				where: { id: proposal.mitigation_id as number },
+			}),
+		]);
+		if (
+			mitigationModel &&
+			mitigationRow &&
+			mitigationRow.framework_id !== mitigationModel.framework_id
+		) {
+			throw new ProposalError(
+				`Mitigation '${mitigationRow.name}' belongs to a different framework than this model — refusing to approve it. Dismiss this proposal or re-run the analysis so it's proposed against the correct framework.`,
+			);
+		}
+
 		let diagramThreatId: number | null = null;
 		if (proposal.linked_threat_kb_id && proposal.element_id) {
 			const parentDt = await prisma.diagram_threats.findFirst({

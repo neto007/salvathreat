@@ -368,8 +368,12 @@ describe("proposal approve/dismiss/approve-all (deterministic, no LLM)", () => {
 						type: "threat",
 						element_id: "n1",
 						element_type: "process",
-						threat_id: 2,
-						name: "Session Hijacking",
+						// A real PASTA-framework id (43), matching the PASTA model
+						// this proposal targets — the approval-time framework guard
+						// added alongside this fix would otherwise (correctly)
+						// refuse threat_id 2, which is actually a STRIDE entry.
+						threat_id: 43,
+						name: "API Key Exposure in Client-Side Code",
 						model_id: null,
 						pending_model_proposal_id: "prop_mdl_test01",
 						reasoning: "x",
@@ -395,7 +399,7 @@ describe("proposal approve/dismiss/approve-all (deterministic, no LLM)", () => {
 
 		const newModelId = body.created_models[0]!.id;
 		const createdThreat = await prisma.diagram_threats.findFirstOrThrow({
-			where: { diagram_id: diagramId, threat_id: 2 },
+			where: { diagram_id: diagramId, threat_id: 43 },
 		});
 		expect(createdThreat.model_id).toBe(newModelId);
 
@@ -564,6 +568,116 @@ describe("proposal approve/dismiss/approve-all (deterministic, no LLM)", () => {
 		await prisma.diagram_threats.delete({ where: { id: existing.id } });
 		await prisma.ai_messages.delete({ where: { id: msg4.id } });
 		await prisma.ai_conversations.delete({ where: { id: conv4.id } });
+	});
+
+	test("approving a threat/mitigation from a different framework than the model is refused, even for a proposal stored before this guard existed", async () => {
+		// `proposeThreat`/`proposeThreatsBatch` already refuse to CREATE a
+		// proposal with a wrong-framework threat_id — but that only protects
+		// proposals made through them. This one is inserted directly into
+		// `ai_messages.proposals`, simulating exactly what a proposal from
+		// BEFORE that guard existed (or from any other path) looks like:
+		// already sitting there with a mismatched id, pending approval. The
+		// approval step itself is what must catch it. Observed live: an OWASP
+		// Top 10 "SQL Injection" entry, from a Component-Library-curated set
+		// (not framework-scoped), ended up saved into a STRIDE model.
+		const otherThreat = await prisma.threats.findFirstOrThrow({
+			where: { framework_id: { not: 1 }, is_custom: false },
+		});
+		const otherMitigation = await prisma.mitigations.findFirstOrThrow({
+			where: { framework_id: { not: 1 }, is_custom: false },
+		});
+		const conv6 = await prisma.ai_conversations.create({
+			data: {
+				diagram_id: diagramId,
+				user_id: 1,
+				title: "bun-test-approve-wrong-framework",
+			},
+		});
+		const msg6 = await prisma.ai_messages.create({
+			data: {
+				conversation_id: conv6.id,
+				role: "assistant",
+				content: "Stale, pre-guard proposals.",
+				proposals: [
+					{
+						id: "prop_t_wrong_fw",
+						type: "threat",
+						element_id: "wrong-fw-el",
+						element_type: "process",
+						threat_id: otherThreat.id,
+						name: otherThreat.name,
+						model_id: modelRowId, // STRIDE
+						reasoning: "x",
+						confidence: "medium",
+						status: "pending",
+					},
+					{
+						id: "prop_m_wrong_fw",
+						type: "mitigation",
+						element_id: "wrong-fw-el",
+						element_type: "process",
+						mitigation_id: otherMitigation.id,
+						name: otherMitigation.name,
+						model_id: modelRowId, // STRIDE
+						reasoning: "x",
+						confidence: "medium",
+						status: "pending",
+					},
+				],
+			},
+		});
+
+		try {
+			const threatRes = await authed(
+				`/api/ai-conversations/${conv6.id}/messages/${msg6.id}/approve-proposal`,
+				{
+					method: "POST",
+					body: JSON.stringify({ proposal_id: "prop_t_wrong_fw" }),
+				},
+			);
+			expect(threatRes.status).toBe(400);
+
+			const mitRes = await authed(
+				`/api/ai-conversations/${conv6.id}/messages/${msg6.id}/approve-proposal`,
+				{
+					method: "POST",
+					body: JSON.stringify({ proposal_id: "prop_m_wrong_fw" }),
+				},
+			);
+			expect(mitRes.status).toBe(400);
+
+			expect(
+				await prisma.diagram_threats.count({
+					where: { diagram_id: diagramId, element_id: "wrong-fw-el" },
+				}),
+			).toBe(0);
+			expect(
+				await prisma.diagram_mitigations.count({
+					where: { diagram_id: diagramId, element_id: "wrong-fw-el" },
+				}),
+			).toBe(0);
+
+			// approve-all must skip both cleanly too — reported as errors, not
+			// silently marked approved, and definitely not inserted.
+			const allRes = await authed(
+				`/api/ai-conversations/${conv6.id}/approve-all`,
+				{
+					method: "POST",
+				},
+			);
+			expect(allRes.status).toBe(200);
+			const allBody = (await allRes.json()) as {
+				created_threats: number;
+				created_mitigations: number;
+				errors: string[];
+			};
+			expect(allBody.created_threats).toBe(0);
+			expect(allBody.created_mitigations).toBe(0);
+			expect(allBody.errors.length).toBe(2);
+		} finally {
+			await prisma.ai_messages.delete({ where: { id: msg6.id } });
+			await prisma.ai_conversations.delete({ where: { id: conv6.id } });
+		}
 	});
 
 	test('approve-all\'s "X added" counts only genuine new rows, not proposals that reused an existing one', async () => {
