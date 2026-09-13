@@ -530,6 +530,11 @@ export const aiConversationsApi = {
     api.post<{ conversation_id: number; diagram_id: number; prompt: string }>(
       '/ai-conversations/analyze-diagram', { diagram_id: diagramId }),
   get: (id: number) => api.get(`/ai-conversations/${id}`),
+  // The active model's real context window, for the chat's context-usage
+  // bar — `data` is `null` when the provider can't be reached right now.
+  modelInfo: () =>
+    api.get<{ context_window: number; max_output_tokens: number } | null>(
+      '/ai-conversations/model-info'),
   delete: (id: number) => api.delete(`/ai-conversations/${id}`),
   getMessages: (convId: number) => api.get(`/ai-conversations/${convId}/messages`),
   approveProposal: (convId: number, msgId: number, proposalId: string) =>

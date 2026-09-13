@@ -73,6 +73,10 @@ export interface ChatMessage {
   proposals?: Proposal[];
   image_attachments?: ImageAttachment[] | null;
   created_at: string;
+  // This turn's total prompt+completion tokens — what the context-usage bar
+  // is built from. Only ever set on assistant messages.
+  input_tokens?: number | null;
+  output_tokens?: number | null;
 }
 
 export interface Conversation {
@@ -108,8 +112,24 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
   // Tracks a model created mid-conversation so subsequent messages use the right model_id
   const [createdModelId, setCreatedModelId] = useState<number | null>(null);
   const [createdFrameworkId, setCreatedFrameworkId] = useState<number | null>(null);
+  // The active model's real context window (fetched once — it rarely
+  // changes) — the context-usage bar's denominator. `null` while loading or
+  // when the provider couldn't be reached to measure it.
+  const [contextWindow, setContextWindow] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    aiConversationsApi.modelInfo()
+      .then((res) => {
+        if (!cancelled) setContextWindow(res.data?.context_window ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setContextWindow(null);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   const effectiveModelId = createdModelId ?? activeModelId;
   const effectiveFrameworkId = createdFrameworkId ?? frameworkId;
@@ -546,6 +566,20 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     0
   );
 
+  // The most recent turn's total tokens against the model's real context
+  // window — this is what the NEXT message in this conversation has to fit
+  // alongside (system prompt + tools + full history are all resent every
+  // turn), so it's the actual, actionable number, not an estimate.
+  const lastTokenUsage = [...messages].reverse().find(
+    (m) => m.role === 'assistant' && (m.input_tokens || m.output_tokens)
+  );
+  const contextUsage = (contextWindow && lastTokenUsage)
+    ? {
+        used: (lastTokenUsage.input_tokens ?? 0) + (lastTokenUsage.output_tokens ?? 0),
+        max: contextWindow,
+      }
+    : null;
+
   return {
     conversations,
     activeConvId,
@@ -560,6 +594,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     pendingRemovalCount,
     pendingModelCount,
     effectiveModelId,
+    contextUsage,
     sendMessage,
     selectConversation,
     createConversation,

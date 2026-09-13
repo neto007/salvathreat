@@ -51,6 +51,7 @@ const PROVIDER_MODELS: Record<string, { id: string; label: string }[]> = {
     { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5' },
   ],
   openai_compatible: [],
+  openrouter: [],
 };
 
 // Cost in USD per 1M tokens — prefix-matched (longest prefix wins, so list specific before general)
@@ -151,7 +152,7 @@ function estimateTotalCost(stats: TokenStats): string | null {
 }
 
 const PROVIDERS: Array<{
-  id: 'openai' | 'anthropic' | 'openai_compatible';
+  id: 'openai' | 'anthropic' | 'openai_compatible' | 'openrouter';
   label: string;
   description: string;
   logo: string;
@@ -173,6 +174,16 @@ const PROVIDERS: Array<{
     logo: 'AN',
     logoPath: '/images/ai-providers/anthropic.svg',
     logoClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300',
+  },
+  {
+    id: 'openrouter',
+    label: 'OpenRouter',
+    description: 'One key, hundreds of models from every major lab',
+    // No bundled logo yet — the missing-image handler below falls back to
+    // this two-letter badge, same as any other provider without one.
+    logo: 'OR',
+    logoPath: '/images/ai-providers/openrouter.svg',
+    logoClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
   },
   {
     id: 'openai_compatible',
@@ -240,7 +251,7 @@ export default function AIConfigTab() {
         provider,
         model_name: modelName,
         api_key: apiKey || '____keep____',
-        base_url: provider === 'openai_compatible' ? baseUrl : undefined,
+        base_url: (provider === 'openai_compatible' || provider === 'openrouter') && baseUrl.trim() ? baseUrl : undefined,
         temperature,
         max_tokens: maxTokens,
       });
@@ -295,7 +306,7 @@ export default function AIConfigTab() {
         max_tokens: maxTokens,
         max_concurrency: parseOptionalInt(maxConcurrency, 1, 32),
         max_queue: parseOptionalInt(maxQueue, 0, 50),
-        base_url: provider === 'openai_compatible' ? baseUrl : undefined,
+        base_url: (provider === 'openai_compatible' || provider === 'openrouter') && baseUrl.trim() ? baseUrl : undefined,
       };
       if (apiKey) payload.api_key = apiKey;
 
@@ -388,17 +399,22 @@ export default function AIConfigTab() {
             </div>
           </div>
 
-          {/* Base URL (openai_compatible only) */}
-          {provider === 'openai_compatible' && (
+          {/* Base URL (openai_compatible: required; openrouter: optional override) */}
+          {(provider === 'openai_compatible' || provider === 'openrouter') && (
             <div className="space-y-2">
-              <Label>{t('aiConfigTab.baseUrlLabel')}</Label>
+              <Label>
+                {t('aiConfigTab.baseUrlLabel')}{' '}
+                {provider === 'openrouter' && (
+                  <span className="text-muted-foreground text-xs">{t('aiConfigTab.baseUrlOptionalHint')}</span>
+                )}
+              </Label>
               <Input
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
-                placeholder={t('aiConfigTab.baseUrlPlaceholder')}
+                placeholder={provider === 'openrouter' ? t('aiConfigTab.baseUrlOpenRouterPlaceholder') : t('aiConfigTab.baseUrlPlaceholder')}
               />
               <p className="text-xs text-muted-foreground">
-                {t('aiConfigTab.baseUrlHelp')}
+                {provider === 'openrouter' ? t('aiConfigTab.baseUrlOpenRouterHelp') : t('aiConfigTab.baseUrlHelp')}
               </p>
             </div>
           )}
@@ -434,11 +450,24 @@ export default function AIConfigTab() {
                 })}
               </div>
             ) : (
-              <Input
-                value={modelName}
-                onChange={(e) => setModelName(e.target.value)}
-                placeholder={t('aiConfigTab.modelPlaceholder')}
-              />
+              <>
+                <Input
+                  value={modelName}
+                  onChange={(e) => setModelName(e.target.value)}
+                  placeholder={provider === 'openrouter' ? t('aiConfigTab.modelOpenRouterPlaceholder') : t('aiConfigTab.modelPlaceholder')}
+                />
+                {provider === 'openrouter' && (
+                  <p className="text-xs text-muted-foreground">
+                    <Trans
+                      i18nKey="aiConfigTab.modelOpenRouterHelp"
+                      t={t}
+                      components={{
+                        a: <a href="https://openrouter.ai/models" target="_blank" rel="noreferrer" className="underline hover:text-foreground" />,
+                      }}
+                    />
+                  </p>
+                )}
+              </>
             )}
           </div>
 

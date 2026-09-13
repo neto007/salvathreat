@@ -14,7 +14,7 @@ import {
 	GenerationQueueFullError,
 	generationGate,
 } from "../ai/generation-gate";
-import { resolveRuntimeAndModel } from "../ai/pi-runtime";
+import { getModelInfo, resolveRuntimeAndModel } from "../ai/pi-runtime";
 import { systemPromptForLocale } from "../ai/system-prompt";
 import type { Proposal, ToolDeps } from "../ai/tools";
 import { TOOLS } from "../ai/tools";
@@ -77,6 +77,54 @@ async function resolveDataAssetNames(
 
 export async function getActiveConfig() {
 	return prisma.ai_configs.findFirst({ where: { is_active: true } });
+}
+
+/**
+ * The active model's context window, for the chat UI's context-usage bar.
+ * Every chat panel mount asks for this, so it's cached briefly per config
+ * (keyed by id + updated_at, so switching or editing the config invalidates
+ * it immediately) instead of re-discovering the model catalog on every
+ * open — discovery is a real network round-trip to the provider, same cost
+ * as `POST /ai-config/test`.
+ */
+const CONTEXT_WINDOW_CACHE_TTL_MS = 30_000;
+let contextWindowCache: {
+	key: string;
+	expiresAt: number;
+	value: { context_window: number; max_output_tokens: number };
+} | null = null;
+
+export async function getContextWindowInfo(): Promise<{
+	context_window: number;
+	max_output_tokens: number;
+} | null> {
+	const config = await getActiveConfig();
+	if (!config) return null;
+	const key = `${config.id}:${config.updated_at?.getTime() ?? 0}`;
+	if (
+		contextWindowCache &&
+		contextWindowCache.key === key &&
+		contextWindowCache.expiresAt > Date.now()
+	) {
+		return contextWindowCache.value;
+	}
+	const info = await getModelInfo({
+		provider: config.provider,
+		model_name: config.model_name,
+		api_key_encrypted: config.api_key_encrypted,
+		base_url: config.base_url,
+		max_tokens: config.max_tokens,
+	});
+	const value = {
+		context_window: info.contextWindow,
+		max_output_tokens: info.maxTokens,
+	};
+	contextWindowCache = {
+		key,
+		expiresAt: Date.now() + CONTEXT_WINDOW_CACHE_TTL_MS,
+		value,
+	};
+	return value;
 }
 
 function buildMessageHistory(
@@ -488,6 +536,13 @@ export async function* streamChat(
 				content: fullText,
 				proposals: proposals.length ? proposals : null,
 				created_at: assistantMsg.created_at?.toISOString(),
+				// The chat UI's context-usage bar: this turn's total prompt+
+				// completion tokens against the active model's context window
+				// (fetched separately, it rarely changes) — what actually
+				// determines whether the NEXT message in this conversation
+				// will fit.
+				input_tokens: inputTokens || null,
+				output_tokens: outputTokens || null,
 			},
 		});
 	}
@@ -738,25 +793,49 @@ export async function approveProposal(
 			element_id: proposal.element_id,
 		};
 	} else if (proposal.type === "threat") {
-		const dt = await prisma.diagram_threats.create({
-			data: {
+		// Idempotency guard: `approveAllProposals` re-derives each message's
+		// proposal list per iteration (see its own fix note) and a genuine
+		// double-click/retry can both re-submit an approval whose JSON status
+		// still (incorrectly, before that fix, or just from a race) reads
+		// "pending" — without this check each resubmission created ANOTHER
+		// row for the same (diagram, element, threat), observed live as
+		// several thousand duplicate `diagram_threats` rows on one diagram.
+		const existingDt = await prisma.diagram_threats.findFirst({
+			where: {
 				diagram_id: diagramId,
-				model_id: proposal.model_id as number,
-				threat_id: proposal.threat_id as number,
 				element_id: proposal.element_id,
-				element_type: proposal.element_type || "node",
-				status: "identified",
-				likelihood: proposal.likelihood,
-				impact: proposal.impact,
-				risk_score: proposal.risk_score,
-				severity: proposal.severity,
+				threat_id: proposal.threat_id as number,
 			},
 		});
+		const dt =
+			existingDt ??
+			(await prisma.diagram_threats.create({
+				data: {
+					diagram_id: diagramId,
+					model_id: proposal.model_id as number,
+					threat_id: proposal.threat_id as number,
+					element_id: proposal.element_id,
+					element_type: proposal.element_type || "node",
+					status: "identified",
+					likelihood: proposal.likelihood,
+					impact: proposal.impact,
+					risk_score: proposal.risk_score,
+					severity: proposal.severity,
+				},
+			}));
 		result = {
 			type: "threat",
 			id: dt.id,
 			threat_id: proposal.threat_id,
 			element_id: proposal.element_id,
+			// Distinguishes a genuine new row from "already existed, reused
+			// it" — `approveAllProposals`'s created_threats/created_mitigations
+			// counts (shown in its "X threats added" toast) only count the
+			// former; otherwise a re-run over already-approved proposals
+			// would keep claiming things were "added" that were really just
+			// reused, exactly the confusing readout this idempotency guard
+			// itself was added to stop causing.
+			created: existingDt == null,
 		};
 	} else {
 		// mitigation
@@ -771,22 +850,33 @@ export async function approveProposal(
 			});
 			diagramThreatId = parentDt?.id ?? null;
 		}
-		const dm = await prisma.diagram_mitigations.create({
-			data: {
+		// Same idempotency guard as the threat branch above.
+		const existingDm = await prisma.diagram_mitigations.findFirst({
+			where: {
 				diagram_id: diagramId,
-				model_id: proposal.model_id as number,
-				mitigation_id: proposal.mitigation_id as number,
 				element_id: proposal.element_id,
-				element_type: proposal.element_type || "node",
-				threat_id: diagramThreatId,
-				status: "proposed",
+				mitigation_id: proposal.mitigation_id as number,
 			},
 		});
+		const dm =
+			existingDm ??
+			(await prisma.diagram_mitigations.create({
+				data: {
+					diagram_id: diagramId,
+					model_id: proposal.model_id as number,
+					mitigation_id: proposal.mitigation_id as number,
+					element_id: proposal.element_id,
+					element_type: proposal.element_type || "node",
+					threat_id: diagramThreatId,
+					status: "proposed",
+				},
+			}));
 		result = {
 			type: "mitigation",
 			id: dm.id,
 			mitigation_id: proposal.mitigation_id,
 			element_id: proposal.element_id,
+			created: existingDm == null,
 		};
 	}
 
@@ -906,9 +996,37 @@ export async function approveAllProposals(
 					userId,
 				);
 				const t = result.type;
-				if (t === "threat" || t === "suggest_kb_threat") createdThreats += 1;
-				else if (t === "mitigation" || t === "suggest_kb_mitigation")
+				// `result.created` is only present for "threat"/"mitigation" (the
+				// idempotency-guarded branches above) — absent (undefined) for
+				// suggest_kb_threat/suggest_kb_mitigation, which have no
+				// existing-row check of their own, so those still count as
+				// unconditionally created, matching their prior behavior.
+				const genuinelyNew = result.created !== false;
+				if ((t === "threat" || t === "suggest_kb_threat") && genuinelyNew)
+					createdThreats += 1;
+				else if (
+					(t === "mitigation" || t === "suggest_kb_mitigation") &&
+					genuinelyNew
+				)
 					createdMitigations += 1;
+				// `approveProposal` just persisted this proposal's status as
+				// "approved" from ITS OWN copy of the array — but `proposals`
+				// here is a snapshot captured once, outer-loop-iteration, for
+				// this whole message, so leaving it unpatched would make the
+				// NEXT proposal in the same message call `approveProposal`
+				// with a stale array that still shows THIS one as "pending",
+				// silently reverting it in that next DB write. A message with
+				// several dozen proposals (the normal case for a whole-diagram
+				// analysis) previously ended up with only its LAST-processed
+				// proposal actually staying "approved" — every earlier one
+				// looked untouched on reload, inviting a repeat "Approve All"
+				// that re-created rows for everything already inserted the
+				// first time (observed live: several thousand duplicate
+				// `diagram_threats` rows on one diagram). Mirroring the same
+				// patch locally keeps every iteration's view current.
+				proposals = proposals.map((p) =>
+					p.id === current.id ? { ...p, status: "approved" as const } : p,
+				);
 			} catch (err) {
 				errors.push(
 					err instanceof ProposalError

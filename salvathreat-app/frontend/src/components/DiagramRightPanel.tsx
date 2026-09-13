@@ -39,6 +39,7 @@ import { getElementColor } from '@/lib/designSystem';
 import { dataAssetsApi, diagramsApi, type DataAsset } from '@/lib/api';
 import { CloudIcon } from '@/components/CloudIcon';
 import { CLOUD_ICON_SLUGS } from '@/lib/cloudIconSlugs';
+import { ContextUsageBar } from '@/components/ContextUsageBar';
 
 import type { Proposal, DiagramProposalNode, DiagramProposalEdge } from '@/hooks/useAIChat';
 
@@ -611,7 +612,7 @@ function AIPanel({
   const {
     conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory, queuePosition,
     isStreaming, isLoading, pendingCount, pendingRemovalCount,
-    effectiveModelId,
+    effectiveModelId, contextUsage,
     sendMessage, selectConversation,
     createConversation, deleteConversation, approveProposal, dismissProposal, approveAll, stopStreaming,
   } = useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved, onDiagramCreated });
@@ -713,6 +714,7 @@ function AIPanel({
           </Button>
         </div>
       </div>
+      {contextUsage && <ContextUsageBar usage={contextUsage} />}
 
       <AlertDialog open={deleteDialogConvId !== null} onOpenChange={(open) => !open && setDeleteDialogConvId(null)}>
         <AlertDialogContent>

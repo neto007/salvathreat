@@ -37,7 +37,11 @@
       "aiAnalyst": "AI Analyst",
       "focusedOn": "Focused on: {{elements}}",
       "thinking": "Thinking…",
-      "queued": "Waiting for the AI model (position {{position}} in queue)…"
+      "queued": "Waiting for the AI model (position {{position}} in queue)…",
+      "contextUsage": {
+        "label": "Context",
+        "tooltip": "{{used}} / {{max}} tokens used by the last request — this is what the next message has to fit alongside."
+      }
     },
     "ai": {
       "title": "AI Threat Analysis",

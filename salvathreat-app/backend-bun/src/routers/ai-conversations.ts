@@ -31,6 +31,7 @@ import {
 	classifyDiagramElements,
 	dismissProposal,
 	getActiveConfig,
+	getContextWindowInfo,
 	type ImageAttachment,
 	ProposalError,
 	streamChat,
@@ -130,6 +131,29 @@ aiConversationsRouter.post("/analyze-diagram", async (c) => {
 		},
 		201,
 	);
+});
+
+// ── Active model's context window (chat UI's context-usage bar) ────────────
+// Registered before the dynamic `/:conversationId` GET route below — Hono
+// matches path registrations in order, and "model-info" would otherwise be
+// swallowed as a (nonexistent, 404-ing) conversation id.
+aiConversationsRouter.get("/model-info", async (c) => {
+	const user = getCurrentUser(c);
+	requireStandardOrAdmin(user);
+	try {
+		const info = await getContextWindowInfo();
+		if (!info) return c.json(null);
+		return c.json(info);
+	} catch (err) {
+		// Provider unreachable, misconfigured, etc. — the bar just doesn't
+		// render client-side; this is display-only, never worth a hard error
+		// in the middle of someone trying to use the chat.
+		c.get("logger")?.warn(
+			{ err },
+			"model-info: could not resolve context window",
+		);
+		return c.json(null);
+	}
 });
 
 aiConversationsRouter.get("/:conversationId", async (c) => {

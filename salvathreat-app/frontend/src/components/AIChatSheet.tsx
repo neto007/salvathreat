@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { useAIChat, type ChatMessage } from '@/hooks/useAIChat';
 import AIProposalCard from '@/components/AIProposalCard';
 import { getElementColor } from '@/lib/designSystem';
+import { ContextUsageBar } from '@/components/ContextUsageBar';
 
 // ── Lightweight markdown renderer ────────────────────────────────────────────
 
@@ -686,7 +687,7 @@ export default function AIChatSheet({
   const {
     conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory, queuePosition,
     isStreaming, isLoading, pendingCount, pendingRemovalCount, pendingModelCount,
-    effectiveModelId,
+    effectiveModelId, contextUsage,
     sendMessage, selectConversation,
     createConversation, deleteConversation, approveProposal, dismissProposal, approveAll, stopStreaming,
   } = useAIChat({ diagramId, activeModelId, frameworkId, onModelCreated, onProposalApproved });
@@ -838,6 +839,7 @@ export default function AIChatSheet({
             </Button>
           </div>
         </SheetHeader>
+        {contextUsage && <ContextUsageBar usage={contextUsage} />}
 
         <AlertDialog open={deleteDialogConvId !== null} onOpenChange={(open) => !open && setDeleteDialogConvId(null)}>
           <AlertDialogContent>

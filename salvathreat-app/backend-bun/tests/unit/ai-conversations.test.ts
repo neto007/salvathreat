@@ -25,7 +25,9 @@ let localModelId: string | null = null;
 // "nothing configured" state to test that code path) on a shared dev DB —
 // snapshot whatever was really configured before the suite ran and restore
 // it in afterAll, instead of leaving a real admin-configured provider gone.
-let preExistingAiConfigs: Awaited<ReturnType<typeof prisma.ai_configs.findMany>> = [];
+let preExistingAiConfigs: Awaited<
+	ReturnType<typeof prisma.ai_configs.findMany>
+> = [];
 
 async function authed(path: string, init: RequestInit = {}) {
 	return app.request(path, {
@@ -401,6 +403,253 @@ describe("proposal approve/dismiss/approve-all (deterministic, no LLM)", () => {
 		await prisma.models.delete({ where: { id: newModelId } });
 		await prisma.ai_messages.delete({ where: { id: msg2.id } });
 		await prisma.ai_conversations.delete({ where: { id: conv2.id } });
+	});
+
+	test("approve-all on a message with SEVERAL pending proposals marks every one approved, not just the last", async () => {
+		// Regression test for a live incident: a message with many pending
+		// proposals (the normal shape after a whole-diagram analysis) only
+		// ended up with its LAST-processed proposal's status actually
+		// persisted as "approved" — every earlier one in the same message
+		// silently reverted to "pending" in the DB, because each iteration
+		// re-derived its own-message proposal patch from a stale snapshot
+		// captured once at the top of the outer loop, clobbering whatever an
+		// earlier iteration in the SAME message had just written. On reload,
+		// those proposals looked untouched, inviting a repeat "Approve All"
+		// that re-created rows for everything already inserted the first
+		// time — several thousand duplicate `diagram_threats` rows on one
+		// real diagram.
+		const conv3 = await prisma.ai_conversations.create({
+			data: {
+				diagram_id: diagramId,
+				user_id: 1,
+				title: "bun-test-approve-all-many",
+			},
+		});
+		// Own element id — the file's very first test ("approve-proposal
+		// creates a DiagramThreat") permanently attaches threat_id=1 to the
+		// shared "n1" and never cleans it up (deliberately, later tests in
+		// this file build on it), so reusing "n1" here would make this
+		// test's counts depend on file-wide test order/leftovers.
+		const el = "several-props-el";
+		const msg3 = await prisma.ai_messages.create({
+			data: {
+				conversation_id: conv3.id,
+				role: "assistant",
+				content: "Many findings.",
+				proposals: [1, 2, 3].map((threatId) => ({
+					id: `prop_t_many_${threatId}`,
+					type: "threat",
+					element_id: el,
+					element_type: "process",
+					threat_id: threatId,
+					name: `Threat #${threatId}`,
+					model_id: modelRowId,
+					reasoning: "x",
+					confidence: "medium",
+					status: "pending",
+				})),
+			},
+		});
+
+		const res = await authed(`/api/ai-conversations/${conv3.id}/approve-all`, {
+			method: "POST",
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			created_threats: number;
+			errors: string[];
+		};
+		expect(body.errors).toEqual([]);
+		expect(body.created_threats).toBe(3);
+
+		const reloaded = await prisma.ai_messages.findUniqueOrThrow({
+			where: { id: msg3.id },
+		});
+		const statuses = (
+			reloaded.proposals as unknown as { id: string; status: string }[]
+		).map((p) => p.status);
+		expect(statuses).toEqual(["approved", "approved", "approved"]);
+
+		const createdRows = await prisma.diagram_threats.findMany({
+			where: {
+				diagram_id: diagramId,
+				element_id: el,
+				threat_id: { in: [1, 2, 3] },
+			},
+		});
+		expect(createdRows).toHaveLength(3);
+
+		// Calling Approve All again on the same (now all-"approved") message
+		// must be a no-op — no new rows, no duplicates.
+		const res2 = await authed(`/api/ai-conversations/${conv3.id}/approve-all`, {
+			method: "POST",
+		});
+		expect(res2.status).toBe(200);
+		const body2 = (await res2.json()) as { created_threats: number };
+		expect(body2.created_threats).toBe(0);
+		const rowsAfterRetry = await prisma.diagram_threats.findMany({
+			where: {
+				diagram_id: diagramId,
+				element_id: el,
+				threat_id: { in: [1, 2, 3] },
+			},
+		});
+		expect(rowsAfterRetry).toHaveLength(3);
+
+		await prisma.diagram_threats.deleteMany({
+			where: { id: { in: createdRows.map((r) => r.id) } },
+		});
+		await prisma.ai_messages.delete({ where: { id: msg3.id } });
+		await prisma.ai_conversations.delete({ where: { id: conv3.id } });
+	});
+
+	test("re-approving a proposal whose DB row already exists (idempotency guard) returns the existing row instead of duplicating it", async () => {
+		// Covers the case the loop-level fix above doesn't: a genuinely
+		// pending proposal whose diagram_threats row was already created by
+		// some earlier, separate approval (e.g. a second "Approve All" click
+		// before the fix above existed, or any future duplicate submission).
+		const conv4 = await prisma.ai_conversations.create({
+			data: {
+				diagram_id: diagramId,
+				user_id: 1,
+				title: "bun-test-approve-idempotent",
+			},
+		});
+		const existing = await prisma.diagram_threats.create({
+			data: {
+				diagram_id: diagramId,
+				model_id: modelRowId,
+				threat_id: 4,
+				element_id: "n1",
+				element_type: "process",
+				status: "identified",
+			},
+		});
+		const msg4 = await prisma.ai_messages.create({
+			data: {
+				conversation_id: conv4.id,
+				role: "assistant",
+				content: "Already-present finding.",
+				proposals: [
+					{
+						id: "prop_t_dupe",
+						type: "threat",
+						element_id: "n1",
+						element_type: "process",
+						threat_id: 4,
+						name: "Threat #4",
+						model_id: modelRowId,
+						reasoning: "x",
+						confidence: "medium",
+						status: "pending",
+					},
+				],
+			},
+		});
+
+		const res = await authed(
+			`/api/ai-conversations/${conv4.id}/messages/${msg4.id}/approve-proposal`,
+			{ method: "POST", body: JSON.stringify({ proposal_id: "prop_t_dupe" }) },
+		);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { id: number; created: boolean };
+		expect(body.id).toBe(existing.id); // reused the existing row, not a new one
+		expect(body.created).toBe(false);
+
+		const rows = await prisma.diagram_threats.findMany({
+			where: { diagram_id: diagramId, element_id: "n1", threat_id: 4 },
+		});
+		expect(rows).toHaveLength(1);
+
+		await prisma.diagram_threats.delete({ where: { id: existing.id } });
+		await prisma.ai_messages.delete({ where: { id: msg4.id } });
+		await prisma.ai_conversations.delete({ where: { id: conv4.id } });
+	});
+
+	test('approve-all\'s "X added" counts only genuine new rows, not proposals that reused an existing one', async () => {
+		// The exact live-incident shape: the JSON still says "pending" (as it
+		// would for anyone who hit the bug before this fix shipped), but the
+		// diagram_threats row already exists from an earlier, already-counted
+		// approval. Before this fix, the toast would claim it as "added"
+		// again every time — technically true of the JSON patch, misleading
+		// about the actual database change.
+		const conv5 = await prisma.ai_conversations.create({
+			data: {
+				diagram_id: diagramId,
+				user_id: 1,
+				title: "bun-test-approve-all-recount",
+			},
+		});
+		const el = "recount-el";
+		const preExisting = await prisma.diagram_threats.create({
+			data: {
+				diagram_id: diagramId,
+				model_id: modelRowId,
+				threat_id: 5,
+				element_id: el,
+				element_type: "process",
+				status: "identified",
+			},
+		});
+		const msg5 = await prisma.ai_messages.create({
+			data: {
+				conversation_id: conv5.id,
+				role: "assistant",
+				content: "Mixed new/already-present findings.",
+				proposals: [
+					{
+						id: "prop_t_recount_new",
+						type: "threat",
+						element_id: el,
+						element_type: "process",
+						threat_id: 1,
+						name: "Threat #1",
+						model_id: modelRowId,
+						reasoning: "x",
+						confidence: "medium",
+						status: "pending",
+					},
+					{
+						id: "prop_t_recount_existing",
+						type: "threat",
+						element_id: el,
+						element_type: "process",
+						threat_id: 5,
+						name: "Threat #5",
+						model_id: modelRowId,
+						reasoning: "x",
+						confidence: "medium",
+						status: "pending", // stale — a diagram_threats row for this already exists
+					},
+				],
+			},
+		});
+
+		const res = await authed(`/api/ai-conversations/${conv5.id}/approve-all`, {
+			method: "POST",
+		});
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			created_threats: number;
+			errors: string[];
+		};
+		expect(body.errors).toEqual([]);
+		expect(body.created_threats).toBe(1); // only threat_id 1 was genuinely new
+
+		const rows = await prisma.diagram_threats.findMany({
+			where: {
+				diagram_id: diagramId,
+				element_id: el,
+				threat_id: { in: [1, 5] },
+			},
+		});
+		expect(rows).toHaveLength(2); // one pre-existing + one newly created, no duplicate of #5
+
+		await prisma.diagram_threats.deleteMany({
+			where: { id: { in: rows.map((r) => r.id) } },
+		});
+		await prisma.ai_messages.delete({ where: { id: msg5.id } });
+		await prisma.ai_conversations.delete({ where: { id: conv5.id } });
 	});
 });
 

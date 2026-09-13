@@ -31,7 +31,7 @@ import {
 } from "./local-provider";
 
 export interface AIConfigForRuntime {
-	provider: string; // "openai" | "anthropic" | "openai_compatible"
+	provider: string; // "openai" | "anthropic" | "openai_compatible" | "openrouter"
 	model_name: string;
 	api_key_encrypted: Buffer | Uint8Array;
 	base_url: string | null;
@@ -39,6 +39,11 @@ export interface AIConfigForRuntime {
 }
 
 const CUSTOM_PROVIDER_ID = "salvathreat-openai-compatible";
+const OPENROUTER_PROVIDER_ID = "salvathreat-openrouter";
+/** OpenRouter is itself an OpenAI-compatible endpoint — same discovery-based
+ * path as `openai_compatible`, just with this fixed, well-known base URL so
+ * an admin never has to type or remember it. */
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 /**
  * Same assumptions Harness's default local config uses (`credencial.ts`)
@@ -71,39 +76,54 @@ export async function resolveRuntimeAndModel(
 	);
 	const runtime = await ModelRuntime.create({ allowModelNetwork: false });
 
-	if (config.provider === "openai_compatible") {
-		if (!config.base_url) {
+	if (
+		config.provider === "openai_compatible" ||
+		config.provider === "openrouter"
+	) {
+		const isOpenRouter = config.provider === "openrouter";
+		// openai_compatible has no default — a self-hosted/Azure/LiteLLM
+		// endpoint could be anywhere, so the admin must say where. OpenRouter
+		// has exactly one well-known endpoint, so an explicit base_url is
+		// optional and only needed to point at a compatible proxy in front of it.
+		const baseUrl =
+			config.base_url || (isOpenRouter ? OPENROUTER_BASE_URL : null);
+		if (!baseUrl) {
 			throw new Error("base_url is required for openai_compatible provider");
 		}
+		const providerId = isOpenRouter
+			? OPENROUTER_PROVIDER_ID
+			: CUSTOM_PROVIDER_ID;
 
-		const catalog = await discoverModels(config.base_url);
+		const catalog = await discoverModels(baseUrl);
 		if (!catalog.reachable) {
 			throw new LocalServerUnreachable(catalog.error);
 		}
 		if (catalog.models.length === 0) {
-			throw new LocalServerHasNoModel(config.base_url);
+			throw new LocalServerHasNoModel(baseUrl);
 		}
 
 		const assumptions = config.max_tokens
 			? { ...ASSUMPTIONS, maxTokens: config.max_tokens }
 			: ASSUMPTIONS;
 		const providerConfig = buildLocalProviderConfig(
-			CUSTOM_PROVIDER_ID,
-			config.base_url,
+			providerId,
+			baseUrl,
 			catalog.models,
 			assumptions,
 			catalog.measuredContext,
+			catalog.listedLimits,
 		);
-		runtime.registerProvider(CUSTOM_PROVIDER_ID, providerConfig);
+		runtime.registerProvider(providerId, providerConfig);
 		// A local server needs no key (the admin may leave it blank), but the
 		// SDK treats an empty key as "provider not configured" — send a
-		// harmless placeholder; LM Studio/Ollama ignore the header.
-		await runtime.setRuntimeApiKey(CUSTOM_PROVIDER_ID, apiKey || "not-needed");
+		// harmless placeholder; LM Studio/Ollama ignore the header. OpenRouter
+		// always has a real key here — the config schema requires one for it.
+		await runtime.setRuntimeApiKey(providerId, apiKey || "not-needed");
 
-		const model = runtime.getModel(CUSTOM_PROVIDER_ID, config.model_name);
+		const model = runtime.getModel(providerId, config.model_name);
 		if (!model) {
 			throw new UnknownModelError(
-				`Model '${config.model_name}' was not announced by the server at ${config.base_url} (it announces: ${catalog.models.join(", ")})`,
+				`Model '${config.model_name}' was not announced by the server at ${baseUrl} (it announces: ${catalog.models.join(", ")})`,
 			);
 		}
 		return { runtime, model };
@@ -125,4 +145,17 @@ export async function resolveRuntimeAndModel(
 		);
 	}
 	return { runtime, model };
+}
+
+/**
+ * The active model's real context window / max output tokens — for the
+ * chat UI's context-usage bar. Resolves the same way a chat turn does (same
+ * discovery, same measurement), so what's displayed is what the next
+ * request will actually be limited by, not a guess made ahead of time.
+ */
+export async function getModelInfo(
+	config: AIConfigForRuntime,
+): Promise<{ contextWindow: number; maxTokens: number }> {
+	const { model } = await resolveRuntimeAndModel(config);
+	return { contextWindow: model.contextWindow, maxTokens: model.maxTokens };
 }

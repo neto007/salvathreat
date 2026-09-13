@@ -6,6 +6,10 @@ import { useAIChat } from '@/hooks/useAIChat';
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   getMessages: vi.fn(),
+  // The context-usage bar's data source — resolves to "no data" by default
+  // so these tests, which don't care about it, see contextUsage stay null
+  // instead of the hook's mount-time fetch throwing on an undefined mock.
+  modelInfo: vi.fn().mockResolvedValue({ data: null }),
 }));
 
 vi.mock('@/lib/api', () => ({
@@ -13,6 +17,7 @@ vi.mock('@/lib/api', () => ({
   aiConversationsApi: {
     list: mocks.list,
     getMessages: mocks.getMessages,
+    modelInfo: mocks.modelInfo,
   },
 }));
 
@@ -95,4 +100,100 @@ describe('useAIChat — reopening mid-analysis (an unanswered user message)', ()
     await waitFor(() => expect(result.current.messages).toHaveLength(2), { timeout: 10000 });
     expect(result.current.isStreaming).toBe(false);
   }, 15000);
+});
+
+describe('useAIChat — context-usage bar', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('combines the last turn\'s token usage with the model\'s context window', async () => {
+    mocks.modelInfo.mockResolvedValue({
+      data: { context_window: 32768, max_output_tokens: 8192 },
+    });
+    mocks.list.mockResolvedValue({
+      data: [{ id: 413, diagram_id: 996, user_id: 1, title: 'x', created_at: 't1' }],
+    });
+    mocks.getMessages.mockResolvedValue({
+      data: [
+        { id: 1, conversation_id: 413, role: 'user', content: 'hi', created_at: 't1' },
+        {
+          id: 2, conversation_id: 413, role: 'assistant', content: 'hello',
+          created_at: 't2', input_tokens: 20000, output_tokens: 1000,
+        },
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useAIChat({ diagramId: 996, activeModelId: null, frameworkId: null }),
+    );
+
+    await waitFor(() => expect(result.current.messages).toHaveLength(2));
+    await waitFor(() => expect(result.current.contextUsage).not.toBeNull());
+    expect(result.current.contextUsage).toEqual({ used: 21000, max: 32768 });
+  });
+
+  it('uses the MOST RECENT assistant turn\'s usage, not an earlier one in the same conversation', async () => {
+    mocks.modelInfo.mockResolvedValue({
+      data: { context_window: 32768, max_output_tokens: 8192 },
+    });
+    mocks.list.mockResolvedValue({
+      data: [{ id: 413, diagram_id: 996, user_id: 1, title: 'x', created_at: 't1' }],
+    });
+    mocks.getMessages.mockResolvedValue({
+      data: [
+        {
+          id: 1, conversation_id: 413, role: 'assistant', content: 'first reply',
+          created_at: 't1', input_tokens: 5000, output_tokens: 500,
+        },
+        {
+          id: 2, conversation_id: 413, role: 'assistant', content: 'second reply',
+          created_at: 't2', input_tokens: 30000, output_tokens: 2000,
+        },
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useAIChat({ diagramId: 996, activeModelId: null, frameworkId: null }),
+    );
+
+    await waitFor(() => expect(result.current.contextUsage).not.toBeNull());
+    expect(result.current.contextUsage).toEqual({ used: 32000, max: 32768 });
+  });
+
+  it('stays null when the provider could not be reached to measure the context window', async () => {
+    mocks.modelInfo.mockResolvedValue({ data: null });
+    mocks.list.mockResolvedValue({
+      data: [{ id: 413, diagram_id: 996, user_id: 1, title: 'x', created_at: 't1' }],
+    });
+    mocks.getMessages.mockResolvedValue({
+      data: [
+        {
+          id: 1, conversation_id: 413, role: 'assistant', content: 'hello',
+          created_at: 't1', input_tokens: 5000, output_tokens: 500,
+        },
+      ],
+    });
+
+    const { result } = renderHook(() =>
+      useAIChat({ diagramId: 996, activeModelId: null, frameworkId: null }),
+    );
+
+    await waitFor(() => expect(result.current.messages).toHaveLength(1));
+    expect(result.current.contextUsage).toBeNull();
+  });
+
+  it('stays null before any turn has reported token usage', async () => {
+    mocks.modelInfo.mockResolvedValue({
+      data: { context_window: 32768, max_output_tokens: 8192 },
+    });
+    mocks.list.mockResolvedValue({ data: [] });
+
+    const { result } = renderHook(() =>
+      useAIChat({ diagramId: 996, activeModelId: null, frameworkId: null }),
+    );
+
+    await waitFor(() => expect(mocks.modelInfo).toHaveBeenCalled());
+    expect(result.current.contextUsage).toBeNull();
+  });
 });

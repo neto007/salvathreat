@@ -228,6 +228,50 @@ describe("CRUD", () => {
 		expect(cloud.status).toBe(422);
 	});
 
+	test("openrouter without base_url -> 201 (defaults to OpenRouter's endpoint at use-time, not required here)", async () => {
+		const res = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openrouter",
+				model_name: "anthropic/claude-3.5-sonnet",
+				api_key: "sk-or-v1-1234567890abcdef",
+			}),
+		});
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as {
+			base_url: string | null;
+			provider: string;
+		};
+		expect(body.provider).toBe("openrouter");
+		expect(body.base_url).toBeNull();
+	});
+
+	test("openrouter without api_key -> 422 (unlike openai_compatible, it always needs a real key)", async () => {
+		const res = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openrouter",
+				model_name: "anthropic/claude-3.5-sonnet",
+			}),
+		});
+		expect(res.status).toBe(422);
+	});
+
+	test("openrouter accepts an explicit base_url override (e.g. a compatible proxy in front of it)", async () => {
+		const res = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openrouter",
+				model_name: "anthropic/claude-3.5-sonnet",
+				api_key: "sk-or-v1-1234567890abcdef",
+				base_url: "https://my-openrouter-proxy.example.com/v1",
+			}),
+		});
+		expect(res.status).toBe(201);
+		const body = (await res.json()) as { base_url: string | null };
+		expect(body.base_url).toBe("https://my-openrouter-proxy.example.com/v1");
+	});
+
 	test("openai_compatible without base_url -> 422", async () => {
 		const res = await authed("/api/ai-config", {
 			method: "POST",

@@ -5,6 +5,13 @@ export const AIProviderSchema = z.enum([
 	"openai",
 	"anthropic",
 	"openai_compatible",
+	// OpenRouter is itself an OpenAI-compatible endpoint (discovery-based,
+	// same as openai_compatible in ai/pi-runtime.ts) but gets its own value
+	// rather than reusing openai_compatible with a well-known base_url: a
+	// distinct, explicit value here means the UI never has to guess "is this
+	// saved openai_compatible config actually pointed at OpenRouter?" by
+	// sniffing the base_url string.
+	"openrouter",
 ]);
 
 function validateBaseUrl(

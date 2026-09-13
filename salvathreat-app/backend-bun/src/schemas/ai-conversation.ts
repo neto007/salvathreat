@@ -53,13 +53,17 @@ export interface MessageRow {
 	proposals: unknown;
 	created_at: Date | null;
 	image_attachments?: unknown;
+	input_tokens?: number | null;
+	output_tokens?: number | null;
 }
 
 /**
- * Field order matches `schemas/ai.py::MessageResponse` exactly, plus a
- * Bun-only `image_attachments` field (not part of the Python port — see
- * `ai_messages.image_attachments`, added for chat image uploads) appended
- * at the end so it never shifts the ported field order.
+ * Field order matches `schemas/ai.py::MessageResponse` exactly, plus
+ * Bun-only fields (not part of the Python port) appended at the end so they
+ * never shift the ported field order: `image_attachments` (chat image
+ * uploads) and `input_tokens`/`output_tokens` (the chat UI's context-usage
+ * bar — this turn's prompt size is the actual number the NEXT message in
+ * this conversation has to fit alongside, so it's what the bar shows).
  */
 export function serializeMessage(m: MessageRow) {
 	return {
@@ -70,6 +74,8 @@ export function serializeMessage(m: MessageRow) {
 		proposals: m.proposals ?? null,
 		created_at: (m.created_at ?? new Date()).toISOString(),
 		image_attachments: m.image_attachments ?? null,
+		input_tokens: m.input_tokens ?? null,
+		output_tokens: m.output_tokens ?? null,
 	};
 }
 

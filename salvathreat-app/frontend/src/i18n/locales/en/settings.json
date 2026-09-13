@@ -110,11 +110,17 @@
     "providers": {
       "openai": { "description": "GPT models via OpenAI API" },
       "anthropic": { "description": "Claude models via Anthropic API" },
+      "openrouter": { "description": "One key, hundreds of models from every major lab" },
       "openai_compatible": { "description": "Custom endpoint (Ollama, LiteLLM, etc.)" }
     },
     "baseUrlLabel": "Base URL",
     "baseUrlPlaceholder": "https://api.your-provider.com/v1",
     "baseUrlHelp": "Must be OpenAI-compatible (e.g. Ollama, LiteLLM, Together AI, Mistral, etc.)",
+    "baseUrlOptionalHint": "(optional — defaults to OpenRouter)",
+    "baseUrlOpenRouterPlaceholder": "https://openrouter.ai/api/v1 (default)",
+    "baseUrlOpenRouterHelp": "Leave blank to use OpenRouter directly, or point at a compatible proxy in front of it.",
+    "modelOpenRouterPlaceholder": "e.g. anthropic/claude-sonnet-4.5",
+    "modelOpenRouterHelp": "Browse available models and their exact ids at <a>openrouter.ai/models</a>.",
     "modelLabel": "Model",
     "modelPlaceholder": "e.g. llama3.2, mistral-7b",
     "apiKeyLabel": "API Key",

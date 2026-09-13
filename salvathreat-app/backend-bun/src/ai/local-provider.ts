@@ -49,13 +49,73 @@ export type LocalCatalog =
 			models: string[];
 			error: null;
 			measuredContext: MeasuredContext | null;
+			/** Per-model `{contextWindow, maxTokens}` read straight off the `/models` listing — see `parseListedLimits`. */
+			listedLimits: Map<string, ListedLimits>;
 	  }
 	| {
 			reachable: false;
 			models: string[];
 			error: string;
 			measuredContext: null;
+			listedLimits: Map<string, ListedLimits>;
 	  };
+
+/**
+ * A model's context window and max-output-tokens, when the `/models`
+ * listing itself reports them — true for OpenRouter (`context_length` and
+ * `top_provider.max_completion_tokens`, both non-standard extensions to the
+ * OpenAI schema) and possibly other gateways, `undefined` per-field
+ * otherwise. Unlike `MeasuredContext` (LM Studio's *currently loaded*
+ * single model), this is available for every model a multi-model gateway
+ * lists, which is exactly the OpenRouter case — hundreds of models, each
+ * with its own wildly different context size, none of them "loaded" in the
+ * single-local-model sense.
+ */
+export interface ListedLimits {
+	contextWindow?: number;
+	maxTokens?: number;
+}
+
+/** Reads a positive finite number out of an unknown JSON value, or `undefined`. */
+function positiveNumber(v: unknown): number | undefined {
+	const n = Number(v);
+	return Number.isFinite(n) && n > 0 ? Math.floor(n) : undefined;
+}
+
+/**
+ * Parses OpenRouter-style per-model limits directly off the standard
+ * `/models` list response — no extra request needed, unlike
+ * `measureContext`'s LM-Studio-specific route.
+ */
+function parseListedLimits(data: unknown[]): Map<string, ListedLimits> {
+	const out = new Map<string, ListedLimits>();
+	for (const entry of data) {
+		const m = entry as {
+			id?: unknown;
+			context_length?: unknown;
+			context_window?: unknown;
+			top_provider?: { max_completion_tokens?: unknown };
+			// llama.cpp's own `/v1/models` response (verified live against a
+			// real server): each entry carries `meta.n_ctx` — the context size
+			// the server is CURRENTLY loaded with (an admin-set `--ctx-size`,
+			// changeable without restarting SalvaThreat), same "actually
+			// loaded, not the model's theoretical max" spirit as LM Studio's
+			// `loaded_context_length` in `measureContext` above. `n_ctx_train`
+			// (the model's trained maximum) is deliberately NOT used here —
+			// it's what the model could support with a bigger `--ctx-size`,
+			// not what THIS running server will actually give a request.
+			meta?: { n_ctx?: unknown };
+		};
+		if (typeof m.id !== "string" || !m.id.trim()) continue;
+		const contextWindow = positiveNumber(
+			m.context_length ?? m.context_window ?? m.meta?.n_ctx,
+		);
+		const maxTokens = positiveNumber(m.top_provider?.max_completion_tokens);
+		if (contextWindow === undefined && maxTokens === undefined) continue;
+		out.set(m.id.trim(), { contextWindow, maxTokens });
+	}
+	return out;
+}
 
 /**
  * The **measured** context of the currently loaded model, when the server
@@ -150,6 +210,7 @@ export async function discoverModels(
 			models: [],
 			error: `${target} — ${failureReason(err)}`,
 			measuredContext: null,
+			listedLimits: new Map(),
 		};
 	}
 
@@ -158,6 +219,7 @@ export async function discoverModels(
 			reachable: false,
 			models: [],
 			measuredContext: null,
+			listedLimits: new Map(),
 			error: `${target} — responded HTTP ${res.status}`,
 		};
 	}
@@ -171,6 +233,7 @@ export async function discoverModels(
 			models: [],
 			error: `${target} — ${failureReason(err)}`,
 			measuredContext: null,
+			listedLimits: new Map(),
 		};
 	}
 
@@ -180,6 +243,7 @@ export async function discoverModels(
 			reachable: false,
 			models: [],
 			measuredContext: null,
+			listedLimits: new Map(),
 			error: `${target} — responded with something that isn't a model catalog`,
 		};
 	}
@@ -194,6 +258,7 @@ export async function discoverModels(
 		models,
 		error: null,
 		measuredContext: await measureContext(root, timeoutMs),
+		listedLimits: parseListedLimits(data),
 	};
 }
 
@@ -224,26 +289,39 @@ export function buildLocalProviderConfig(
 	models: string[],
 	assumptions: Assumptions,
 	measuredContext: MeasuredContext | null = null,
+	listedLimits: Map<string, ListedLimits> = new Map(),
 ): LocalProviderConfig {
 	return {
 		name,
 		api: "openai-completions",
 		baseUrl: normalizeBaseUrl(baseUrl),
-		models: models.map((id) => ({
-			id,
-			name: id,
-			reasoning: assumptions.reasoning,
-			input: ["text"],
-			cost: ZERO_COST,
-			contextWindow:
+		models: models.map((id) => {
+			// Priority: LM Studio's *measured* context for the model actually
+			// loaded right now beats everything (it reflects the real,
+			// currently-allocated KV cache, not a spec sheet); a multi-model
+			// gateway's own per-model listing (OpenRouter's `context_length`)
+			// beats the generic assumption, since it's real data about THIS
+			// model rather than a guessed default; the assumption is the last
+			// resort for a plain OpenAI-compatible server with neither.
+			const listed = listedLimits.get(id);
+			const measured =
 				measuredContext && measuredContext.model === id
-					? measuredContext.loaded
-					: assumptions.contextWindow,
-			maxTokens:
-				measuredContext && measuredContext.model === id
-					? measuredContext.loaded
-					: assumptions.maxTokens,
-		})),
+					? measuredContext
+					: null;
+			return {
+				id,
+				name: id,
+				reasoning: assumptions.reasoning,
+				input: ["text"],
+				cost: ZERO_COST,
+				contextWindow:
+					measured?.loaded ??
+					listed?.contextWindow ??
+					assumptions.contextWindow,
+				maxTokens:
+					measured?.loaded ?? listed?.maxTokens ?? assumptions.maxTokens,
+			};
+		}),
 	};
 }
 

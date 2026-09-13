@@ -37,7 +37,11 @@
       "aiAnalyst": "Analista de IA",
       "focusedOn": "Focado em: {{elements}}",
       "thinking": "Pensando…",
-      "queued": "Aguardando o modelo de IA (posição {{position}} na fila)…"
+      "queued": "Aguardando o modelo de IA (posição {{position}} na fila)…",
+      "contextUsage": {
+        "label": "Contexto",
+        "tooltip": "{{used}} / {{max}} tokens usados pela última requisição — é o que a próxima mensagem precisa caber junto."
+      }
     },
     "ai": {
       "title": "Análise de Ameaças com IA",
