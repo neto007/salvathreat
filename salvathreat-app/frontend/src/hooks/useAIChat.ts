@@ -106,9 +106,60 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
   const [createdModelId, setCreatedModelId] = useState<number | null>(null);
   const [createdFrameworkId, setCreatedFrameworkId] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const effectiveModelId = createdModelId ?? activeModelId;
   const effectiveFrameworkId = createdFrameworkId ?? frameworkId;
+
+  const stopWatchingForReply = useCallback(() => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  // The actual generation runs server-side independently of this component's
+  // lifetime (see streamChat in ai-service.ts) — it keeps running and does
+  // eventually persist its reply even if the tab navigated away mid-stream.
+  // But a fresh mount (closing/reopening the panel, or leaving the page and
+  // coming back) has no live SSE connection to reattach to, so a
+  // conversation left with a trailing unanswered user message would
+  // otherwise render as a plain idle input box, indistinguishable from one
+  // that's just waiting for the user to type — this polls the persisted
+  // message list until the reply lands, showing the normal "thinking"
+  // UI in the meantime instead. Gives up after ~30 minutes (this app's
+  // local-model provider has been observed taking that long on a large
+  // context) rather than polling forever if the generation genuinely died
+  // without ever writing a reply.
+  const watchForReply = useCallback((convId: number, knownMessageCount: number) => {
+    stopWatchingForReply();
+    setIsStreaming(true);
+    let attempts = 0;
+    const MAX_ATTEMPTS = 450; // ~30 min at 4s
+    pollRef.current = setInterval(async () => {
+      attempts += 1;
+      if (attempts > MAX_ATTEMPTS) {
+        stopWatchingForReply();
+        setIsStreaming(false);
+        return;
+      }
+      try {
+        const res = await aiConversationsApi.getMessages(convId);
+        const latest: ChatMessage[] = res.data;
+        const last = latest[latest.length - 1];
+        if (latest.length > knownMessageCount && last?.role === 'assistant') {
+          stopWatchingForReply();
+          setMessages(latest);
+          setIsStreaming(false);
+          loadConversations();
+        }
+      } catch {
+        // transient — keep trying until MAX_ATTEMPTS
+      }
+    }, 4000);
+  }, [stopWatchingForReply]);
+
+  useEffect(() => stopWatchingForReply, [stopWatchingForReply]);
 
   // When user manually switches the model selector, clear any AI-created override
   // so the user's explicit selection always takes precedence.
@@ -117,29 +168,50 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     setCreatedFrameworkId(null);
   }, [activeModelId]);
 
-  // Load conversations when diagram changes
+  // Load conversations when diagram changes, and restore the most recently
+  // active one (conversations are returned ordered by `updated_at desc`) so
+  // that closing/reopening the chat panel — which remounts this hook and
+  // resets its local state — doesn't look like the conversation was lost.
+  // Reset first so a diagramId change never bleeds a stale activeConvId/
+  // messages from the previous diagram into the new one while this loads.
   useEffect(() => {
     if (!diagramId) return;
-    loadConversations();
+    setActiveConvId(null);
+    setMessages([]);
+    stopWatchingForReply();
+    loadConversations().then((convs) => {
+      if (convs.length > 0) {
+        setActiveConvId(convs[0].id);
+        loadMessages(convs[0].id).then((msgs) => {
+          if (!msgs) return;
+          const last = msgs[msgs.length - 1];
+          if (last?.role === 'user') watchForReply(convs[0].id, msgs.length);
+        });
+      }
+    });
   }, [diagramId]);
 
-  const loadConversations = useCallback(async () => {
-    if (!diagramId) return;
+  const loadConversations = useCallback(async (): Promise<Conversation[]> => {
+    if (!diagramId) return [];
     try {
       const res = await aiConversationsApi.list({ diagram_id: diagramId });
       setConversations(res.data);
+      return res.data;
     } catch {
       // silently ignore
+      return [];
     }
   }, [diagramId]);
 
-  const loadMessages = useCallback(async (convId: number) => {
+  const loadMessages = useCallback(async (convId: number): Promise<ChatMessage[] | undefined> => {
     try {
       setIsLoading(true);
       const res = await aiConversationsApi.getMessages(convId);
       setMessages(res.data);
+      return res.data;
     } catch {
       toast.error('Failed to load conversation');
+      return undefined;
     } finally {
       setIsLoading(false);
     }
@@ -161,9 +233,13 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
   }, [diagramId]);
 
   const selectConversation = useCallback(async (convId: number) => {
+    stopWatchingForReply();
     setActiveConvId(convId);
-    await loadMessages(convId);
-  }, [loadMessages]);
+    const msgs = await loadMessages(convId);
+    if (!msgs) return;
+    const last = msgs[msgs.length - 1];
+    if (last?.role === 'user') watchForReply(convId, msgs.length);
+  }, [loadMessages, stopWatchingForReply, watchForReply]);
 
   const sendMessage = useCallback(async (content: string, images: ImageAttachment[] = []) => {
     if (!content.trim() || isStreaming) return;
@@ -381,7 +457,12 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort();
-  }, []);
+    // Also covers the "watching for a reply to an in-flight generation
+    // started before this mount" case — there's no live connection to abort
+    // there, so this just stops waiting rather than cancelling the backend job.
+    stopWatchingForReply();
+    setIsStreaming(false);
+  }, [stopWatchingForReply]);
 
   const deleteConversation = useCallback(async (convId: number) => {
     try {
