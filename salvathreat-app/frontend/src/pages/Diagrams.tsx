@@ -125,6 +125,55 @@ const edgeTypes = {
   custom: DiagramEdge,
 };
 
+// Fixed rendered sizes for non-boundary nodes (used to compute their center
+// point for boundary-containment checks). Module-level so both the live
+// drag handler (getBoundaryUnder) and the load-time repair below
+// (inferMissingParentIds) share one source of truth instead of drifting.
+const ATTACH_SIZE: Record<string, { w: number; h: number }> = {
+  process:   { w: 96,  h: 96  },
+  datastore: { w: 140, h: 40  },
+  external:  { w: 120, h: 44  },
+};
+
+/**
+ * Repairs diagrams saved before nodes carried a real `parentId` — every
+ * diagram created by the AI (propose_diagram_creation), imported, or pasted
+ * as JSON before that fix only had elements positioned to *look* like they
+ * sit inside a boundary; React Flow never knew they were related, so
+ * dragging the boundary left its "members" behind. This infers the missing
+ * link purely from geometry (same containment test as onNodeDragStop) and
+ * converts the node's position to be relative to its inferred parent, React
+ * Flow's own contract for a parented node — but only for nodes that don't
+ * already have a `parentId` (which are already correctly relative from a
+ * real drag or from a diagram already created post-fix); it never
+ * reinterprets an already-relative position as if it were absolute.
+ */
+function inferMissingParentIds(nodes: Node[]): Node[] {
+  const boundaries = nodes.filter((n) => n.data.type === 'boundary');
+  if (boundaries.length === 0) return nodes;
+  return nodes.map((node) => {
+    if (node.parentId) return node;
+    const size = node.data.type === 'boundary'
+      ? { w: node.width ?? 300, h: node.height ?? 200 }
+      : (ATTACH_SIZE[node.data.type as string] ?? { w: node.width ?? 80, h: node.height ?? 40 });
+    const cx = node.position.x + size.w / 2;
+    const cy = node.position.y + size.h / 2;
+    const boundary = boundaries.find((b) => {
+      if (b.id === node.id) return false; // a boundary can't be its own parent
+      const bx = b.position.x, by = b.position.y;
+      const bw = b.width ?? 300, bh = b.height ?? 200;
+      return cx >= bx && cx <= bx + bw && cy >= by && cy <= by + bh;
+    });
+    if (!boundary) return node;
+    return {
+      ...node,
+      parentId: boundary.id,
+      extent: 'parent' as const,
+      position: { x: node.position.x - boundary.position.x, y: node.position.y - boundary.position.y },
+    };
+  });
+}
+
 export function DiagramsContent() {
   const { t } = useTranslation(['diagrams', 'common']);
   const { canWrite } = useAuth();
@@ -186,6 +235,87 @@ export function DiagramsContent() {
     _onEdgesChange(changes);
   }, [_onEdgesChange]);
   const { fitView, getNodes, getEdges, screenToFlowPosition } = useReactFlow();
+
+  // ── Undo / redo history ──────────────────────────────────────────────────
+  // Watches nodes/edges for ANY committed change (drag, delete, paste,
+  // property edit, AI proposal applied, ...) instead of instrumenting every
+  // call site individually. A short debounce coalesces a whole gesture (e.g.
+  // every intermediate position during one drag) into a single undo step —
+  // only the state from BEFORE the burst started is pushed to history, so
+  // pressing Ctrl+Z once undoes the whole drag, not one pixel of it.
+  const HISTORY_LIMIT = 50;
+  const HISTORY_DEBOUNCE_MS = 400;
+  type HistorySnapshot = { nodes: Node[]; edges: Edge[] };
+  const historyPastRef = useRef<HistorySnapshot[]>([]);
+  const historyFutureRef = useRef<HistorySnapshot[]>([]);
+  const historyPrevRef = useRef<HistorySnapshot>({ nodes: [], edges: [] });
+  const historyPendingBeforeRef = useRef<HistorySnapshot | null>(null);
+  const historyDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Set right before an undo/redo's own setNodes/setEdges call so the watcher
+  // below records it as "this is where we are now", not as a new undoable
+  // action — otherwise undo/redo would fight its own history.
+  const isRestoringHistoryRef = useRef(false);
+
+  useEffect(() => {
+    // Loading a diagram or applying a remote collaborator's sync is not a
+    // local action to make undoable — same flag `onNodesChange`/
+    // `onEdgesChange` already use for the analogous "don't mark dirty" case.
+    if (isApplyingRemoteRef.current || isRestoringHistoryRef.current) {
+      historyPrevRef.current = { nodes, edges };
+      isRestoringHistoryRef.current = false;
+      return;
+    }
+    if (!historyPendingBeforeRef.current) {
+      historyPendingBeforeRef.current = historyPrevRef.current;
+    }
+    historyPrevRef.current = { nodes, edges };
+    if (historyDebounceTimerRef.current) clearTimeout(historyDebounceTimerRef.current);
+    historyDebounceTimerRef.current = setTimeout(() => {
+      if (historyPendingBeforeRef.current) {
+        historyPastRef.current.push(historyPendingBeforeRef.current);
+        if (historyPastRef.current.length > HISTORY_LIMIT) historyPastRef.current.shift();
+        historyFutureRef.current = [];
+      }
+      historyPendingBeforeRef.current = null;
+    }, HISTORY_DEBOUNCE_MS);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, edges]);
+
+  const undo = useCallback(() => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+    // Flush a not-yet-committed burst first, so undoing immediately after an
+    // action (within the debounce window) still undoes THAT action instead
+    // of silently skipping past it.
+    if (historyPendingBeforeRef.current) {
+      historyPastRef.current.push(historyPendingBeforeRef.current);
+      historyPendingBeforeRef.current = null;
+    }
+    const prev = historyPastRef.current.pop();
+    if (!prev) return;
+    historyFutureRef.current.push({ nodes: getNodes(), edges: getEdges() });
+    isRestoringHistoryRef.current = true;
+    setNodes(prev.nodes);
+    setEdges(prev.edges);
+    setIsDirty(true);
+  }, [getNodes, getEdges, setNodes, setEdges]);
+
+  const redo = useCallback(() => {
+    if (historyDebounceTimerRef.current) {
+      clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+    historyPendingBeforeRef.current = null;
+    const next = historyFutureRef.current.pop();
+    if (!next) return;
+    historyPastRef.current.push({ nodes: getNodes(), edges: getEdges() });
+    isRestoringHistoryRef.current = true;
+    setNodes(next.nodes);
+    setEdges(next.edges);
+    setIsDirty(true);
+  }, [getNodes, getEdges, setNodes, setEdges]);
 
   // ── Boundary attach state ──────────────────────────────────────────────────
   const [dragOverBoundaryId, setDragOverBoundaryId] = useState<string | null>(null);
@@ -523,10 +653,12 @@ export function DiagramsContent() {
       setCurrentVersion(diagram.current_version || 0);
 
       if (diagram.diagram_data) {
-        const loadedNodes = (diagram.diagram_data.nodes || []).map((node: Node) => ({
-          ...node,
-          zIndex: node.data.type === 'boundary' ? -1 : (node.zIndex || 0)
-        })).sort((a: Node, b: Node) => (a.zIndex || 0) - (b.zIndex || 0));
+        const loadedNodes = inferMissingParentIds(
+          (diagram.diagram_data.nodes || []).map((node: Node) => ({
+            ...node,
+            zIndex: node.data.type === 'boundary' ? -1 : (node.zIndex || 0)
+          })).sort((a: Node, b: Node) => (a.zIndex || 0) - (b.zIndex || 0))
+        );
         isApplyingRemoteRef.current = true;
         setNodes(loadedNodes);
         setEdges(diagram.diagram_data.edges || []);
@@ -682,13 +814,6 @@ export function DiagramsContent() {
   );
 
   // ── Boundary grouping ──────────────────────────────────────────────────────
-  // Fixed rendered sizes for non-boundary nodes (used to compute center point)
-  const ATTACH_SIZE: Record<string, { w: number; h: number }> = {
-    process:   { w: 96,  h: 96  },
-    datastore: { w: 140, h: 40  },
-    external:  { w: 120, h: 44  },
-  };
-
   const getBoundaryUnder = useCallback((node: Node): Node | undefined => {
     const allNodes = getNodes();
     // Absolute position: child positions are relative to parentId node
@@ -949,6 +1074,14 @@ export function DiagramsContent() {
       const isMac = navigator.platform.includes('Mac');
       const ctrl = isMac ? e.metaKey : e.ctrlKey;
 
+      if (ctrl && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      }
+      if (ctrl && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redo();
+      }
       if (ctrl && e.key === 'a') {
         e.preventDefault();
         handleSelectAll();
@@ -991,7 +1124,7 @@ export function DiagramsContent() {
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodes, edges, selectedDiagram]);
+  }, [nodes, edges, selectedDiagram, undo, redo]);
 
   // Close context menu when clicking outside it (bubble phase — fires AFTER item onClick)
   useEffect(() => {
