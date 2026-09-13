@@ -58,19 +58,26 @@ export interface MitigationRow {
  * exactly. `locale`: see the identical note on `serializeThreat` (including
  * the original_name/original_description localization).
  */
-export function serializeMitigation(mitigation: MitigationRow, locale?: string) {
+export function serializeMitigation(
+	mitigation: MitigationRow,
+	locale?: string,
+) {
 	const usePt = locale === "pt" && mitigation.name_pt != null;
 	const useOriginalPt = locale === "pt" && mitigation.original_name_pt != null;
 	return {
 		name: usePt ? (mitigation.name_pt as string) : mitigation.name,
-		description: usePt ? (mitigation.description_pt ?? null) : mitigation.description,
+		description: usePt
+			? (mitigation.description_pt ?? null)
+			: mitigation.description,
 		category: mitigation.category,
 		user_id: mitigation.user_id,
 		id: mitigation.id,
 		framework_id: mitigation.framework_id,
 		is_custom: mitigation.is_custom,
 		is_modified: mitigation.is_modified,
-		original_name: useOriginalPt ? (mitigation.original_name_pt as string) : mitigation.original_name,
+		original_name: useOriginalPt
+			? (mitigation.original_name_pt as string)
+			: mitigation.original_name,
 		original_description: useOriginalPt
 			? (mitigation.original_description_pt ?? null)
 			: mitigation.original_description,

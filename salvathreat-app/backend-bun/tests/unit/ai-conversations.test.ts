@@ -25,7 +25,9 @@ let localModelId: string | null = null;
 // "nothing configured" state to test that code path) on a shared dev DB —
 // snapshot whatever was really configured before the suite ran and restore
 // it in afterAll, instead of leaving a real admin-configured provider gone.
-let preExistingAiConfigs: Awaited<ReturnType<typeof prisma.ai_configs.findMany>> = [];
+let preExistingAiConfigs: Awaited<
+	ReturnType<typeof prisma.ai_configs.findMany>
+> = [];
 
 async function authed(path: string, init: RequestInit = {}) {
 	return app.request(path, {

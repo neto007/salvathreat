@@ -49,7 +49,9 @@ mitigationsRouter.get("/", async (c) => {
 		take: limit,
 	});
 	return c.json(
-		mitigations.map((mitigation) => serializeMitigation(mitigation, user.locale)),
+		mitigations.map((mitigation) =>
+			serializeMitigation(mitigation, user.locale),
+		),
 	);
 });
 

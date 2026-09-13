@@ -36,7 +36,8 @@
       "you": "You",
       "aiAnalyst": "AI Analyst",
       "focusedOn": "Focused on: {{elements}}",
-      "thinking": "Thinking…"
+      "thinking": "Thinking…",
+      "queued": "Waiting for the AI model (position {{position}} in queue)…"
     },
     "ai": {
       "title": "AI Threat Analysis",

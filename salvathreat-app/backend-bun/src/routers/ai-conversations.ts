@@ -225,6 +225,14 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 	const activeModelId = activeModelIdParam ? Number(activeModelIdParam) : null;
 	const frameworkId = frameworkIdParam ? Number(frameworkIdParam) : null;
 
+	// When the client goes away (tab closed, navigation, Stop button) the
+	// generation is cancelled rather than left running: on a single local
+	// model an orphaned generation would keep hogging the GPU and its queue
+	// slot for minutes with nobody left to receive the reply.
+	const cancel = new AbortController();
+	const onClientAbort = () => cancel.abort();
+	c.req.raw.signal.addEventListener("abort", onClientAbort, { once: true });
+
 	const generator = streamChat(
 		conv,
 		userMessage,
@@ -232,13 +240,20 @@ aiConversationsRouter.post("/:conversationId/messages", async (c) => {
 		frameworkId,
 		user.locale,
 		images,
+		cancel.signal,
 	);
 	const encoder = new TextEncoder();
 	const stream = new ReadableStream<Uint8Array>({
+		cancel() {
+			cancel.abort();
+			c.req.raw.signal.removeEventListener("abort", onClientAbort);
+			generator.return(undefined).catch(() => {});
+		},
 		async pull(controller) {
 			try {
 				const { value, done } = await generator.next();
 				if (done) {
+					c.req.raw.signal.removeEventListener("abort", onClientAbort);
 					controller.close();
 					return;
 				}

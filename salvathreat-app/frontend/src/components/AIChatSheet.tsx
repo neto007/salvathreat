@@ -684,7 +684,7 @@ export default function AIChatSheet({
 }: AIChatSheetProps) {
   const { t } = useTranslation(['aiChat', 'common']);
   const {
-    conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory,
+    conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory, queuePosition,
     isStreaming, isLoading, pendingCount, pendingRemovalCount, pendingModelCount,
     effectiveModelId,
     sendMessage, selectConversation,
@@ -1038,7 +1038,7 @@ export default function AIChatSheet({
                   onDismiss={dismissProposal}
                 />
               ))}
-              {isStreaming && <StreamingBubble content={streamingContent} thinkingStep={thinkingStep} thinkingHistory={thinkingHistory} />}
+              {isStreaming && <StreamingBubble content={streamingContent} thinkingStep={queuePosition ? t('aiChatSheet.streamingBubble.queued', { position: queuePosition }) : thinkingStep} thinkingHistory={thinkingHistory} />}
               <div ref={bottomRef} />
             </div>
           )}

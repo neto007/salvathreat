@@ -18,7 +18,23 @@ interface AIConfigData {
   base_url: string | null;
   temperature: number;
   max_tokens: number;
+  max_concurrency: number | null;
+  max_queue: number | null;
   is_active: boolean;
+}
+
+// Mirrors backend `ai/generation-gate.ts` defaults — shown as placeholders
+// when the admin leaves the field blank ("auto").
+const DEFAULT_MAX_QUEUE = 3;
+function defaultConcurrencyFor(provider: string): number {
+  return provider === 'openai_compatible' ? 1 : 8;
+}
+/** '' = auto (null on the wire); otherwise a clamped integer. */
+function parseOptionalInt(raw: string, min: number, max: number): number | null {
+  if (raw.trim() === '') return null;
+  const n = parseInt(raw, 10);
+  if (Number.isNaN(n)) return null;
+  return Math.min(max, Math.max(min, n));
 }
 
 const PROVIDER_MODELS: Record<string, { id: string; label: string }[]> = {
@@ -185,6 +201,8 @@ export default function AIConfigTab() {
   const [baseUrl, setBaseUrl] = useState('');
   const [temperature, setTemperature] = useState(0.7);
   const [maxTokens, setMaxTokens] = useState(4096);
+  const [maxConcurrency, setMaxConcurrency] = useState('');
+  const [maxQueue, setMaxQueue] = useState('');
 
   useEffect(() => {
     loadConfig();
@@ -244,6 +262,8 @@ export default function AIConfigTab() {
         setBaseUrl(cfg.base_url || '');
         setTemperature(cfg.temperature);
         setMaxTokens(cfg.max_tokens);
+        setMaxConcurrency(cfg.max_concurrency == null ? '' : String(cfg.max_concurrency));
+        setMaxQueue(cfg.max_queue == null ? '' : String(cfg.max_queue));
       }
     } catch (err: any) {
       if (err.response?.status !== 404) {
@@ -270,6 +290,8 @@ export default function AIConfigTab() {
         model_name: modelName,
         temperature,
         max_tokens: maxTokens,
+        max_concurrency: parseOptionalInt(maxConcurrency, 1, 32),
+        max_queue: parseOptionalInt(maxQueue, 0, 50),
         base_url: provider === 'openai_compatible' ? baseUrl : undefined,
       };
       if (apiKey) payload.api_key = apiKey;
@@ -465,6 +487,34 @@ export default function AIConfigTab() {
               value={maxTokens}
               onChange={(e) => setMaxTokens(parseInt(e.target.value) || 4096)}
             />
+          </div>
+
+          {/* Concurrency / queue — admission limits for generations */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>{t('aiConfigTab.maxConcurrencyLabel')}</Label>
+              <Input
+                type="number"
+                min={1}
+                max={32}
+                value={maxConcurrency}
+                placeholder={t('aiConfigTab.autoPlaceholder', { value: defaultConcurrencyFor(provider) })}
+                onChange={(e) => setMaxConcurrency(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t('aiConfigTab.maxConcurrencyHelp')}</p>
+            </div>
+            <div className="space-y-2">
+              <Label>{t('aiConfigTab.maxQueueLabel')}</Label>
+              <Input
+                type="number"
+                min={0}
+                max={50}
+                value={maxQueue}
+                placeholder={t('aiConfigTab.autoPlaceholder', { value: DEFAULT_MAX_QUEUE })}
+                onChange={(e) => setMaxQueue(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t('aiConfigTab.maxQueueHelp')}</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">

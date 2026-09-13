@@ -507,10 +507,12 @@ export const aiConfigApi = {
   create: (data: {
     provider: string; model_name: string; api_key: string;
     base_url?: string; temperature?: number; max_tokens?: number;
+    max_concurrency?: number | null; max_queue?: number | null;
   }) => api.post('/ai-config', data),
   update: (id: number, data: {
     provider?: string; model_name?: string; api_key?: string;
     base_url?: string; temperature?: number; max_tokens?: number; is_active?: boolean;
+    max_concurrency?: number | null; max_queue?: number | null;
   }) => api.put(`/ai-config/${id}`, data),
   delete: (id: number) => api.delete(`/ai-config/${id}`),
   tokenStats: () => api.get('/ai-config/token-stats'),

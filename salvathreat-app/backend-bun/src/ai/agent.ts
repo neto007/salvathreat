@@ -26,6 +26,7 @@ import type {
 	TextContent,
 } from "@earendil-works/pi-ai";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { GenerationAbortedError } from "./generation-gate";
 import type { ToolDeps, ToolSpec } from "./tools";
 
 export interface AgentTurnResult {
@@ -86,6 +87,8 @@ export async function runAgentTurn(
 		result?: unknown;
 		isError?: boolean;
 	}) => void,
+	/** Aborting cancels the in-flight provider request and stops the tool loop. */
+	signal?: AbortSignal,
 ): Promise<AgentTurnResult> {
 	const context: Context = {
 		systemPrompt,
@@ -104,15 +107,31 @@ export async function runAgentTurn(
 	let outputTokens = 0;
 
 	for (let step = 0; step < MAX_STEPS; step++) {
+		if (signal?.aborted) throw new GenerationAbortedError();
 		let response: AssistantMessage;
 		try {
-			response = await runtime.complete(model, context);
+			response = await runtime.complete(model, context, { signal });
 		} catch (err) {
+			if (signal?.aborted) throw new GenerationAbortedError();
 			if (isToolSchemaError(err))
 				throw new ToolSchemaRejectedError(
 					err instanceof Error ? err.message : String(err),
 				);
 			throw err;
+		}
+		// Pi's `complete()` does NOT reject on a failed or cancelled request —
+		// it resolves with the partial AssistantMessage carrying stopReason
+		// "aborted"/"error" (see pi-ai's AssistantMessageEventStream). Left
+		// unchecked, a cancelled or failed generation would be saved as an
+		// empty reply; surface it as the exception the callers already handle.
+		if (signal?.aborted || response.stopReason === "aborted") {
+			throw new GenerationAbortedError();
+		}
+		if (response.stopReason === "error") {
+			const message = response.errorMessage || "AI provider returned an error";
+			if (isToolSchemaError(message))
+				throw new ToolSchemaRejectedError(message);
+			throw new Error(message);
 		}
 
 		inputTokens += response.usage?.input ?? 0;
@@ -140,6 +159,7 @@ export async function runAgentTurn(
 		}
 
 		for (const call of toolCalls) {
+			if (signal?.aborted) throw new GenerationAbortedError();
 			const spec = tools.find((t) => t.name === call.name);
 			let resultText: string;
 			let isError = false;

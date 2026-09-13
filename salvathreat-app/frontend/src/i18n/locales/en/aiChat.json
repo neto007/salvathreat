@@ -25,7 +25,8 @@
       "attachedImage": "Attached image"
     },
     "streamingBubble": {
-      "thinking": "Thinking…"
+      "thinking": "Thinking…",
+      "queued": "Waiting for the AI model (position {{position}} in queue)…"
     },
     "suggestions": {
       "fullStride": {

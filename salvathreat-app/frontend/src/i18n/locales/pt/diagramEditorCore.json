@@ -36,7 +36,8 @@
       "you": "Você",
       "aiAnalyst": "Analista de IA",
       "focusedOn": "Focado em: {{elements}}",
-      "thinking": "Pensando…"
+      "thinking": "Pensando…",
+      "queued": "Aguardando o modelo de IA (posição {{position}} na fila)…"
     },
     "ai": {
       "title": "Análise de Ameaças com IA",

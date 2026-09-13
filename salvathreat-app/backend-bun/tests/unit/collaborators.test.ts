@@ -383,7 +383,9 @@ afterAll(async () => {
 	// a leftover-row check after a full test suite run (`select * from
 	// notifications` was non-empty with titles referencing this file's
 	// tagged product names). Clean those up too, not just the product/users.
-	await prisma.notifications.deleteMany({ where: { title: { contains: "bun-test-collab-product" } } });
+	await prisma.notifications.deleteMany({
+		where: { title: { contains: "bun-test-collab-product" } },
+	});
 	if (productId) {
 		await prisma.products.deleteMany({ where: { id: productId } });
 	}

@@ -609,7 +609,7 @@ function AIPanel({
   const { t } = useTranslation('diagramEditorCore');
   const SUGGESTIONS = getSuggestions(t);
   const {
-    conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory,
+    conversations, activeConvId, messages, streamingContent, thinkingStep, thinkingHistory, queuePosition,
     isStreaming, isLoading, pendingCount, pendingRemovalCount,
     effectiveModelId,
     sendMessage, selectConversation,
@@ -872,7 +872,7 @@ function AIPanel({
             {messages.map((msg) => (
               <MessageBubble key={msg.id} message={msg} onApprove={approveProposal} onDismiss={dismissProposal} />
             ))}
-            {isStreaming && <StreamingBubble content={streamingContent} thinkingStep={thinkingStep} thinkingHistory={thinkingHistory} />}
+            {isStreaming && <StreamingBubble content={streamingContent} thinkingStep={queuePosition ? t('diagramRightPanel.chat.queued', { position: queuePosition }) : thinkingStep} thinkingHistory={thinkingHistory} />}
             <div ref={bottomRef} />
           </div>
         )}

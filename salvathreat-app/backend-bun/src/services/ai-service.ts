@@ -8,6 +8,12 @@ import {
 	ToolSchemaRejectedError,
 } from "../ai/agent";
 import type { LayoutOutputEdge } from "../ai/diagram-layout";
+import {
+	effectiveGenerationLimits,
+	GenerationAbortedError,
+	GenerationQueueFullError,
+	generationGate,
+} from "../ai/generation-gate";
 import { resolveRuntimeAndModel } from "../ai/pi-runtime";
 import { systemPromptForLocale } from "../ai/system-prompt";
 import type { Proposal, ToolDeps } from "../ai/tools";
@@ -62,7 +68,10 @@ async function resolveDataAssetNames(
 			.map((n) => nameToId.get(n.trim()))
 			.filter((id): id is number => id !== undefined);
 		const { dataAssetNames: _drop, ...rest } = data;
-		return { ...e, data: { ...rest, ...(ids.length > 0 && { dataAssetIds: ids }) } };
+		return {
+			...e,
+			data: { ...rest, ...(ids.length > 0 && { dataAssetIds: ids }) },
+		};
 	});
 }
 
@@ -135,16 +144,48 @@ export async function* streamChat(
 	frameworkId: number | null,
 	locale = "en",
 	images: ImageAttachment[] = [],
+	/** Fires when the client drops the connection: the generation is cancelled, not left running. */
+	signal?: AbortSignal,
 ): AsyncGenerator<string, void, unknown> {
 	const systemPrompt = systemPromptForLocale(locale);
-	const config = await getActiveConfig();
-	if (!config) {
+	const maybeConfig = await getActiveConfig();
+	if (!maybeConfig) {
 		yield sse({
 			error:
 				"AI is not configured. Ask an admin to set up the AI provider in Settings.",
 		});
 		return;
 	}
+	const config = maybeConfig; // non-null const, so the inner generator sees it narrowed
+
+	// Claim a generation slot (or a place in line) BEFORE persisting anything,
+	// so an over-capacity request is refused cleanly instead of leaving an
+	// orphaned user message that the reopen-watcher would poll for forever.
+	let queuePosition = 0;
+	let ticket: Promise<() => void>;
+	try {
+		ticket = generationGate.acquire({
+			...effectiveGenerationLimits(config),
+			signal,
+			onPosition: (p) => {
+				queuePosition = p;
+			},
+		});
+	} catch (err) {
+		if (err instanceof GenerationQueueFullError) {
+			yield sse({ error: err.message });
+			return;
+		}
+		if (err instanceof GenerationAbortedError) return;
+		throw err;
+	}
+	// Swallow the rejection until it's observed in the wait loop below —
+	// otherwise a client that disconnects while queued leaves an unhandled
+	// rejection behind.
+	const settledTicket = ticket.then(
+		(release) => ({ ok: true as const, release }),
+		(err: unknown) => ({ ok: false as const, err }),
+	);
 
 	const userMsg = await prisma.ai_messages.create({
 		data: {
@@ -188,173 +229,244 @@ export async function* streamChat(
 
 	yield ": heartbeat\n\n";
 
-	const events: Record<string, unknown>[] = [];
-	const deps: ToolDeps = {
-		diagramId: conversation.diagram_id,
-		conversationId: conversation.id,
-		modelId: activeModelId,
-		frameworkId,
-		proposals: [],
-		pendingModelProposalId: null,
-		emit: (message: string) => events.push({ thinking: message }),
-	};
+	// A cancelled generation never produces a reply, so its user message must
+	// not stay behind: on reopen the chat would show it as "still thinking".
+	const discardUserMessage = () =>
+		prisma.ai_messages
+			.delete({ where: { id: userMsg.id } })
+			.then(() => undefined)
+			.catch(() => undefined);
 
-	const maxAttempts = 3;
-	let lastErr: unknown;
-	let toolsDisabled = false;
-	let toolsFallbackUsed = false;
-	let fullText = "";
-	let proposals: Proposal[] = [];
-	let inputTokens = 0;
-	let outputTokens = 0;
-	let succeeded = false;
-
-	for (let attempt = 1; attempt <= maxAttempts && !succeeded; attempt++) {
-		events.length = 0;
-		deps.proposals = [];
-		deps.modelId = activeModelId;
-		deps.frameworkId = frameworkId;
-		deps.pendingModelProposalId = null;
-
-		try {
-			const { runtime, model } = await resolveRuntimeAndModel({
-				provider: config.provider,
-				model_name: config.model_name,
-				api_key_encrypted: config.api_key_encrypted,
-				base_url: config.base_url,
-				max_tokens: config.max_tokens,
-			});
-
-			if (images.length > 0 && !model.input.includes("image")) {
-				throw new UnsupportedImageInputError(
-					`The active model (${config.model_name}) doesn't support image input. Switch to a vision-capable provider (OpenAI, Anthropic) or describe the image in text instead.`,
-				);
-			}
-
-			const tools = toolsDisabled ? [] : TOOLS;
-			const turnPromise = runAgentTurn(
-				runtime,
-				model,
-				systemPrompt,
-				tools,
-				history,
-				turnContent,
-				deps,
-				(evt) => {
-					events.push({ tool_call: evt.toolName });
-				},
-			);
-
-			// A full analysis can chain many sequential tool-calling round-trips
-			// against the model (STEP -1..5 in the system prompt) — on a slow
-			// local model this single `await` can go silent for minutes. Bun's
-			// idleTimeout (and plenty of intermediate network hops) kill a
-			// connection with no bytes sent for that long, which is exactly the
-			// "network error" a user sees mid-analysis. Race the real result
-			// against a periodic timer so a heartbeat keeps going out every 15s
-			// for as long as the turn is still running, without changing when
-			// the turn itself actually resolves or how its errors propagate.
-			const HEARTBEAT_INTERVAL_MS = 15_000;
-			let result: Awaited<typeof turnPromise>;
-			while (true) {
-				const outcome = await Promise.race([
-					turnPromise.then((r) => ({ done: true as const, r })),
-					new Promise<{ done: false }>((resolve) =>
-						setTimeout(() => resolve({ done: false }), HEARTBEAT_INTERVAL_MS),
-					),
-				]);
-				if (outcome.done) {
-					result = outcome.r;
-					break;
+	// Wait for a slot. The place in line is streamed to the client whenever it
+	// changes (so the user sees they're queued, not stuck, and doesn't
+	// re-send), with the usual heartbeat keeping the connection alive.
+	const HEARTBEAT_INTERVAL_MS = 15_000;
+	const QUEUE_POLL_MS = 1_000;
+	let release: (() => void) | null = null;
+	let lastSentPosition = 0;
+	let nextHeartbeatAt = Date.now() + HEARTBEAT_INTERVAL_MS;
+	if (queuePosition > 0) {
+		lastSentPosition = queuePosition;
+		yield sse({ queued: queuePosition });
+	}
+	while (release === null) {
+		const outcome = await Promise.race([
+			settledTicket,
+			new Promise<null>((resolve) =>
+				setTimeout(() => resolve(null), QUEUE_POLL_MS),
+			),
+		]);
+		if (outcome) {
+			if (!outcome.ok) {
+				if (outcome.err instanceof GenerationAbortedError) {
+					await discardUserMessage();
+					return;
 				}
-				yield ": heartbeat\n\n";
+				throw outcome.err;
 			}
-
-			// Emit accumulated tool "thinking" events as they would have arrived live —
-			// in this synchronous-per-turn implementation they're all known by now,
-			// but still emitted as individual SSE events, same shape as Python's queue.
-			for (const evt of events) yield sse(evt);
-
-			fullText = result.finalText;
-			proposals = result.proposals;
-			inputTokens = result.inputTokens;
-			outputTokens = result.outputTokens;
-			succeeded = true;
-		} catch (err) {
-			lastErr = err;
-			if (isRateLimitError(err) && attempt < maxAttempts) {
-				const waitMs = 2000;
-				await new Promise((r) => setTimeout(r, waitMs));
-				continue;
-			}
-			if (err instanceof ToolSchemaRejectedError && !toolsFallbackUsed) {
-				toolsFallbackUsed = true;
-				toolsDisabled = true;
-				continue;
-			}
+			release = outcome.release;
 			break;
 		}
-	}
-
-	if (!succeeded) {
-		if (lastErr instanceof UnsupportedImageInputError) {
-			yield sse({ error: lastErr.message });
-		} else if (lastErr instanceof AgentStepLimitError) {
-			yield sse({
-				error:
-					"AI request timed out. The analysis may be too large — try asking for a specific element or flow.",
-			});
-		} else if (isRateLimitError(lastErr)) {
-			yield sse({
-				error:
-					"AI provider is temporarily rate-limited. Please retry in a few seconds.",
-			});
-		} else {
-			yield sse({ error: "AI request failed. Please try again later." });
+		if (queuePosition !== lastSentPosition) {
+			lastSentPosition = queuePosition;
+			yield sse({ queued: queuePosition });
 		}
-		return;
+		if (Date.now() >= nextHeartbeatAt) {
+			nextHeartbeatAt = Date.now() + HEARTBEAT_INTERVAL_MS;
+			yield ": heartbeat\n\n";
+		}
 	}
 
-	if (toolsDisabled) {
-		fullText =
-			"_Note: this AI provider doesn't support SalvaThreat's tool-based analysis " +
-			"(Azure/LiteLLM gateways sometimes reject tool schemas), so this reply is " +
-			"conversational only. Ask your admin to check provider compatibility._\n\n" +
-			fullText;
+	// `settled` = the turn reached a terminal SSE event (reply or error). If
+	// the router tears the generator down before that (client disconnected
+	// while it sat between two pulls), the slot is freed and the orphaned
+	// user message discarded here, same as an abort observed mid-await.
+	let settled = false;
+	try {
+		yield* runGeneration();
+	} finally {
+		release();
+		if (!settled && signal?.aborted) await discardUserMessage();
 	}
 
-	const CHUNK = 80;
-	for (let i = 0; i < fullText.length; i += CHUNK) {
-		yield sse({ delta: fullText.slice(i, i + CHUNK) });
+	// Everything from here on holds a generation slot; it's released by the
+	// `finally` above no matter how the generator exits (done, error, or the
+	// router calling `.return()` on client disconnect).
+	async function* runGeneration(): AsyncGenerator<string, void, unknown> {
+		const events: Record<string, unknown>[] = [];
+		const deps: ToolDeps = {
+			diagramId: conversation.diagram_id,
+			conversationId: conversation.id,
+			modelId: activeModelId,
+			frameworkId,
+			proposals: [],
+			pendingModelProposalId: null,
+			emit: (message: string) => events.push({ thinking: message }),
+		};
+
+		const maxAttempts = 3;
+		let lastErr: unknown;
+		let toolsDisabled = false;
+		let toolsFallbackUsed = false;
+		let fullText = "";
+		let proposals: Proposal[] = [];
+		let inputTokens = 0;
+		let outputTokens = 0;
+		let succeeded = false;
+
+		for (let attempt = 1; attempt <= maxAttempts && !succeeded; attempt++) {
+			events.length = 0;
+			deps.proposals = [];
+			deps.modelId = activeModelId;
+			deps.frameworkId = frameworkId;
+			deps.pendingModelProposalId = null;
+
+			try {
+				const { runtime, model } = await resolveRuntimeAndModel({
+					provider: config.provider,
+					model_name: config.model_name,
+					api_key_encrypted: config.api_key_encrypted,
+					base_url: config.base_url,
+					max_tokens: config.max_tokens,
+				});
+
+				if (images.length > 0 && !model.input.includes("image")) {
+					throw new UnsupportedImageInputError(
+						`The active model (${config.model_name}) doesn't support image input. Switch to a vision-capable provider (OpenAI, Anthropic) or describe the image in text instead.`,
+					);
+				}
+
+				const tools = toolsDisabled ? [] : TOOLS;
+				const turnPromise = runAgentTurn(
+					runtime,
+					model,
+					systemPrompt,
+					tools,
+					history,
+					turnContent,
+					deps,
+					(evt) => {
+						events.push({ tool_call: evt.toolName });
+					},
+					signal,
+				);
+
+				// A full analysis can chain many sequential tool-calling round-trips
+				// against the model (STEP -1..5 in the system prompt) — on a slow
+				// local model this single `await` can go silent for minutes. Bun's
+				// idleTimeout (and plenty of intermediate network hops) kill a
+				// connection with no bytes sent for that long, which is exactly the
+				// "network error" a user sees mid-analysis. Race the real result
+				// against a periodic timer so a heartbeat keeps going out every 15s
+				// for as long as the turn is still running, without changing when
+				// the turn itself actually resolves or how its errors propagate.
+				let result: Awaited<typeof turnPromise>;
+				while (true) {
+					const outcome = await Promise.race([
+						turnPromise.then((r) => ({ done: true as const, r })),
+						new Promise<{ done: false }>((resolve) =>
+							setTimeout(() => resolve({ done: false }), HEARTBEAT_INTERVAL_MS),
+						),
+					]);
+					if (outcome.done) {
+						result = outcome.r;
+						break;
+					}
+					yield ": heartbeat\n\n";
+				}
+
+				// Emit accumulated tool "thinking" events as they would have arrived live —
+				// in this synchronous-per-turn implementation they're all known by now,
+				// but still emitted as individual SSE events, same shape as Python's queue.
+				for (const evt of events) yield sse(evt);
+
+				fullText = result.finalText;
+				proposals = result.proposals;
+				inputTokens = result.inputTokens;
+				outputTokens = result.outputTokens;
+				succeeded = true;
+			} catch (err) {
+				if (signal?.aborted || err instanceof GenerationAbortedError) {
+					await discardUserMessage();
+					return;
+				}
+				lastErr = err;
+				if (isRateLimitError(err) && attempt < maxAttempts) {
+					const waitMs = 2000;
+					await new Promise((r) => setTimeout(r, waitMs));
+					continue;
+				}
+				if (err instanceof ToolSchemaRejectedError && !toolsFallbackUsed) {
+					toolsFallbackUsed = true;
+					toolsDisabled = true;
+					continue;
+				}
+				break;
+			}
+		}
+
+		if (!succeeded) {
+			settled = true;
+			if (lastErr instanceof UnsupportedImageInputError) {
+				yield sse({ error: lastErr.message });
+			} else if (lastErr instanceof AgentStepLimitError) {
+				yield sse({
+					error:
+						"AI request timed out. The analysis may be too large — try asking for a specific element or flow.",
+				});
+			} else if (isRateLimitError(lastErr)) {
+				yield sse({
+					error:
+						"AI provider is temporarily rate-limited. Please retry in a few seconds.",
+				});
+			} else {
+				yield sse({ error: "AI request failed. Please try again later." });
+			}
+			return;
+		}
+
+		if (toolsDisabled) {
+			fullText =
+				"_Note: this AI provider doesn't support SalvaThreat's tool-based analysis " +
+				"(Azure/LiteLLM gateways sometimes reject tool schemas), so this reply is " +
+				"conversational only. Ask your admin to check provider compatibility._\n\n" +
+				fullText;
+		}
+
+		const CHUNK = 80;
+		for (let i = 0; i < fullText.length; i += CHUNK) {
+			yield sse({ delta: fullText.slice(i, i + CHUNK) });
+		}
+
+		const assistantMsg = await prisma.ai_messages.create({
+			data: {
+				conversation_id: conversation.id,
+				role: "assistant",
+				content: fullText,
+				proposals: proposals.length
+					? (proposals as unknown as object)
+					: undefined,
+				input_tokens: inputTokens || null,
+				output_tokens: outputTokens || null,
+				token_count:
+					inputTokens || outputTokens ? inputTokens + outputTokens : null,
+				ai_model_name: config.model_name,
+				ai_provider: config.provider,
+			},
+		});
+
+		settled = true;
+		yield sse({
+			done: true,
+			message: {
+				id: assistantMsg.id,
+				role: "assistant",
+				content: fullText,
+				proposals: proposals.length ? proposals : null,
+				created_at: assistantMsg.created_at?.toISOString(),
+			},
+		});
 	}
-
-	const assistantMsg = await prisma.ai_messages.create({
-		data: {
-			conversation_id: conversation.id,
-			role: "assistant",
-			content: fullText,
-			proposals: proposals.length
-				? (proposals as unknown as object)
-				: undefined,
-			input_tokens: inputTokens || null,
-			output_tokens: outputTokens || null,
-			token_count:
-				inputTokens || outputTokens ? inputTokens + outputTokens : null,
-			ai_model_name: config.model_name,
-			ai_provider: config.provider,
-		},
-	});
-
-	yield sse({
-		done: true,
-		message: {
-			id: assistantMsg.id,
-			role: "assistant",
-			content: fullText,
-			proposals: proposals.length ? proposals : null,
-			created_at: assistantMsg.created_at?.toISOString(),
-		},
-	});
 }
 
 // ── Proposal approval ──────────────────────────────────────────────────────
@@ -833,9 +945,22 @@ export async function classifyDiagramElements(
 		max_tokens: 2048,
 	});
 
-	const result = await runtime.completeSimple(model, {
-		messages: [{ role: "user", content: prompt, timestamp: Date.now() }],
-	});
+	let release: () => void;
+	try {
+		release = await generationGate.acquire(effectiveGenerationLimits(config));
+	} catch (err) {
+		if (err instanceof GenerationQueueFullError)
+			throw new ProposalError(err.message);
+		throw err;
+	}
+	let result: Awaited<ReturnType<typeof runtime.completeSimple>>;
+	try {
+		result = await runtime.completeSimple(model, {
+			messages: [{ role: "user", content: prompt, timestamp: Date.now() }],
+		});
+	} finally {
+		release();
+	}
 	const responseText = result.content
 		.filter((b): b is { type: "text"; text: string } => b.type === "text")
 		.map((b) => b.text)

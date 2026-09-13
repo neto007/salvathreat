@@ -30,6 +30,8 @@ function toResponseRow(cfg: {
 	base_url: string | null;
 	temperature: number | null;
 	max_tokens: number | null;
+	max_concurrency: number | null;
+	max_queue: number | null;
 	is_active: boolean | null;
 	created_at: Date | null;
 }): AIConfigRow {
@@ -44,6 +46,8 @@ function toResponseRow(cfg: {
 		base_url: cfg.base_url,
 		temperature: cfg.temperature ?? DEFAULT_TEMPERATURE,
 		max_tokens: cfg.max_tokens ?? DEFAULT_MAX_TOKENS,
+		max_concurrency: cfg.max_concurrency,
+		max_queue: cfg.max_queue,
 		is_active: cfg.is_active ?? true,
 		created_at: cfg.created_at ?? new Date(),
 	};
@@ -75,6 +79,8 @@ aiConfigRouter.post("/", async (c) => {
 				base_url: body.base_url ?? null,
 				temperature: body.temperature,
 				max_tokens: body.max_tokens,
+				max_concurrency: body.max_concurrency ?? null,
+				max_queue: body.max_queue ?? null,
 				is_active: true,
 				created_by: user.id,
 			},

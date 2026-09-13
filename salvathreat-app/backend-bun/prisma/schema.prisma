@@ -25,6 +25,8 @@ model ai_configs {
   base_url          String?   @db.VarChar(500)
   temperature       Float?
   max_tokens        Int?
+  max_concurrency   Int?
+  max_queue         Int?
   is_active         Boolean?
   created_by        Int?
   created_at        DateTime? @default(now()) @db.Timestamptz(6)

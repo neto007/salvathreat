@@ -30,7 +30,9 @@ let localModelId: string | null = null;
 // `deleteMany({})` with no filter previously discarded whatever a real
 // admin had configured on this shared dev DB, permanently. Snapshot it here
 // and recreate it in afterAll instead.
-let preExistingAiConfigs: Awaited<ReturnType<typeof prisma.ai_configs.findMany>> = [];
+let preExistingAiConfigs: Awaited<
+	ReturnType<typeof prisma.ai_configs.findMany>
+> = [];
 
 async function authed(path: string, init: RequestInit = {}) {
 	return app.request(path, {
@@ -130,6 +132,74 @@ describe("CRUD", () => {
 		expect(
 			decryptApiKey(Buffer.from(row.api_key_encrypted).toString("utf-8")),
 		).toBe("sk-1234567890abcdef");
+	});
+
+	test("POST/PUT round-trip admission limits; blank means provider default (null)", async () => {
+		const created = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai_compatible",
+				model_name: "local-model",
+				api_key: "lm-studio",
+				base_url: "http://localhost:1234/v1",
+				max_concurrency: 2,
+				max_queue: 5,
+			}),
+		});
+		expect(created.status).toBe(201);
+		const body = (await created.json()) as {
+			id: number;
+			max_concurrency: number | null;
+			max_queue: number | null;
+		};
+		expect(body.max_concurrency).toBe(2);
+		expect(body.max_queue).toBe(5);
+
+		// Clearing the fields in Settings sends null -> stored as NULL (auto).
+		const cleared = await authed(`/api/ai-config/${body.id}`, {
+			method: "PUT",
+			body: JSON.stringify({ max_concurrency: null, max_queue: null }),
+		});
+		expect(cleared.status).toBe(200);
+		const clearedBody = (await cleared.json()) as {
+			max_concurrency: number | null;
+			max_queue: number | null;
+		};
+		expect(clearedBody.max_concurrency).toBeNull();
+		expect(clearedBody.max_queue).toBeNull();
+
+		// Omitted entirely on create -> null too.
+		const plain = await authed("/api/ai-config", {
+			method: "POST",
+			body: JSON.stringify({
+				provider: "openai",
+				model_name: "gpt-4o",
+				api_key: "sk-1234567890abcdef",
+			}),
+		});
+		expect(
+			((await plain.json()) as { max_concurrency: unknown }).max_concurrency,
+		).toBeNull();
+	});
+
+	test("out-of-range admission limits -> 422", async () => {
+		for (const bad of [
+			{ max_concurrency: 0 },
+			{ max_concurrency: 33 },
+			{ max_queue: -1 },
+			{ max_queue: 51 },
+		]) {
+			const res = await authed("/api/ai-config", {
+				method: "POST",
+				body: JSON.stringify({
+					provider: "openai",
+					model_name: "gpt-4o",
+					api_key: "sk-1234567890abcdef",
+					...bad,
+				}),
+			});
+			expect(res.status).toBe(422);
+		}
 	});
 
 	test("openai_compatible without base_url -> 422", async () => {

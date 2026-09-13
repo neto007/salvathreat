@@ -13,35 +13,37 @@ export type Severity = "critical" | "high" | "medium" | "low";
 
 /** Severity bands, evaluated high-to-low. Matches the historical inline implementation exactly. */
 const SEVERITY_BANDS: readonly [number, Severity][] = [
-  [20, "critical"],
-  [12, "high"],
-  [6, "medium"],
-  [0, "low"],
+	[20, "critical"],
+	[12, "high"],
+	[6, "medium"],
+	[0, "low"],
 ];
 
 /** How much an *active* mitigation reduces remaining risk, by mitigation status. */
 const MITIGATION_EFFECTIVENESS: Record<string, number> = {
-  verified: 0.6,
-  implemented: 0.4,
+	verified: 0.6,
+	implemented: 0.4,
 };
-const ACTIVE_MITIGATION_STATUSES = new Set(Object.keys(MITIGATION_EFFECTIVENESS));
+const ACTIVE_MITIGATION_STATUSES = new Set(
+	Object.keys(MITIGATION_EFFECTIVENESS),
+);
 
 export function severityForScore(score: number | null): Severity | null {
-  if (score === null) return null;
-  for (const [minimum, label] of SEVERITY_BANDS) {
-    if (score >= minimum) return label;
-  }
-  return "low";
+	if (score === null) return null;
+	for (const [minimum, label] of SEVERITY_BANDS) {
+		if (score >= minimum) return label;
+	}
+	return "low";
 }
 
 /** Inherent risk: (score, severity) from likelihood x impact. */
 export function calculateRisk(
-  likelihood: number | null,
-  impact: number | null,
+	likelihood: number | null,
+	impact: number | null,
 ): [score: number | null, severity: Severity | null] {
-  if (likelihood === null || impact === null) return [null, null];
-  const score = likelihood * impact;
-  return [score, severityForScore(score)];
+	if (likelihood === null || impact === null) return [null, null];
+	const score = likelihood * impact;
+	return [score, severityForScore(score)];
 }
 
 /**
@@ -50,12 +52,12 @@ export function calculateRisk(
  * compound: two implemented mitigations leave 0.6 * 0.6 = 0.36.
  */
 export function residualFraction(mitigationStatuses: string[] | null): number {
-  let fraction = 1.0;
-  for (const status of mitigationStatuses ?? []) {
-    const effectiveness = MITIGATION_EFFECTIVENESS[status] ?? 0.0;
-    fraction *= 1.0 - effectiveness;
-  }
-  return Math.round(fraction * 10000) / 10000;
+	let fraction = 1.0;
+	for (const status of mitigationStatuses ?? []) {
+		const effectiveness = MITIGATION_EFFECTIVENESS[status] ?? 0.0;
+		fraction *= 1.0 - effectiveness;
+	}
+	return Math.round(fraction * 10000) / 10000;
 }
 
 /**
@@ -64,44 +66,53 @@ export function residualFraction(mitigationStatuses: string[] | null): number {
  * so a partially-mitigated threat never silently rounds to zero.
  */
 export function residualRisk(
-  likelihood: number | null,
-  impact: number | null,
-  mitigationStatuses: string[] | null,
+	likelihood: number | null,
+	impact: number | null,
+	mitigationStatuses: string[] | null,
 ): [score: number | null, severity: Severity | null] {
-  const [inherent] = calculateRisk(likelihood, impact);
-  if (inherent === null) return [null, null];
-  const fraction = residualFraction(mitigationStatuses);
-  const raw = inherent * fraction;
-  const score = inherent > 0 && fraction > 0 ? Math.max(Math.round(raw), 1) : Math.round(raw);
-  return [score, severityForScore(score)];
+	const [inherent] = calculateRisk(likelihood, impact);
+	if (inherent === null) return [null, null];
+	const fraction = residualFraction(mitigationStatuses);
+	const raw = inherent * fraction;
+	const score =
+		inherent > 0 && fraction > 0
+			? Math.max(Math.round(raw), 1)
+			: Math.round(raw);
+	return [score, severityForScore(score)];
 }
 
 export interface RiskAssessment {
-  likelihood: number | null;
-  impact: number | null;
-  inherent_score: number | null;
-  inherent_severity: Severity | null;
-  residual_score: number | null;
-  residual_severity: Severity | null;
-  active_mitigations: number;
+	likelihood: number | null;
+	impact: number | null;
+	inherent_score: number | null;
+	inherent_severity: Severity | null;
+	residual_score: number | null;
+	residual_severity: Severity | null;
+	active_mitigations: number;
 }
 
 /** Full assessment combining inherent and residual risk for a threat. */
 export function assess(
-  likelihood: number | null,
-  impact: number | null,
-  mitigationStatuses: string[] | null = null,
+	likelihood: number | null,
+	impact: number | null,
+	mitigationStatuses: string[] | null = null,
 ): RiskAssessment {
-  const [inherentScore, inherentSev] = calculateRisk(likelihood, impact);
-  const [residualScore, residualSev] = residualRisk(likelihood, impact, mitigationStatuses);
-  const active = (mitigationStatuses ?? []).filter((s) => ACTIVE_MITIGATION_STATUSES.has(s));
-  return {
-    likelihood,
-    impact,
-    inherent_score: inherentScore,
-    inherent_severity: inherentSev,
-    residual_score: residualScore,
-    residual_severity: residualSev,
-    active_mitigations: active.length,
-  };
+	const [inherentScore, inherentSev] = calculateRisk(likelihood, impact);
+	const [residualScore, residualSev] = residualRisk(
+		likelihood,
+		impact,
+		mitigationStatuses,
+	);
+	const active = (mitigationStatuses ?? []).filter((s) =>
+		ACTIVE_MITIGATION_STATUSES.has(s),
+	);
+	return {
+		likelihood,
+		impact,
+		inherent_score: inherentScore,
+		inherent_severity: inherentSev,
+		residual_score: residualScore,
+		residual_severity: residualSev,
+		active_mitigations: active.length,
+	};
 }

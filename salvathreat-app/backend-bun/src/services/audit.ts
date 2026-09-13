@@ -13,29 +13,31 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "../database";
 
 export async function logEvent(
-  action: string,
-  opts: {
-    entityType?: string | null;
-    entityName?: string | null;
-    details?: Record<string, unknown> | null;
-    productId?: number | null;
-    diagramId?: number | null;
-    userId?: number | null;
-  } = {},
+	action: string,
+	opts: {
+		entityType?: string | null;
+		entityName?: string | null;
+		details?: Record<string, unknown> | null;
+		productId?: number | null;
+		diagramId?: number | null;
+		userId?: number | null;
+	} = {},
 ): Promise<void> {
-  try {
-    await prisma.audit_events.create({
-      data: {
-        action,
-        entity_type: opts.entityType ?? null,
-        entity_name: opts.entityName ?? null,
-        details: (opts.details ?? undefined) as Prisma.InputJsonValue | undefined,
-        product_id: opts.productId ?? null,
-        diagram_id: opts.diagramId ?? null,
-        user_id: opts.userId ?? null,
-      },
-    });
-  } catch {
-    // best-effort — never disrupt the caller
-  }
+	try {
+		await prisma.audit_events.create({
+			data: {
+				action,
+				entity_type: opts.entityType ?? null,
+				entity_name: opts.entityName ?? null,
+				details: (opts.details ?? undefined) as
+					| Prisma.InputJsonValue
+					| undefined,
+				product_id: opts.productId ?? null,
+				diagram_id: opts.diagramId ?? null,
+				user_id: opts.userId ?? null,
+			},
+		});
+	} catch {
+		// best-effort — never disrupt the caller
+	}
 }

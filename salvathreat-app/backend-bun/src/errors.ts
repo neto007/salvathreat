@@ -134,7 +134,10 @@ export function errorHandler(err: Error, c: Context<AppEnv>): Response {
 	if (err instanceof ScimError) {
 		const headers = new Headers({ "content-type": "application/scim+json" });
 		for (const [k, v] of Object.entries(err.headers ?? {})) headers.set(k, v);
-		return new Response(JSON.stringify(err.body()), { status: err.status, headers });
+		return new Response(JSON.stringify(err.body()), {
+			status: err.status,
+			headers,
+		});
 	}
 	if (err instanceof HttpError) {
 		const body = { detail: err.detail };

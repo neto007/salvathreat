@@ -55,7 +55,13 @@ export interface LayoutOutputNode {
 	id: string;
 	type: "custom";
 	position: { x: number; y: number };
-	data: { label: string; type: DfdNodeType; internetFacing?: boolean; encryptedAtRest?: boolean; technology?: string };
+	data: {
+		label: string;
+		type: DfdNodeType;
+		internetFacing?: boolean;
+		encryptedAtRest?: boolean;
+		technology?: string;
+	};
 	zIndex: number;
 	width?: number;
 	height?: number;
@@ -73,7 +79,10 @@ export interface LayoutOutputEdge {
 	data: Record<string, unknown>;
 }
 
-const FIXED: Record<Exclude<DfdNodeType, "boundary">, { w: number; h: number }> = {
+const FIXED: Record<
+	Exclude<DfdNodeType, "boundary">,
+	{ w: number; h: number }
+> = {
 	process: { w: 96, h: 96 },
 	datastore: { w: 140, h: 40 },
 	external: { w: 120, h: 44 },
@@ -89,9 +98,12 @@ const CHAR_WIDTH_PX = 7.2; // approx glyph width for the label's text-sm/font-me
 const LABEL_OVERHEAD_PX = 56; // px-4 padding (32) + icon (16) + icon-label gap (8)
 
 function estimateNodeSize(n: LayoutInputNode): { w: number; h: number } {
-	const base = FIXED[n.type as Exclude<DfdNodeType, "boundary">] ?? FIXED.external;
+	const base =
+		FIXED[n.type as Exclude<DfdNodeType, "boundary">] ?? FIXED.external;
 	if (n.type === "process") return base;
-	const estimatedWidth = Math.ceil(n.label.length * CHAR_WIDTH_PX + LABEL_OVERHEAD_PX);
+	const estimatedWidth = Math.ceil(
+		n.label.length * CHAR_WIDTH_PX + LABEL_OVERHEAD_PX,
+	);
 	return { w: Math.max(base.w, estimatedWidth), h: base.h };
 }
 
@@ -102,7 +114,10 @@ const MARGIN_Y = 80;
 const EMPTY_BOUNDARY_SIZE = { w: 200, h: 150 };
 
 /** Walks a boundary's `boundaryId` chain; true if it (transitively) contains itself. */
-function isCyclicBoundary(id: string, parentOf: Map<string, string | undefined>): boolean {
+function isCyclicBoundary(
+	id: string,
+	parentOf: Map<string, string | undefined>,
+): boolean {
 	const seen = new Set<string>();
 	let cur: string | undefined = id;
 	while (cur) {
@@ -114,7 +129,10 @@ function isCyclicBoundary(id: string, parentOf: Map<string, string | undefined>)
 }
 
 /** Depth of a boundary in its nesting chain (0 = top-level, not inside any other boundary). */
-function boundaryDepth(id: string, parentOf: Map<string, string | undefined>): number {
+function boundaryDepth(
+	id: string,
+	parentOf: Map<string, string | undefined>,
+): number {
 	let depth = 0;
 	let cur = parentOf.get(id);
 	while (cur) {
@@ -130,15 +148,27 @@ export function computeAutoLayout(
 ): { nodes: LayoutOutputNode[]; edges: LayoutOutputEdge[] } {
 	const nonBoundary = nodes.filter((n) => n.type !== "boundary");
 	const boundaries = nodes.filter((n) => n.type === "boundary");
-	const boundaryParent = new Map<string, string | undefined>(boundaries.map((b) => [b.id, b.boundaryId]));
+	const boundaryParent = new Map<string, string | undefined>(
+		boundaries.map((b) => [b.id, b.boundaryId]),
+	);
 
 	const g = new dagre.graphlib.Graph({ compound: true });
-	g.setGraph({ rankdir: "LR", nodesep: NODE_SEP, ranksep: RANK_SEP, marginx: MARGIN_X, marginy: MARGIN_Y });
+	g.setGraph({
+		rankdir: "LR",
+		nodesep: NODE_SEP,
+		ranksep: RANK_SEP,
+		marginx: MARGIN_X,
+		marginy: MARGIN_Y,
+	});
 	g.setDefaultEdgeLabel(() => ({}));
 
 	for (const b of boundaries) g.setNode(b.id, {});
 	for (const b of boundaries) {
-		if (b.boundaryId && boundaryParent.has(b.boundaryId) && !isCyclicBoundary(b.id, boundaryParent)) {
+		if (
+			b.boundaryId &&
+			boundaryParent.has(b.boundaryId) &&
+			!isCyclicBoundary(b.id, boundaryParent)
+		) {
 			g.setParent(b.id, b.boundaryId);
 		}
 	}
@@ -161,7 +191,9 @@ export function computeAutoLayout(
 	const outNodes: LayoutOutputNode[] = [];
 	let emptyBoundaryIndex = 0;
 	for (const b of boundaries) {
-		const dnode = g.node(b.id) as { x: number; y: number; width?: number; height?: number } | undefined;
+		const dnode = g.node(b.id) as
+			| { x: number; y: number; width?: number; height?: number }
+			| undefined;
 		const depth = boundaryDepth(b.id, boundaryParent);
 		// A boundary with no members (dagre never sized it) — place an empty
 		// placeholder box rather than silently dropping it.
@@ -196,7 +228,12 @@ export function computeAutoLayout(
 	outNodes.sort((a, b) => a.zIndex - b.zIndex);
 
 	for (const n of nonBoundary) {
-		const dnode = g.node(n.id) as { x: number; y: number; width: number; height: number };
+		const dnode = g.node(n.id) as {
+			x: number;
+			y: number;
+			width: number;
+			height: number;
+		};
 		outNodes.push({
 			id: n.id,
 			type: "custom",
@@ -204,8 +241,12 @@ export function computeAutoLayout(
 			data: {
 				label: n.label,
 				type: n.type,
-				...(n.internetFacing !== undefined && { internetFacing: n.internetFacing }),
-				...(n.encryptedAtRest !== undefined && { encryptedAtRest: n.encryptedAtRest }),
+				...(n.internetFacing !== undefined && {
+					internetFacing: n.internetFacing,
+				}),
+				...(n.encryptedAtRest !== undefined && {
+					encryptedAtRest: n.encryptedAtRest,
+				}),
 				...(n.technology !== undefined && { technology: n.technology }),
 			},
 			zIndex: 10,
@@ -241,10 +282,16 @@ export function computeAutoLayout(
 			data: {
 				...(e.protocol !== undefined && { protocol: e.protocol }),
 				...(e.encrypted !== undefined && { encrypted: e.encrypted }),
-				...(e.dataTags !== undefined && e.dataTags.length > 0 && { dataTags: e.dataTags }),
-				...(e.dataAssetNames !== undefined && e.dataAssetNames.length > 0 && { dataAssetNames: e.dataAssetNames }),
-				...(e.authentication !== undefined && { authentication: e.authentication }),
-				...(e.authorization !== undefined && { authorization: e.authorization }),
+				...(e.dataTags !== undefined &&
+					e.dataTags.length > 0 && { dataTags: e.dataTags }),
+				...(e.dataAssetNames !== undefined &&
+					e.dataAssetNames.length > 0 && { dataAssetNames: e.dataAssetNames }),
+				...(e.authentication !== undefined && {
+					authentication: e.authentication,
+				}),
+				...(e.authorization !== undefined && {
+					authorization: e.authorization,
+				}),
 			},
 		};
 	});

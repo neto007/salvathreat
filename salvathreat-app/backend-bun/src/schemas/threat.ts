@@ -84,8 +84,12 @@ export function serializeThreat(threat: ThreatRow, locale?: string) {
 		framework_id: threat.framework_id,
 		is_custom: threat.is_custom,
 		is_modified: threat.is_modified,
-		original_name: useOriginalPt ? (threat.original_name_pt as string) : threat.original_name,
-		original_description: useOriginalPt ? (threat.original_description_pt ?? null) : threat.original_description,
+		original_name: useOriginalPt
+			? (threat.original_name_pt as string)
+			: threat.original_name,
+		original_description: useOriginalPt
+			? (threat.original_description_pt ?? null)
+			: threat.original_description,
 		original_category: threat.original_category,
 		created_at: threat.created_at.toISOString(),
 		updated_at: threat.updated_at.toISOString(),

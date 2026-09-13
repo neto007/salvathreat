@@ -18,6 +18,30 @@ function validateBaseUrl(
 	return trimmed;
 }
 
+/**
+ * Admission limits for generations (see `ai/generation-gate.ts`). `null`
+ * means "use the provider default" — 1 concurrent generation for a local
+ * OpenAI-compatible server, more for cloud providers.
+ */
+const MaxConcurrencySchema = z
+	.number()
+	.int()
+	.nullable()
+	.optional()
+	.refine(
+		(v) => v == null || (v >= 1 && v <= 32),
+		"max_concurrency must be between 1 and 32",
+	);
+const MaxQueueSchema = z
+	.number()
+	.int()
+	.nullable()
+	.optional()
+	.refine(
+		(v) => v == null || (v >= 0 && v <= 50),
+		"max_queue must be between 0 and 50",
+	);
+
 export const AIConfigCreateSchema = z
 	.object({
 		provider: AIProviderSchema,
@@ -49,6 +73,8 @@ export const AIConfigCreateSchema = z
 				(v) => v >= 256 && v <= 128000,
 				"max_tokens must be between 256 and 128000",
 			),
+		max_concurrency: MaxConcurrencySchema,
+		max_queue: MaxQueueSchema,
 	})
 	.refine((v) => v.provider !== "openai_compatible" || Boolean(v.base_url), {
 		message: "base_url is required for openai_compatible provider",
@@ -91,6 +117,8 @@ export const AIConfigUpdateSchema = z.object({
 			(v) => v == null || (v >= 256 && v <= 128000),
 			"max_tokens must be between 256 and 128000",
 		),
+	max_concurrency: MaxConcurrencySchema,
+	max_queue: MaxQueueSchema,
 	is_active: z.boolean().nullable().optional(),
 });
 
@@ -102,6 +130,8 @@ export interface AIConfigRow {
 	base_url: string | null;
 	temperature: number;
 	max_tokens: number;
+	max_concurrency: number | null;
+	max_queue: number | null;
 	is_active: boolean;
 	created_at: Date;
 }
@@ -116,6 +146,8 @@ export function serializeAIConfig(cfg: AIConfigRow) {
 		base_url: cfg.base_url,
 		temperature: cfg.temperature,
 		max_tokens: cfg.max_tokens,
+		max_concurrency: cfg.max_concurrency,
+		max_queue: cfg.max_queue,
 		is_active: cfg.is_active,
 		created_at: cfg.created_at.toISOString(),
 	};

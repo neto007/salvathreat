@@ -100,6 +100,9 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
   const [streamingContent, setStreamingContent] = useState('');
   const [thinkingStep, setThinkingStep] = useState('');
   const [thinkingHistory, setThinkingHistory] = useState<string[]>([]);
+  // 1-based place in the backend's generation queue while waiting for a free
+  // model slot (see backend `ai/generation-gate.ts`); null once running.
+  const [queuePosition, setQueuePosition] = useState<number | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   // Tracks a model created mid-conversation so subsequent messages use the right model_id
@@ -307,13 +310,17 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
           if (!line.startsWith('data: ')) continue;
           try {
             const data = JSON.parse(line.slice(6));
-            if (data.thinking) {
+            if (typeof data.queued === 'number') {
+              setQueuePosition(data.queued);
+            } else if (data.thinking) {
+              setQueuePosition(null);
               setThinkingStep(data.thinking);
               setThinkingHistory(prev => {
                 const last = prev[prev.length - 1];
                 return last === data.thinking ? prev : [...prev, data.thinking];
               });
             } else if (data.delta) {
+              setQueuePosition(null);
               setThinkingStep('');
               accumulatedText += data.delta;
               setStreamingContent(accumulatedText);
@@ -354,6 +361,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
       setIsStreaming(false);
       setStreamingContent('');
       setThinkingStep('');
+      setQueuePosition(null);
     }
   }, [activeConvId, isStreaming, effectiveModelId, effectiveFrameworkId, createConversation, loadConversations]);
 
@@ -545,6 +553,7 @@ export function useAIChat({ diagramId, activeModelId, frameworkId, onModelCreate
     streamingContent,
     thinkingStep,
     thinkingHistory,
+    queuePosition,
     isStreaming,
     isLoading,
     pendingCount,
